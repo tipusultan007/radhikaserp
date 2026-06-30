@@ -1,0 +1,628 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'dart:convert';
+import '../services/api_service.dart';
+
+class SaleCreateScreen extends StatefulWidget {
+  const SaleCreateScreen({super.key});
+
+  @override
+  State<SaleCreateScreen> createState() => _SaleCreateScreenState();
+}
+
+class _SaleCreateScreenState extends State<SaleCreateScreen> {
+  bool isLoading = true;
+  List<dynamic> customers = [];
+  List<dynamic> warehouses = [];
+  List<dynamic> products = [];
+  List<dynamic> paymentMethods = [];
+  List<dynamic> allVariants = [];
+  List<dynamic> filteredVariants = [];
+  String searchQuery = '';
+
+  int? selectedCustomerId;
+  int? selectedWarehouseId;
+  int? selectedPaymentMethodId;
+  DateTime selectedDate = DateTime.now();
+  DateTime? estimateDeliveryDate;
+  String deliveryStatus = 'pending';
+  String deliveryMethod = 'manual';
+  bool isPromotional = false;
+
+  List<Map<String, dynamic>> cart = [];
+
+  final discountController = TextEditingController(text: '0');
+  final deliveryChargeController = TextEditingController(text: '0');
+  final paidAmountController = TextEditingController(text: '0');
+  final paymentDetailsController = TextEditingController(text: '');
+  final shippingAddressController = TextEditingController(text: '');
+
+  @override
+  void initState() {
+    super.initState();
+    fetchData();
+  }
+
+  Future<void> fetchData() async {
+    setState(() => isLoading = true);
+    try {
+      final custRes = await ApiService.get('/admin/customers');
+      final whRes = await ApiService.get('/admin/warehouses');
+      final prodRes = await ApiService.get('/admin/products');
+      final pmRes = await ApiService.get('/admin/payment-methods');
+
+      if (custRes.statusCode == 200) customers = jsonDecode(custRes.body)['customers'];
+      if (whRes.statusCode == 200) warehouses = jsonDecode(whRes.body)['warehouses'];
+      if (pmRes.statusCode == 200) paymentMethods = jsonDecode(pmRes.body)['payment_methods'];
+      
+      if (prodRes.statusCode == 200) {
+        products = jsonDecode(prodRes.body)['products'];
+        allVariants = [];
+        for (var p in products) {
+          for (var v in (p['variants'] as List? ?? [])) {
+            allVariants.add({
+              'id': v['id'],
+              'name': '${p['name']} - ${v['name']}',
+              'price': double.tryParse(v['price'].toString()) ?? 0.0,
+            });
+          }
+        }
+        filteredVariants = List.from(allVariants);
+      }
+      
+      if (customers.isNotEmpty) selectedCustomerId = customers[0]['id'];
+      if (warehouses.isNotEmpty) selectedWarehouseId = warehouses[0]['id'];
+      if (paymentMethods.isNotEmpty) selectedPaymentMethodId = paymentMethods[0]['id'];
+
+    } catch (e) {
+      Get.snackbar('Error', 'Failed to load POS data');
+    } finally {
+      setState(() => isLoading = false);
+    }
+  }
+
+  void filterProducts(String query) {
+    setState(() {
+      searchQuery = query;
+      if (query.isEmpty) {
+        filteredVariants = List.from(allVariants);
+      } else {
+        filteredVariants = allVariants.where((v) => v['name'].toString().toLowerCase().contains(query.toLowerCase())).toList();
+      }
+    });
+  }
+
+  void addToCart(dynamic variant) {
+    setState(() {
+      final existing = cart.firstWhereOrNull((item) => item['id'] == variant['id']);
+      if (existing != null) {
+        existing['qty']++;
+      } else {
+        cart.add({
+          'id': variant['id'],
+          'name': variant['name'],
+          'price': variant['price'],
+          'qty': 1,
+        });
+      }
+    });
+  }
+
+  void removeFromCart(dynamic variant) {
+    setState(() {
+      final index = cart.indexWhere((item) => item['id'] == variant['id']);
+      if (index != -1) {
+        if (cart[index]['qty'] > 1) {
+          cart[index]['qty']--;
+        } else {
+          cart.removeAt(index);
+        }
+      }
+    });
+  }
+
+  void editPrice(Map<String, dynamic> item, int index, Function setSheetState) {
+    final priceController = TextEditingController(text: item['price'].toString());
+    Get.dialog(
+      AlertDialog(
+        title: Text('Edit Price - ${item['name']}'),
+        content: TextField(
+          controller: priceController,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(labelText: 'Unit Price', prefixText: '৳'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () {
+              final newPrice = double.tryParse(priceController.text);
+              if (newPrice != null && newPrice >= 0) {
+                setState(() => cart[index]['price'] = newPrice);
+                setSheetState(() {});
+                Get.back();
+              }
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  int getQtyInCart(int variantId) {
+    final existing = cart.firstWhereOrNull((item) => item['id'] == variantId);
+    return existing != null ? existing['qty'] : 0;
+  }
+
+  double get subtotal => cart.fold(0.0, (sum, item) => sum + (item['price'] * item['qty']));
+  int get totalItems => cart.fold(0, (sum, item) => sum + (item['qty'] as int));
+  
+  double get total {
+    final discount = double.tryParse(discountController.text) ?? 0.0;
+    final delivery = double.tryParse(deliveryChargeController.text) ?? 0.0;
+    return (subtotal + delivery - discount) > 0 ? (subtotal + delivery - discount) : 0;
+  }
+
+  Future<void> submitSale() async {
+    if (cart.isEmpty) {
+      Get.snackbar('Error', 'Cart is empty');
+      return;
+    }
+    if (selectedCustomerId == null || selectedWarehouseId == null) {
+      Get.snackbar('Error', 'Select Customer and Warehouse');
+      return;
+    }
+
+    final payload = {
+      'customer_id': selectedCustomerId,
+      'warehouse_id': selectedWarehouseId,
+      'date': selectedDate.toIso8601String().split('T')[0],
+      'discount': double.tryParse(discountController.text) ?? 0,
+      'delivery_charge': double.tryParse(deliveryChargeController.text) ?? 0,
+      'paid_amount': double.tryParse(paidAmountController.text) ?? 0,
+      'payment_method': selectedPaymentMethodId,
+      'payment_details': paymentDetailsController.text,
+      'shipping_address': shippingAddressController.text,
+      'is_promotional': isPromotional,
+      'estimate_delivery_date': estimateDeliveryDate?.toIso8601String().split('T')[0],
+      'delivery_status': deliveryStatus,
+      'delivery_method': deliveryMethod,
+      'items': cart.map((c) => {
+        'product_variant_id': c['id'],
+        'qty': c['qty'],
+        'unit_price': c['price'],
+      }).toList(),
+    };
+
+    Get.dialog(const Center(child: CircularProgressIndicator()), barrierDismissible: false);
+    try {
+      final res = await ApiService.post('/admin/sales', payload);
+      Get.back(); // close loader
+      if (res.statusCode == 201 || res.statusCode == 200) {
+        Get.back(); // close bottom sheet
+        Get.back(); // close screen
+        Get.snackbar('Success', 'Sale created successfully');
+      } else {
+        final err = jsonDecode(res.body);
+        Get.snackbar('Error', err['error'] ?? 'Failed to create sale');
+      }
+    } catch (e) {
+      Get.back();
+      Get.snackbar('Error', 'Connection failed');
+    }
+  }
+
+  void _selectDate(BuildContext context, Function setSheetState) async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: selectedDate,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2101),
+    );
+    if (picked != null && picked != selectedDate) {
+      setState(() {
+        selectedDate = picked;
+      });
+      setSheetState(() {});
+    }
+  }
+
+  void showCheckoutSheet() {
+    Get.bottomSheet(
+      StatefulBuilder(builder: (context, setSheetState) {
+        return Container(
+          color: Colors.white,
+          height: MediaQuery.of(context).size.height * 0.9,
+          child: Column(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                color: Colors.blue.shade700,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('Checkout Details', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+                    IconButton(icon: const Icon(Icons.close, color: Colors.white), onPressed: () => Get.back()),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      InkWell(
+                        onTap: () => _selectDate(context, setSheetState),
+                        child: InputDecorator(
+                          decoration: const InputDecoration(labelText: 'Sale Date', border: OutlineInputBorder()),
+                          child: Text("${selectedDate.toLocal()}".split(' ')[0]),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: InkWell(
+                              onTap: () async {
+                                final DateTime? picked = await showDatePicker(
+                                  context: context,
+                                  initialDate: estimateDeliveryDate ?? DateTime.now(),
+                                  firstDate: DateTime.now(),
+                                  lastDate: DateTime(2101),
+                                );
+                                if (picked != null) {
+                                  setState(() => estimateDeliveryDate = picked);
+                                  setSheetState(() {});
+                                }
+                              },
+                              child: InputDecorator(
+                                decoration: const InputDecoration(labelText: 'Est. Delivery Date', border: OutlineInputBorder()),
+                                child: Text(estimateDeliveryDate != null ? "${estimateDeliveryDate!.toLocal()}".split(' ')[0] : 'Select Date'),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: DropdownButtonFormField<String>(
+                              decoration: const InputDecoration(labelText: 'Delivery Status', border: OutlineInputBorder()),
+                              value: deliveryStatus,
+                              items: ['pending', 'processing', 'shipped', 'delivered', 'cancelled']
+                                  .map((s) => DropdownMenuItem(value: s, child: Text(s.toUpperCase())))
+                                  .toList(),
+                              onChanged: (val) {
+                                if (val != null) setState(() => deliveryStatus = val);
+                                setSheetState(() {});
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        decoration: const InputDecoration(labelText: 'Delivery Method', border: OutlineInputBorder()),
+                        value: deliveryMethod,
+                        items: ['manual', 'pickup', 'steadfast']
+                            .map((m) => DropdownMenuItem(value: m, child: Text(m.toUpperCase())))
+                            .toList(),
+                        onChanged: (val) {
+                          if (val != null) setState(() => deliveryMethod = val);
+                          setSheetState(() {});
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<int>(
+                        decoration: const InputDecoration(labelText: 'Warehouse', border: OutlineInputBorder()),
+                        value: selectedWarehouseId,
+                        isExpanded: true,
+                        items: warehouses.map<DropdownMenuItem<int>>((w) => DropdownMenuItem(value: w['id'], child: Text(w['name'], overflow: TextOverflow.ellipsis))).toList(),
+                        onChanged: (val) {
+                          setState(() => selectedWarehouseId = val);
+                          setSheetState(() {});
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<int>(
+                        decoration: const InputDecoration(labelText: 'Customer', border: OutlineInputBorder()),
+                        value: selectedCustomerId,
+                        items: customers.map<DropdownMenuItem<int>>((c) => DropdownMenuItem(value: c['id'], child: Text(c['name']))).toList(),
+                        onChanged: (val) {
+                          setState(() => selectedCustomerId = val);
+                          setSheetState(() {});
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      SwitchListTile(
+                        title: const Text('Promotional Sale'),
+                        value: isPromotional,
+                        onChanged: (val) {
+                          setState(() => isPromotional = val);
+                          setSheetState(() {});
+                        },
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                      const SizedBox(height: 16),
+                      const Text('Cart Items', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 8),
+                      if (cart.isEmpty) const Text('Cart is empty', style: TextStyle(color: Colors.grey)),
+                      ListView.separated(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: cart.length,
+                        separatorBuilder: (_, __) => const Divider(),
+                        itemBuilder: (context, index) {
+                          final item = cart[index];
+                          return InkWell(
+                            onTap: () => editPrice(item, index, setSheetState),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 8.0),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(item['name'], style: const TextStyle(fontWeight: FontWeight.bold)),
+                                        Text('Unit: ৳${item['price']}', style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                                      ],
+                                    ),
+                                  ),
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      InkWell(
+                                        onTap: () {
+                                          setState(() {
+                                            if (item['qty'] > 1) item['qty']--; else cart.removeAt(index);
+                                          });
+                                          setSheetState(() {});
+                                        },
+                                        child: Container(decoration: BoxDecoration(color: Colors.red.shade100, borderRadius: BorderRadius.circular(4)), padding: const EdgeInsets.all(4), child: const Icon(Icons.remove, size: 16, color: Colors.red)),
+                                      ),
+                                      Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Text('${item['qty']}', style: const TextStyle(fontWeight: FontWeight.bold))),
+                                      InkWell(
+                                        onTap: () {
+                                          setState(() => item['qty']++);
+                                          setSheetState(() {});
+                                        },
+                                        child: Container(decoration: BoxDecoration(color: Colors.green.shade100, borderRadius: BorderRadius.circular(4)), padding: const EdgeInsets.all(4), child: const Icon(Icons.add, size: 16, color: Colors.green)),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(width: 8),
+                                  SizedBox(
+                                    width: 55,
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.end,
+                                      children: [
+                                        Flexible(child: Text('৳${item['price'] * item['qty']}', style: const TextStyle(fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis)),
+                                        const SizedBox(width: 2),
+                                        const Icon(Icons.edit, size: 12, color: Colors.grey),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 24),
+                      Row(
+                        children: [
+                          Expanded(child: TextField(controller: discountController, decoration: const InputDecoration(labelText: 'Discount', prefixText: '৳', border: OutlineInputBorder()), keyboardType: TextInputType.number, onChanged: (_) => setSheetState(() {}))),
+                          const SizedBox(width: 12),
+                          Expanded(child: TextField(controller: deliveryChargeController, decoration: const InputDecoration(labelText: 'Delivery', prefixText: '৳', border: OutlineInputBorder()), keyboardType: TextInputType.number, onChanged: (_) => setSheetState(() {}))),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            flex: 1,
+                            child: DropdownButtonFormField<int>(
+                              decoration: const InputDecoration(labelText: 'Payment Method', border: OutlineInputBorder()),
+                              value: selectedPaymentMethodId,
+                              items: paymentMethods.map<DropdownMenuItem<int>>((pm) => DropdownMenuItem(value: pm['id'], child: Text(pm['name']))).toList(),
+                              onChanged: (val) {
+                                setState(() => selectedPaymentMethodId = val);
+                                setSheetState(() {});
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            flex: 1,
+                            child: TextField(
+                              controller: paidAmountController, 
+                              decoration: const InputDecoration(labelText: 'Paid Amount', prefixText: '৳', border: OutlineInputBorder()), 
+                              keyboardType: TextInputType.number,
+                              onChanged: (_) => setSheetState(() {}),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (selectedPaymentMethodId != null && paymentMethods.firstWhereOrNull((pm) => pm['id'] == selectedPaymentMethodId)?['name']?.toString().toLowerCase().contains('bank') == true) ...[
+                        const SizedBox(height: 12),
+                        TextField(controller: paymentDetailsController, decoration: const InputDecoration(labelText: 'Bank Details (Cheque No, Txn ID)', border: OutlineInputBorder())),
+                      ],
+                      const SizedBox(height: 12),
+                      TextField(controller: shippingAddressController, decoration: const InputDecoration(labelText: 'Shipping Address (Optional)', border: OutlineInputBorder()), maxLines: 2),
+                      const SizedBox(height: 24),
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(8)),
+                        child: Column(
+                          children: [
+                            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Subtotal'), Text('৳${subtotal.toStringAsFixed(2)}')]),
+                            const Divider(),
+                            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Total', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)), Text('৳${total.toStringAsFixed(2)}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.blue))]),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 55,
+                        child: ElevatedButton.icon(
+                          icon: const Icon(Icons.check_circle),
+                          label: const Text('Confirm Sale', style: TextStyle(fontSize: 18)),
+                          style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
+                          onPressed: submitSale,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      }),
+      isScrollControlled: true,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (isLoading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+
+    return Scaffold(
+      backgroundColor: Colors.grey.shade100,
+      appBar: AppBar(
+        title: const Text('POS'),
+        elevation: 0,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(60),
+          child: Padding(
+            padding: const EdgeInsets.all(8.0),
+            child: TextField(
+              onChanged: filterProducts,
+              decoration: InputDecoration(
+                hintText: 'Search products...',
+                prefixIcon: const Icon(Icons.search),
+                filled: true,
+                fillColor: Colors.white,
+                contentPadding: const EdgeInsets.symmetric(vertical: 0),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: BorderSide.none),
+              ),
+            ),
+          ),
+        ),
+      ),
+      body: filteredVariants.isEmpty
+          ? const Center(child: Text('No products found.', style: TextStyle(fontSize: 18, color: Colors.grey)))
+          : ListView.builder(
+              padding: const EdgeInsets.all(8),
+              itemCount: filteredVariants.length,
+              itemBuilder: (context, index) {
+                final v = filteredVariants[index];
+                final qty = getQtyInCart(v['id']);
+                return Card(
+                  margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+                  elevation: 1,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      children: [
+                        const CircleAvatar(
+                          backgroundColor: Colors.blueAccent,
+                          child: Icon(Icons.inventory_2, color: Colors.white),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(v['name'], style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                              const SizedBox(height: 4),
+                              Text('৳${v['price']}', style: TextStyle(color: Colors.green.shade700, fontWeight: FontWeight.bold)),
+                            ],
+                          ),
+                        ),
+                        if (qty == 0)
+                          ElevatedButton(
+                            onPressed: () => addToCart(v),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.blue.shade50,
+                              foregroundColor: Colors.blue.shade700,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            ),
+                            child: const Text('ADD'),
+                          )
+                        else
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              InkWell(
+                                onTap: () => removeFromCart(v),
+                                child: Container(
+                                  decoration: BoxDecoration(color: Colors.red.shade100, borderRadius: BorderRadius.circular(4)),
+                                  padding: const EdgeInsets.all(8),
+                                  child: const Icon(Icons.remove, size: 20, color: Colors.red),
+                                ),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 16),
+                                child: Text('$qty', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+                              ),
+                              InkWell(
+                                onTap: () => addToCart(v),
+                                child: Container(
+                                  decoration: BoxDecoration(color: Colors.green.shade100, borderRadius: BorderRadius.circular(4)),
+                                  padding: const EdgeInsets.all(8),
+                                  child: const Icon(Icons.add, size: 20, color: Colors.green),
+                                ),
+                              ),
+                            ],
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+      bottomNavigationBar: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 10, offset: const Offset(0, -5))],
+        ),
+        child: SafeArea(
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('$totalItems items in cart', style: const TextStyle(color: Colors.grey, fontWeight: FontWeight.bold)),
+                    Text('৳${subtotal.toStringAsFixed(2)}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                  ],
+                ),
+              ),
+              ElevatedButton(
+                onPressed: cart.isEmpty ? null : showCheckoutSheet,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.blue.shade700,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.shopping_cart_checkout),
+                    SizedBox(width: 8),
+                    Text('Checkout', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

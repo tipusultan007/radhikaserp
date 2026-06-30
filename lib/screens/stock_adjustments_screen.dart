@@ -1,0 +1,253 @@
+import 'package:flutter/material.dart';
+import 'dart:convert';
+import '../services/api_service.dart';
+import 'package:get/get.dart';
+import 'adjustment_create_screen.dart';
+import 'adjustment_edit_screen.dart';
+
+class StockAdjustmentsScreen extends StatefulWidget {
+  const StockAdjustmentsScreen({super.key});
+
+  @override
+  State<StockAdjustmentsScreen> createState() => _StockAdjustmentsScreenState();
+}
+
+class _StockAdjustmentsScreenState extends State<StockAdjustmentsScreen> {
+  bool isLoading = true;
+  List<dynamic> allAdjustments = [];
+  List<dynamic> filteredAdjustments = [];
+  bool isFetchingMore = false;
+  ScrollController scrollController = ScrollController();
+  int currentPage = 1;
+  int lastPage = 1;
+
+  String selectedStatus = 'all';
+
+  @override
+  void initState() {
+    super.initState();
+    fetchAdjustments();
+    scrollController.addListener(() {
+      if (scrollController.position.pixels >= scrollController.position.maxScrollExtent - 200 &&
+          !isFetchingMore &&
+          currentPage < lastPage) {
+        fetchMoreAdjustments();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    scrollController.dispose();
+    super.dispose();
+  }
+
+  Future<void> fetchAdjustments() async {
+    setState(() => isLoading = true);
+    currentPage = 1;
+    try {
+      final response = await ApiService.get('/admin/stock-adjustments?page=$currentPage');
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body)['adjustments'];
+        setState(() {
+          allAdjustments = data['data'] ?? [];
+          currentPage = data['current_page'] ?? 1;
+          lastPage = data['last_page'] ?? 1;
+          applyFilters();
+        });
+      }
+    } catch (e) {
+      Get.snackbar('Error', 'Failed to fetch adjustments');
+    } finally {
+      setState(() => isLoading = false);
+    }
+  }
+
+  Future<void> fetchMoreAdjustments() async {
+    setState(() => isFetchingMore = true);
+    currentPage++;
+    try {
+      final response = await ApiService.get('/admin/stock-adjustments?page=$currentPage');
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body)['adjustments'];
+        setState(() {
+          allAdjustments.addAll(data['data'] ?? []);
+          currentPage = data['current_page'] ?? 1;
+          lastPage = data['last_page'] ?? 1;
+          applyFilters();
+        });
+      }
+    } finally {
+      setState(() => isFetchingMore = false);
+    }
+  }
+
+  void applyFilters() {
+    setState(() {
+      filteredAdjustments = allAdjustments.where((a) {
+        return selectedStatus == 'all' || a['status'] == selectedStatus;
+      }).toList();
+    });
+  }
+
+  Future<void> updateStatus(int id, String action) async {
+    Get.dialog(const Center(child: CircularProgressIndicator()), barrierDismissible: false);
+    try {
+      final res = await ApiService.post('/admin/stock-adjustments/$id/status', {'action': action});
+      Get.back(); // close loading
+
+      if (res.statusCode == 200) {
+        Get.snackbar('Success', 'Adjustment $action\d successfully');
+        fetchAdjustments();
+      } else {
+        final err = jsonDecode(res.body);
+        Get.snackbar('Error', err['error'] ?? 'Failed to update adjustment');
+      }
+    } catch (e) {
+      Get.back();
+      Get.snackbar('Error', 'Connection failed');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Stock Adjustments')),
+      body: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8.0),
+            color: Colors.white,
+            child: Row(
+              children: [
+                const Expanded(flex: 1, child: Text('Filter Status:', style: TextStyle(fontWeight: FontWeight.bold))),
+                Expanded(
+                  flex: 3,
+                  child: DropdownButtonFormField<String>(
+                    value: selectedStatus,
+                    decoration: InputDecoration(border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)), contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0)),
+                    items: const [
+                      DropdownMenuItem(value: 'all', child: Text('All Status')),
+                      DropdownMenuItem(value: 'pending', child: Text('Pending')),
+                      DropdownMenuItem(value: 'approved', child: Text('Approved')),
+                      DropdownMenuItem(value: 'rejected', child: Text('Rejected')),
+                    ],
+                    onChanged: (val) {
+                      setState(() => selectedStatus = val!);
+                      applyFilters();
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : filteredAdjustments.isEmpty
+                ? const Center(child: Text('No stock adjustments found.'))
+                : ListView.builder(
+                    controller: scrollController,
+                    padding: const EdgeInsets.all(8),
+                    itemCount: filteredAdjustments.length + (isFetchingMore ? 1 : 0),
+                    itemBuilder: (context, index) {
+                      if (index == filteredAdjustments.length) {
+                        return const Padding(
+                          padding: EdgeInsets.all(16.0),
+                          child: Center(child: CircularProgressIndicator()),
+                        );
+                      }
+                      final adjustment = filteredAdjustments[index];
+                      final status = adjustment['status'];
+                      final type = adjustment['type'];
+                      final batch = adjustment['batch'];
+                      final variant = adjustment['product_variant'];
+
+                      final name = variant != null 
+                        ? '${variant['product']?['name']} - ${variant['color']} / ${variant['size']}'
+                        : 'Unknown Product';
+
+                      return Card(
+                        elevation: 1,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  CircleAvatar(
+                                    backgroundColor: type == 'add' ? Colors.green : Colors.red,
+                                    child: Icon(type == 'add' ? Icons.add : Icons.remove, color: Colors.white),
+                                  ),
+                                  const SizedBox(width: 16),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                                        const SizedBox(height: 4),
+                                        Text('Batch: ${batch?['batch_no'] ?? 'N/A'} | Qty: ${adjustment['qty']}', style: const TextStyle(color: Colors.grey)),
+                                      ],
+                                    ),
+                                  ),
+                                  Chip(
+                                    label: Text(status.toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                                    backgroundColor: status == 'pending' ? Colors.orange : (status == 'approved' ? Colors.green : Colors.red),
+                                    padding: EdgeInsets.zero,
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Text('Reason: ${adjustment['reason']}', style: const TextStyle(fontStyle: FontStyle.italic)),
+                              if (status == 'pending') ...[
+                                const Divider(),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.end,
+                                  children: [
+                                    IconButton(
+                                      onPressed: () async {
+                                        final result = await Get.to(() => AdjustmentEditScreen(adjustmentData: adjustment));
+                                        if (result == true) fetchAdjustments();
+                                      },
+                                      icon: const Icon(Icons.edit, color: Colors.blue),
+                                      tooltip: 'Edit',
+                                    ),
+                                    TextButton.icon(
+                                      onPressed: () => updateStatus(adjustment['id'], 'reject'),
+                                      icon: const Icon(Icons.close, color: Colors.red),
+                                      label: const Text('Reject', style: TextStyle(color: Colors.red)),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    ElevatedButton.icon(
+                                      onPressed: () => updateStatus(adjustment['id'], 'approve'),
+                                      icon: const Icon(Icons.check),
+                                      label: const Text('Approve'),
+                                      style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
+                                    ),
+                                  ],
+                                ),
+                              ]
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () {
+          Get.to(() => const AdjustmentCreateScreen())?.then((res) {
+            if (res == true) fetchAdjustments();
+          });
+        },
+        icon: const Icon(Icons.add),
+        label: const Text('New Adjustment'),
+      ),
+    );
+  }
+}

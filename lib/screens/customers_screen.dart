@@ -1,0 +1,318 @@
+import 'package:flutter/material.dart';
+import 'dart:convert';
+import 'dart:async';
+import '../services/api_service.dart';
+import 'package:get/get.dart';
+import 'customer_details_screen.dart';
+
+class CustomersScreen extends StatefulWidget {
+  const CustomersScreen({super.key});
+
+  @override
+  State<CustomersScreen> createState() => _CustomersScreenState();
+}
+
+class _CustomersScreenState extends State<CustomersScreen> {
+  bool isLoading = true;
+  bool isFetchingMore = false;
+  List<dynamic> customers = [];
+  TextEditingController searchController = TextEditingController();
+  ScrollController scrollController = ScrollController();
+  int currentPage = 1;
+  int lastPage = 1;
+  String searchQuery = '';
+  Timer? _debounce;
+
+  @override
+  void initState() {
+    super.initState();
+    fetchCustomers();
+    scrollController.addListener(() {
+      if (scrollController.position.pixels >= scrollController.position.maxScrollExtent - 200 && !isFetchingMore && currentPage < lastPage) {
+        fetchMoreCustomers();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    scrollController.dispose();
+    searchController.dispose();
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  Future<void> fetchCustomers() async {
+    setState(() => isLoading = true);
+    currentPage = 1;
+    try {
+      final response = await ApiService.get('/admin/customers?page=$currentPage&search=$searchQuery');
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body)['customers'];
+        setState(() {
+          customers = data['data'] ?? [];
+          currentPage = data['current_page'] ?? 1;
+          lastPage = data['last_page'] ?? 1;
+        });
+      }
+    } catch (e) {
+      Get.snackbar('Error', 'Failed to fetch customers');
+    } finally {
+      setState(() => isLoading = false);
+    }
+  }
+
+  Future<void> fetchMoreCustomers() async {
+    setState(() => isFetchingMore = true);
+    currentPage++;
+    try {
+      final response = await ApiService.get('/admin/customers?page=$currentPage&search=$searchQuery');
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body)['customers'];
+        setState(() {
+          customers.addAll(data['data'] ?? []);
+          currentPage = data['current_page'] ?? 1;
+          lastPage = data['last_page'] ?? 1;
+        });
+      }
+    } finally {
+      setState(() => isFetchingMore = false);
+    }
+  }
+
+  Future<void> saveCustomer(Map<String, dynamic> data, {int? id}) async {
+    try {
+      final response = id == null
+          ? await ApiService.post('/admin/customers', data)
+          : await ApiService.put('/admin/customers/$id', data);
+      
+      if (response.statusCode == 201 || response.statusCode == 200) {
+        Get.back();
+        fetchCustomers();
+        Get.snackbar('Success', 'Customer saved successfully');
+      } else {
+        Get.snackbar('Error', 'Failed to save customer');
+      }
+    } catch (e) {
+      Get.snackbar('Error', 'Connection failed');
+    }
+  }
+
+  Future<void> deleteCustomer(int id) async {
+    bool confirm = await Get.dialog(
+      AlertDialog(
+        title: const Text('Confirm Delete'),
+        content: const Text('Are you sure you want to delete this customer?'),
+        actions: [
+          TextButton(onPressed: () => Get.back(result: false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Get.back(result: true),
+            child: const Text('Delete', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm) {
+      try {
+        final response = await ApiService.delete('/admin/customers/$id');
+        if (response.statusCode == 200) {
+          fetchCustomers();
+          Get.snackbar('Success', 'Customer deleted');
+        } else {
+          Get.snackbar('Error', 'Failed to delete customer');
+        }
+      } catch (e) {
+        Get.snackbar('Error', 'Connection failed');
+      }
+    }
+  }
+
+  void showCustomerDialog({Map<String, dynamic>? customer}) {
+    final nameController = TextEditingController(text: customer?['name']);
+    final phoneController = TextEditingController(text: customer?['phone']);
+    final emailController = TextEditingController(text: customer?['email']);
+    final passwordController = TextEditingController();
+    final addressController = TextEditingController(text: customer?['address']);
+    final creditLimitController = TextEditingController(text: customer?['credit_limit']?.toString() ?? '0');
+    final openingBalanceController = TextEditingController(text: customer?['opening_balance']?.toString() ?? '0');
+
+    Get.dialog(
+      AlertDialog(
+        title: Text(customer == null ? 'Add Customer' : 'Edit Customer'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: nameController, decoration: const InputDecoration(labelText: 'Name')),
+              const SizedBox(height: 12),
+              TextField(controller: phoneController, decoration: const InputDecoration(labelText: 'Phone')),
+              const SizedBox(height: 12),
+              TextField(controller: emailController, decoration: const InputDecoration(labelText: 'Email')),
+              const SizedBox(height: 12),
+              TextField(controller: passwordController, decoration: InputDecoration(labelText: customer == null ? 'Password' : 'Password (leave blank to keep unchanged)'), obscureText: true),
+              const SizedBox(height: 12),
+              TextField(controller: addressController, decoration: const InputDecoration(labelText: 'Address'), maxLines: 2),
+              const SizedBox(height: 12),
+              TextField(controller: creditLimitController, decoration: const InputDecoration(labelText: 'Credit Limit'), keyboardType: TextInputType.number),
+              const SizedBox(height: 12),
+              TextField(controller: openingBalanceController, decoration: const InputDecoration(labelText: 'Opening Balance (Due)'), keyboardType: TextInputType.number),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () {
+              saveCustomer({
+                'name': nameController.text,
+                'phone': phoneController.text,
+                'email': emailController.text,
+                'password': passwordController.text,
+                'address': addressController.text,
+                'credit_limit': creditLimitController.text,
+                'opening_balance': openingBalanceController.text,
+              }, id: customer?['id']);
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Customers')),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: TextField(
+              controller: searchController,
+              decoration: InputDecoration(
+                hintText: 'Search by name or phone...',
+                prefixIcon: const Icon(Icons.search),
+                filled: true,
+                fillColor: Colors.white,
+                contentPadding: const EdgeInsets.symmetric(vertical: 0),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+              onChanged: (value) {
+                if (_debounce?.isActive ?? false) _debounce!.cancel();
+                _debounce = Timer(const Duration(milliseconds: 500), () {
+                  searchQuery = value;
+                  fetchCustomers();
+                });
+              },
+            ),
+          ),
+          Expanded(
+            child: isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : customers.isEmpty
+                    ? const Center(child: Text('No customers found'))
+                    : ListView.builder(
+                        controller: scrollController,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        itemCount: customers.length + (isFetchingMore ? 1 : 0),
+                        itemBuilder: (context, index) {
+                          if (index == customers.length) {
+                            return const Padding(
+                              padding: EdgeInsets.all(16.0),
+                              child: Center(child: CircularProgressIndicator()),
+                            );
+                          }
+                          final customer = customers[index];
+                          return Card(
+                            elevation: 0,
+                            color: Colors.white,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: Colors.grey.shade200)),
+                            margin: const EdgeInsets.only(bottom: 12),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(12),
+                              onTap: () {
+                                Get.to(() => CustomerDetailsScreen(customerId: customer['id']))?.then((_) => fetchCustomers());
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Row(
+                                  children: [
+                                    CircleAvatar(
+                                      radius: 24,
+                                      backgroundColor: const Color(0xFFC62828).withOpacity(0.1),
+                                      child: Text(
+                                        (customer['name'] ?? 'U')[0].toUpperCase(), 
+                                        style: const TextStyle(color: Color(0xFFC62828), fontWeight: FontWeight.bold, fontSize: 18)
+                                      ),
+                                    ),
+                                    const SizedBox(width: 16),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(customer['name'] ?? 'Unknown', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                                          const SizedBox(height: 6),
+                                          Row(
+                                            children: [
+                                              const Icon(Icons.phone, size: 14, color: Colors.grey),
+                                              const SizedBox(width: 4),
+                                              Text('${customer['phone'] ?? 'N/A'}', style: const TextStyle(color: Colors.grey)),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Row(
+                                            children: [
+                                              const Icon(Icons.location_on, size: 14, color: Colors.grey),
+                                              const SizedBox(width: 4),
+                                              Expanded(child: Text('${customer['address'] ?? 'N/A'}', style: const TextStyle(color: Colors.grey), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 8),
+                                          Row(
+                                            children: [
+                                              Expanded(
+                                                child: Column(
+                                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text('Due', style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+                                                    Text('৳${customer['total_due'] ?? 0}', style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+                                                  ],
+                                                ),
+                                              ),
+                                              Expanded(
+                                                child: Column(
+                                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text('Wallet', style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+                                                    Text('৳${customer['wallet_balance'] ?? 0}', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold)),
+                                                  ],
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const Icon(Icons.chevron_right, color: Colors.grey),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => showCustomerDialog(),
+        child: const Icon(Icons.add),
+      ),
+    );
+  }
+}

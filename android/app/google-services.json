@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "250638680676",
+    "project_id": "radhikas-erp",
+    "storage_bucket": "radhikas-erp.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:250638680676:android:cb41b0da71e7073e951571",
+        "android_client_info": {
+          "package_name": "com.radhikas.admin.radhikas_admin_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCOCe4ZAFOiP35mbFmQ7UjL5T1LkhWa65o"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
