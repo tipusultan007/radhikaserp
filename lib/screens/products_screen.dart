@@ -1,0 +1,350 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'dart:convert';
+import '../services/api_service.dart';
+import 'invoice_screen.dart';
+
+class ProductsScreen extends StatefulWidget {
+  const ProductsScreen({super.key});
+
+  @override
+  State<ProductsScreen> createState() => _ProductsScreenState();
+}
+
+class _ProductsScreenState extends State<ProductsScreen> {
+  bool isLoading = true;
+  List<dynamic> products = [];
+  String searchQuery = '';
+  Map<int, int> cart = {}; // variantId -> qty
+  Map<int, dynamic> cartDetails = {}; // variantId -> detail map
+
+  @override
+  void initState() {
+    super.initState();
+    fetchProducts();
+  }
+
+  Future<void> fetchProducts() async {
+    try {
+      final response = await ApiService.get('/customer/products');
+      if (response.statusCode == 200) {
+        setState(() {
+          products = jsonDecode(response.body)['products'];
+        });
+      }
+    } catch (e) {
+      // Handle error quietly or log
+    } finally {
+      setState(() => isLoading = false);
+    }
+  }
+
+  void addToCart(dynamic variant, dynamic product) {
+    setState(() {
+      int id = variant['id'];
+      if (cart.containsKey(id)) {
+        cart[id] = cart[id]! + 1;
+      } else {
+        cart[id] = 1;
+        cartDetails[id] = {
+          'variant': variant,
+          'product': product,
+        };
+      }
+    });
+  }
+
+  void removeFromCart(int id) {
+    setState(() {
+      if (cart.containsKey(id)) {
+        if (cart[id]! > 1) {
+          cart[id] = cart[id]! - 1;
+        } else {
+          cart.remove(id);
+          cartDetails.remove(id);
+        }
+      }
+    });
+  }
+
+  Future<void> placeOrder() async {
+    if (cart.isEmpty) return;
+    
+    DateTime? pickedDate;
+    String shippingAddress = '';
+    bool isConfirmed = false;
+
+    await Get.defaultDialog(
+      title: 'Checkout Details'.tr,
+      titlePadding: const EdgeInsets.only(top: 24, bottom: 8),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+      radius: 16,
+      content: StatefulBuilder(
+        builder: (context, setDialogState) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              InkWell(
+                onTap: () async {
+                  final date = await showDatePicker(
+                    context: context,
+                    initialDate: pickedDate ?? DateTime.now().add(const Duration(days: 1)),
+                    firstDate: DateTime.now(),
+                    lastDate: DateTime.now().add(const Duration(days: 30)),
+                    builder: (context, child) {
+                      return Theme(
+                        data: Theme.of(context).copyWith(
+                          colorScheme: const ColorScheme.light(primary: Color(0xFF0D47A1)),
+                        ),
+                        child: child!,
+                      );
+                    },
+                  );
+                  if (date != null) {
+                    setDialogState(() => pickedDate = date);
+                  }
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: Colors.grey.shade300),
+                    borderRadius: BorderRadius.circular(12),
+                    color: Colors.grey.shade50,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.calendar_month_outlined, color: Colors.grey.shade600),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          pickedDate != null
+                              ? '${pickedDate!.day}/${pickedDate!.month}/${pickedDate!.year}'
+                              : 'Select Delivery Date'.tr,
+                          style: TextStyle(
+                            color: pickedDate != null ? Colors.black87 : Colors.grey.shade600,
+                            fontSize: 16,
+                          ),
+                        ),
+                      ),
+                      if (pickedDate != null)
+                        Icon(Icons.check_circle, color: Colors.green.shade600, size: 20),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                onChanged: (val) => shippingAddress = val,
+                decoration: InputDecoration(
+                  labelText: 'Shipping Address (Optional)'.tr,
+                  hintText: 'Enter full delivery address'.tr,
+                  prefixIcon: const Icon(Icons.location_on_outlined),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Color(0xFF0D47A1), width: 2),
+                  ),
+                ),
+                maxLines: 2,
+              )
+            ],
+          );
+        }
+      ),
+      textConfirm: 'Place Order'.tr,
+      textCancel: 'Cancel'.tr,
+      confirmTextColor: Colors.white,
+      buttonColor: const Color(0xFF0D47A1),
+      cancelTextColor: const Color(0xFF0D47A1),
+      onConfirm: () {
+        isConfirmed = true;
+        Get.back();
+      },
+    );
+
+    if (!isConfirmed) return;
+
+    Get.dialog(const Center(child: CircularProgressIndicator()), barrierDismissible: false);
+    
+    List<Map<String, dynamic>> items = [];
+    cart.forEach((variantId, qty) {
+      final detail = cartDetails[variantId];
+      items.add({
+        'product_variant_id': variantId,
+        'qty': qty,
+        'unit_price': detail['variant']['price'] ?? 0.0, // Assuming price exists
+      });
+    });
+
+    final payload = {
+      'items': items,
+      if (pickedDate != null) 'estimate_delivery_date': pickedDate!.toIso8601String().split('T')[0],
+      if (shippingAddress.isNotEmpty) 'shipping_address': shippingAddress,
+    };
+
+    try {
+      final response = await ApiService.post('/customer/orders', payload);
+      Get.back(); // close dialog
+      
+      if (response.statusCode == 201) {
+        final responseData = jsonDecode(response.body);
+        final newOrder = responseData['order'];
+
+        Get.snackbar('Success', 'Order placed successfully.', backgroundColor: Colors.green, colorText: Colors.white);
+        
+        setState(() {
+          cart.clear();
+          cartDetails.clear();
+        });
+        
+        // Navigate to Invoice Screen
+        Get.off(() => InvoiceScreen(order: newOrder));
+      } else {
+        Get.snackbar('Error', 'Failed to place order');
+      }
+    } catch (e) {
+      Get.back();
+      Get.snackbar('Error', 'Connection failed');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    double totalCartValue = 0;
+    cart.forEach((id, qty) {
+      final price = cartDetails[id]['variant']['price'] ?? 0.0;
+      totalCartValue += double.parse(price.toString()) * qty;
+    });
+
+    List<dynamic> filteredProducts = products.where((product) {
+      final name = (product['name'] ?? '').toString().toLowerCase();
+      return name.contains(searchQuery.toLowerCase());
+    }).toList();
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Products & Ordering'.tr),
+        elevation: 0,
+        backgroundColor: const Color(0xFF0D47A1),
+        foregroundColor: Colors.white,
+      ),
+      body: isLoading
+        ? const Center(child: CircularProgressIndicator())
+        : Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: TextField(
+                  decoration: InputDecoration(
+                    hintText: 'Search products...'.tr,
+                    prefixIcon: const Icon(Icons.search),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                    filled: true,
+                    fillColor: Colors.grey.shade200,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 0),
+                  ),
+                  onChanged: (value) {
+                    setState(() {
+                      searchQuery = value;
+                    });
+                  },
+                ),
+              ),
+              Expanded(
+                child: filteredProducts.isEmpty
+                    ? Center(child: Text('No products found.'.tr))
+                    : ListView.builder(
+                        itemCount: filteredProducts.length,
+                        itemBuilder: (context, index) {
+                          final product = filteredProducts[index];
+                          final variants = product['variants'] as List<dynamic>? ?? [];
+                          
+                          if (variants.isEmpty) return const SizedBox.shrink();
+
+                          return Card(
+                            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                            child: Padding(
+                              padding: const EdgeInsets.all(16.0),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(product['name'] ?? 'Unknown'.tr, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                                  const SizedBox(height: 8),
+                                  ...variants.asMap().entries.map((entry) {
+                                    int idx = entry.key;
+                                    dynamic v = entry.value;
+                                    int qty = cart[v['id']] ?? 0;
+                                    return Column(
+                                      children: [
+                                        ListTile(
+                                          contentPadding: EdgeInsets.zero,
+                                          title: Text(v['name'] ?? 'Default Variant'.tr),
+                                          subtitle: Text('৳${v['price'] ?? '0.00'}'),
+                                          trailing: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              if (qty > 0) IconButton(
+                                                icon: const Icon(Icons.remove_circle_outline, color: Colors.red),
+                                                onPressed: () => removeFromCart(v['id']),
+                                              ),
+                                              if (qty > 0) Text('$qty', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                                              IconButton(
+                                                icon: const Icon(Icons.add_circle_outline, color: Colors.green),
+                                                onPressed: () => addToCart(v, product),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        if (idx < variants.length - 1)
+                                          Divider(height: 1, color: Colors.grey.shade300),
+                                      ],
+                                    );
+                                  }).toList()
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
+      bottomNavigationBar: cart.isNotEmpty ? Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 10)],
+        ),
+        child: SafeArea(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Total (@count items)'.trParams({'count': cart.length.toString()}), style: const TextStyle(color: Colors.grey)),
+                  Text('৳$totalCartValue', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF0D47A1))),
+                ],
+              ),
+              ElevatedButton(
+                onPressed: placeOrder,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF0D47A1),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+                ),
+                child: Text('Place Order'.tr),
+              ),
+            ],
+          ),
+        ),
+      ) : null,
+    );
+  }
+}
