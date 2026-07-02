@@ -101,6 +101,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     final unitTypeController = TextEditingController(text: initialUnit);
     
     bool statusValue = variant == null ? true : (variant['status'] == 1 || variant['status'] == true);
+    bool isGeneratingSku = false;
 
     Get.dialog(
       StatefulBuilder(
@@ -113,7 +114,41 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                 children: [
                   TextField(controller: nameController, decoration: const InputDecoration(labelText: 'Name (e.g. 500g, Red)')),
                   const SizedBox(height: 12),
-                  TextField(controller: skuController, decoration: const InputDecoration(labelText: 'SKU')),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: TextField(controller: skuController, decoration: const InputDecoration(labelText: 'SKU')),
+                      ),
+                      const SizedBox(width: 8),
+                      isGeneratingSku
+                          ? const Padding(
+                              padding: EdgeInsets.all(12.0),
+                              child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+                            )
+                          : IconButton(
+                              icon: const Icon(Icons.auto_awesome, color: Colors.blue),
+                              tooltip: 'Auto Generate SKU',
+                              onPressed: () async {
+                                setDialogState(() => isGeneratingSku = true);
+                                try {
+                                  final response = await ApiService.get('/admin/product-variants/generate-sku?product_id=${product['id']}');
+                                  if (response.statusCode == 200) {
+                                    final data = jsonDecode(response.body);
+                                    setDialogState(() => skuController.text = data['sku']);
+                                    Get.snackbar('Success', 'Unique SKU generated!', backgroundColor: Colors.green, colorText: Colors.white, snackPosition: SnackPosition.BOTTOM);
+                                  } else {
+                                    Get.snackbar('Error', 'Failed to generate SKU', snackPosition: SnackPosition.BOTTOM);
+                                  }
+                                } catch (e) {
+                                  Get.snackbar('Error', 'Connection failed: $e', snackPosition: SnackPosition.BOTTOM);
+                                } finally {
+                                  setDialogState(() => isGeneratingSku = false);
+                                }
+                              },
+                            ),
+                    ],
+                  ),
                   const SizedBox(height: 12),
                   TextField(controller: barcodeController, decoration: const InputDecoration(labelText: 'Barcode')),
                   const SizedBox(height: 12),
