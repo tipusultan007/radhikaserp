@@ -68,6 +68,8 @@ class _StockReportScreenState extends State<StockReportScreen> with SingleTicker
             double remaining = double.tryParse(batch['remaining_qty']?.toString() ?? '0') ?? 0;
             if (unitQty > 0) {
               double totalWeight = unitQty * remaining;
+              String baseUnit = batch['product_variant']?['product']?['base_unit']?.toString() ?? 'kg';
+
               if (unitType.toLowerCase() == 'g' || unitType.toLowerCase() == 'gm') {
                 weightStr = '${(totalWeight / 1000).toStringAsFixed(3).replaceAll(RegExp(r'\.?0*$'), '')} kg';
               } else if (unitType.toLowerCase() == 'ml') {
@@ -75,7 +77,7 @@ class _StockReportScreenState extends State<StockReportScreen> with SingleTicker
               } else if (unitType.toLowerCase() == 'l' || unitType.toLowerCase() == 'ltr') {
                 weightStr = '${totalWeight.toStringAsFixed(3).replaceAll(RegExp(r'\.?0*$'), '')} L';
               } else {
-                weightStr = '${totalWeight.toStringAsFixed(3).replaceAll(RegExp(r'\.?0*$'), '')} kg';
+                weightStr = '${totalWeight.toStringAsFixed(3).replaceAll(RegExp(r'\.?0*$'), '')} $baseUnit';
               }
             }
           }
