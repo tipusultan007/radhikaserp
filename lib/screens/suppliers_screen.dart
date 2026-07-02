@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:convert';
 import '../services/api_service.dart';
 import 'package:get/get.dart';
+import 'supplier_details_screen.dart';
 
 class SuppliersScreen extends StatefulWidget {
   const SuppliersScreen({super.key});
@@ -90,31 +91,115 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
     final addressController = TextEditingController(text: supplier?['address']);
 
     Get.dialog(
-      AlertDialog(
-        title: Text(supplier == null ? 'Add Supplier' : 'Edit Supplier'),
-        content: SingleChildScrollView(
+      Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        elevation: 0,
+        backgroundColor: Colors.transparent,
+        child: Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: Theme.of(Get.context!).scaffoldBackgroundColor,
+            shape: BoxShape.rectangle,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: const [
+              BoxShadow(color: Colors.black26, blurRadius: 10, offset: Offset(0, 10)),
+            ],
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TextField(controller: nameController, decoration: const InputDecoration(labelText: 'Name')),
-              TextField(controller: phoneController, decoration: const InputDecoration(labelText: 'Phone')),
-              TextField(controller: addressController, decoration: const InputDecoration(labelText: 'Address')),
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.blue.withOpacity(0.1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.business_rounded, color: Colors.blue),
+                  ),
+                  const SizedBox(width: 16),
+                  Text(
+                    supplier == null ? 'Add New Supplier' : 'Edit Supplier',
+                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              TextField(
+                controller: nameController,
+                decoration: InputDecoration(
+                  labelText: 'Supplier Name',
+                  prefixIcon: const Icon(Icons.person),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  filled: true,
+                  fillColor: Colors.grey.withOpacity(0.05),
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: phoneController,
+                keyboardType: TextInputType.phone,
+                decoration: InputDecoration(
+                  labelText: 'Phone Number',
+                  prefixIcon: const Icon(Icons.phone),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  filled: true,
+                  fillColor: Colors.grey.withOpacity(0.05),
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: addressController,
+                maxLines: 2,
+                decoration: InputDecoration(
+                  labelText: 'Address',
+                  prefixIcon: const Icon(Icons.location_on),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  filled: true,
+                  fillColor: Colors.grey.withOpacity(0.05),
+                ),
+              ),
+              const SizedBox(height: 24),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: () => Get.back(),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                    ),
+                    child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
+                  ),
+                  const SizedBox(width: 12),
+                  ElevatedButton(
+                    onPressed: () {
+                      if (nameController.text.trim().isEmpty) {
+                        Get.snackbar('Error', 'Supplier name is required', 
+                            snackPosition: SnackPosition.BOTTOM, 
+                            backgroundColor: Colors.red.withOpacity(0.1), 
+                            colorText: Colors.red);
+                        return;
+                      }
+                      saveSupplier({
+                        'name': nameController.text,
+                        'phone': phoneController.text,
+                        'address': addressController.text,
+                      }, id: supplier?['id']);
+                    },
+                    style: ElevatedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      elevation: 0,
+                    ),
+                    child: const Text('Save Supplier'),
+                  ),
+                ],
+              ),
             ],
           ),
         ),
-        actions: [
-          TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
-          ElevatedButton(
-            onPressed: () {
-              saveSupplier({
-                'name': nameController.text,
-                'phone': phoneController.text,
-                'address': addressController.text,
-              }, id: supplier?['id']);
-            },
-            child: const Text('Save'),
-          ),
-        ],
       ),
     );
   }
@@ -122,36 +207,103 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Suppliers')),
+      appBar: AppBar(
+        title: const Text('Suppliers', style: TextStyle(fontWeight: FontWeight.bold)),
+        centerTitle: true,
+        elevation: 0,
+      ),
       body: isLoading
         ? const Center(child: CircularProgressIndicator())
         : suppliers.isEmpty
-          ? const Center(child: Text('No suppliers found.'))
+          ? Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.business_outlined, size: 64, color: Colors.grey.withOpacity(0.5)),
+                  const SizedBox(height: 16),
+                  Text('No suppliers found', style: TextStyle(fontSize: 18, color: Colors.grey.shade600)),
+                  const SizedBox(height: 8),
+                  const Text('Click the + button to add a new supplier', style: TextStyle(color: Colors.grey)),
+                ],
+              ),
+            )
           : ListView.builder(
+              padding: const EdgeInsets.all(16),
               itemCount: suppliers.length,
               itemBuilder: (context, index) {
                 final supplier = suppliers[index];
                 return Card(
-                  margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  child: ListTile(
-                    leading: const CircleAvatar(child: Icon(Icons.business)),
-                    title: Text(supplier['name'] ?? 'Unknown', style: const TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: Text('Phone: ${supplier['phone'] ?? 'N/A'}\nPayable: ৳${supplier['total_payable'] ?? '0.00'}'),
-                    isThreeLine: true,
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(icon: const Icon(Icons.edit, color: Colors.blue), onPressed: () => showSupplierDialog(supplier: supplier)),
-                        IconButton(icon: const Icon(Icons.delete, color: Colors.red), onPressed: () => deleteSupplier(supplier['id'])),
-                      ],
+                  elevation: 2,
+                  margin: const EdgeInsets.only(bottom: 16),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  child: Padding(
+                    padding: const EdgeInsets.all(8.0),
+                    child: ListTile(
+                      onTap: () => Get.to(() => SupplierDetailsScreen(supplierId: supplier['id'])),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      leading: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.blue.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(Icons.business, color: Colors.blue),
+                      ),
+                      title: Text(
+                        supplier['name'] ?? 'Unknown', 
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)
+                      ),
+                      subtitle: Padding(
+                        padding: const EdgeInsets.only(top: 8.0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(Icons.phone, size: 14, color: Colors.grey),
+                                const SizedBox(width: 4),
+                                Text(supplier['phone'] ?? 'N/A', style: const TextStyle(color: Colors.grey)),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                const Icon(Icons.account_balance_wallet, size: 14, color: Colors.orange),
+                                const SizedBox(width: 4),
+                                Text(
+                                  'Payable: ৳${supplier['total_payable'] ?? '0.00'}', 
+                                  style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.w500)
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.edit_outlined, color: Colors.blue), 
+                            onPressed: () => showSupplierDialog(supplier: supplier),
+                            tooltip: 'Edit',
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.delete_outline, color: Colors.red), 
+                            onPressed: () => deleteSupplier(supplier['id']),
+                            tooltip: 'Delete',
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 );
               },
             ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showSupplierDialog(),
-        child: const Icon(Icons.add),
+        icon: const Icon(Icons.add),
+        label: const Text('Add Supplier'),
+        elevation: 4,
       ),
     );
   }

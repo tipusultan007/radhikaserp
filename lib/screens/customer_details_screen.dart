@@ -262,47 +262,109 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
     final addressController = TextEditingController(text: customer?['address']);
     final creditLimitController = TextEditingController(text: customer?['credit_limit']?.toString() ?? '0');
     final openingBalanceController = TextEditingController(text: customer?['opening_balance']?.toString() ?? '0');
+    String selectedCustomerType = customer?['customer_type'] ?? 'customer';
 
     Get.dialog(
-      AlertDialog(
-        title: const Text('Edit Customer'),
-        content: SingleChildScrollView(
-          child: Column(
+      Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        child: StatefulBuilder(
+          builder: (context, setDialogState) {
+            return Container(
+              width: 400,
+              padding: const EdgeInsets.all(24),
+              child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TextField(controller: nameController, decoration: const InputDecoration(labelText: 'Name')),
-              const SizedBox(height: 12),
-              TextField(controller: phoneController, decoration: const InputDecoration(labelText: 'Phone')),
-              const SizedBox(height: 12),
-              TextField(controller: emailController, decoration: const InputDecoration(labelText: 'Email')),
-              const SizedBox(height: 12),
-              TextField(controller: passwordController, decoration: const InputDecoration(labelText: 'Password (leave blank to keep unchanged)'), obscureText: true),
-              const SizedBox(height: 12),
-              TextField(controller: addressController, decoration: const InputDecoration(labelText: 'Address'), maxLines: 2),
-              const SizedBox(height: 12),
-              TextField(controller: creditLimitController, decoration: const InputDecoration(labelText: 'Credit Limit'), keyboardType: TextInputType.number),
-              const SizedBox(height: 12),
-              TextField(controller: openingBalanceController, decoration: const InputDecoration(labelText: 'Opening Balance (Due)'), keyboardType: TextInputType.number),
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(color: Colors.blue.withOpacity(0.1), shape: BoxShape.circle),
+                    child: const Icon(Icons.edit, color: Colors.blue),
+                  ),
+                  const SizedBox(width: 16),
+                  const Text('Edit Customer', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                ],
+              ),
+              const SizedBox(height: 24),
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _buildTextField(nameController, 'Name', Icons.person),
+                      const SizedBox(height: 16),
+                      DropdownButtonFormField<String>(
+                        value: selectedCustomerType,
+                        decoration: InputDecoration(
+                          labelText: 'Customer Type',
+                          prefixIcon: const Icon(Icons.group, color: Colors.blue),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                          filled: true,
+                          fillColor: Colors.grey.withOpacity(0.05),
+                        ),
+                        items: const [
+                          DropdownMenuItem(value: 'customer', child: Text('Customer')),
+                          DropdownMenuItem(value: 'dealer', child: Text('Dealer')),
+                          DropdownMenuItem(value: 'special_dealer', child: Text('Special Dealer')),
+                        ],
+                        onChanged: (value) {
+                          if (value != null) setDialogState(() => selectedCustomerType = value);
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                      _buildTextField(phoneController, 'Phone', Icons.phone),
+                      const SizedBox(height: 16),
+                      _buildTextField(emailController, 'Email', Icons.email),
+                      const SizedBox(height: 16),
+                      _buildTextField(passwordController, 'Password (leave blank to keep unchanged)', Icons.lock, obscureText: true),
+                      const SizedBox(height: 16),
+                      _buildTextField(addressController, 'Address', Icons.location_on, maxLines: 2),
+                      const SizedBox(height: 16),
+                      _buildTextField(creditLimitController, 'Credit Limit', Icons.credit_card, keyboardType: TextInputType.number),
+                      const SizedBox(height: 16),
+                      _buildTextField(openingBalanceController, 'Opening Balance (Due)', Icons.account_balance_wallet, keyboardType: TextInputType.number),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: () => Get.back(),
+                    child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
+                  ),
+                  const SizedBox(width: 12),
+                  ElevatedButton(
+                    onPressed: () {
+                      saveCustomer({
+                        'name': nameController.text,
+                        'customer_type': selectedCustomerType,
+                        'phone': phoneController.text,
+                        'email': emailController.text,
+                        'password': passwordController.text,
+                        'address': addressController.text,
+                        'credit_limit': creditLimitController.text,
+                        'opening_balance': openingBalanceController.text,
+                      });
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.blue,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    child: const Text('Save'),
+                  ),
+                ],
+              ),
             ],
           ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
-          ElevatedButton(
-            onPressed: () {
-              saveCustomer({
-                'name': nameController.text,
-                'phone': phoneController.text,
-                'email': emailController.text,
-                'password': passwordController.text,
-                'address': addressController.text,
-                'credit_limit': creditLimitController.text,
-                'opening_balance': openingBalanceController.text,
-              });
-            },
-            child: const Text('Save'),
-          ),
-        ],
+        );
+      },
       ),
     );
   }
@@ -613,6 +675,22 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
           SizedBox(width: 120, child: Text(label, style: const TextStyle(color: Colors.grey, fontWeight: FontWeight.w500))),
           Expanded(child: Text(value, style: const TextStyle(fontWeight: FontWeight.w500))),
         ],
+      ),
+    );
+  }
+
+  Widget _buildTextField(TextEditingController controller, String label, IconData icon, {bool obscureText = false, int maxLines = 1, TextInputType? keyboardType}) {
+    return TextField(
+      controller: controller,
+      obscureText: obscureText,
+      maxLines: maxLines,
+      keyboardType: keyboardType,
+      decoration: InputDecoration(
+        labelText: label,
+        prefixIcon: Icon(icon, color: Colors.blue),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        filled: true,
+        fillColor: Colors.grey.withOpacity(0.05),
       ),
     );
   }
