@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'dart:convert';
 import '../services/api_service.dart';
+import 'package:dropdown_search/dropdown_search.dart';
 
 class SaleCreateScreen extends StatefulWidget {
   const SaleCreateScreen({super.key});
@@ -46,7 +47,7 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
   Future<void> fetchData() async {
     setState(() => isLoading = true);
     try {
-      final custRes = await ApiService.get('/admin/customers');
+      final custRes = await ApiService.get('/admin/customers?all=1');
       final whRes = await ApiService.get('/admin/warehouses');
       final prodRes = await ApiService.get('/admin/products');
       final pmRes = await ApiService.get('/admin/payment-methods');
@@ -332,14 +333,32 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
                         },
                       ),
                       const SizedBox(height: 12),
-                      DropdownButtonFormField<int>(
-                        decoration: const InputDecoration(labelText: 'Customer', border: OutlineInputBorder()),
-                        value: selectedCustomerId,
-                        items: customers.map<DropdownMenuItem<int>>((c) => DropdownMenuItem(value: c['id'], child: Text(c['name']))).toList(),
-                        onChanged: (val) {
-                          setState(() => selectedCustomerId = val);
-                          setSheetState(() {});
+                      DropdownSearch<dynamic>(
+                        popupProps: const PopupProps.menu(
+                          showSearchBox: true,
+                          searchFieldProps: TextFieldProps(
+                            decoration: InputDecoration(
+                              hintText: "Search customer",
+                              prefixIcon: Icon(Icons.search),
+                              border: OutlineInputBorder(),
+                            ),
+                          ),
+                        ),
+                        items: customers,
+                        itemAsString: (dynamic c) => c['name']?.toString() ?? '',
+                        dropdownDecoratorProps: const DropDownDecoratorProps(
+                          dropdownSearchDecoration: InputDecoration(
+                            labelText: "Customer",
+                            border: OutlineInputBorder(),
+                          ),
+                        ),
+                        onChanged: (dynamic c) {
+                          if (c != null) {
+                            setState(() => selectedCustomerId = c['id']);
+                            setSheetState(() {});
+                          }
                         },
+                        selectedItem: customers.firstWhereOrNull((c) => c['id'] == selectedCustomerId),
                       ),
                       const SizedBox(height: 12),
                       SwitchListTile(
@@ -433,7 +452,8 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
                             child: DropdownButtonFormField<int>(
                               decoration: const InputDecoration(labelText: 'Payment Method', border: OutlineInputBorder()),
                               value: selectedPaymentMethodId,
-                              items: paymentMethods.map<DropdownMenuItem<int>>((pm) => DropdownMenuItem(value: pm['id'], child: Text(pm['name']))).toList(),
+                              isExpanded: true,
+                              items: paymentMethods.map<DropdownMenuItem<int>>((pm) => DropdownMenuItem(value: pm['id'], child: Text(pm['name'], overflow: TextOverflow.ellipsis))).toList(),
                               onChanged: (val) {
                                 setState(() => selectedPaymentMethodId = val);
                                 setSheetState(() {});
