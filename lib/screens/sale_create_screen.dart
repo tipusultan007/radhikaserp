@@ -346,13 +346,13 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
                         ),
                         items: customers,
                         itemAsString: (dynamic c) => c['name']?.toString() ?? '',
-                        dropdownDecoratorProps: const DropDownDecoratorProps(
-                          dropdownSearchDecoration: InputDecoration(
+                        decoratorProps: const DropDownDecoratorProps(
+                          decoration: InputDecoration(
                             labelText: "Customer",
                             border: OutlineInputBorder(),
                           ),
                         ),
-                        onChanged: (dynamic c) {
+                        onSelected: (dynamic c) {
                           if (c != null) {
                             setState(() => selectedCustomerId = c['id']);
                             setSheetState(() {});
