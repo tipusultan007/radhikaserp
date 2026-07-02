@@ -57,7 +57,9 @@ class _StockReportScreenState extends State<StockReportScreen> with SingleTicker
         final batch = batches[index];
         String name = '';
         if (isPackaged) {
-          name = '${batch['product_variant']?['product']?['name']} - ${batch['product_variant']?['name']}';
+          name = batch['product_variant'] != null 
+            ? '${batch['product_variant']['product']?['name'] ?? 'Product'} - ${batch['product_variant']['name'] ?? 'Variant'}'
+            : 'Deleted/Unknown Variant';
         } else {
           name = batch['product']?['name'] ?? 'Unknown';
         }
