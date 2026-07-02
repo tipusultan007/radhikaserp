@@ -76,59 +76,7 @@ class _JournalsScreenState extends State<JournalsScreen> {
     }
   }
 
-  Future<void> deleteJournal(int id) async {
-    bool confirm = await Get.dialog(
-      AlertDialog(
-        title: const Text('Confirm Delete'),
-        content: const Text('Delete this journal entry?'),
-        actions: [
-          TextButton(onPressed: () => Get.back(result: false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Get.back(result: true), child: const Text('Delete', style: TextStyle(color: Colors.red))),
-        ],
-      ),
-    );
-    if (confirm) {
-      try {
-        final response = await ApiService.delete('/admin/journals/$id');
-        if (response.statusCode == 200) {
-          fetchJournals();
-          Get.snackbar('Success', 'Journal deleted');
-        }
-      } catch (e) {
-        Get.snackbar('Error', 'Connection failed');
-      }
-    }
-  }
 
-  void showJournalDialog() {
-    Get.dialog(
-      AlertDialog(
-        title: const Text('Add Journal Draft'),
-        content: const Text('Use the Web Dashboard for proper double-entry accounting.'),
-        actions: [
-          TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
-          ElevatedButton(
-            onPressed: () async {
-              try {
-                final response = await ApiService.post('/admin/journals', {
-                  'date': DateTime.now().toString().split(' ')[0],
-                  'notes': 'Mobile API stub',
-                });
-                if (response.statusCode == 201 || response.statusCode == 200) {
-                  Get.back();
-                  fetchJournals();
-                  Get.snackbar('Success', 'Journal draft created');
-                }
-              } catch (e) {
-                Get.snackbar('Error', 'Connection failed');
-              }
-            },
-            child: const Text('Create Stub'),
-          ),
-        ],
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -184,7 +132,7 @@ class _JournalsScreenState extends State<JournalsScreen> {
                         ),
                         child: const Icon(Icons.receipt_long, color: Colors.blue),
                       ),
-                      title: Text('${journal['journal_no'] ?? 'Journal'}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                      title: Text('${journal['notes'] ?? journal['journal_no'] ?? 'Journal'}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                       subtitle: Padding(
                         padding: const EdgeInsets.only(top: 8.0),
                         child: Column(
@@ -233,32 +181,13 @@ class _JournalsScreenState extends State<JournalsScreen> {
                             ),
                           );
                         }),
-                        const SizedBox(height: 8),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-                          child: Align(
-                            alignment: Alignment.centerRight,
-                            child: TextButton.icon(
-                              onPressed: () => deleteJournal(journal['id']),
-                              icon: const Icon(Icons.delete, color: Colors.red, size: 18),
-                              label: const Text('Delete Journal', style: TextStyle(color: Colors.red)),
-                              style: TextButton.styleFrom(
-                                backgroundColor: Colors.red.withOpacity(0.1),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                              ),
-                            ),
-                          ),
-                        ),
+
                       ],
                     ),
                   ),
                 );
               },
             ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: showJournalDialog,
-        child: const Icon(Icons.add),
-      ),
     );
   }
 }
