@@ -346,6 +346,7 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
                         ),
                         items: (filter, props) => customers.where((c) => c['name'].toString().toLowerCase().contains(filter.toLowerCase())).toList(),
                         itemAsString: (dynamic c) => c['name']?.toString() ?? '',
+                        compareFn: (dynamic item1, dynamic item2) => item1['id'] == item2['id'],
                         decoratorProps: const DropDownDecoratorProps(
                           decoration: InputDecoration(
                             labelText: "Customer",
