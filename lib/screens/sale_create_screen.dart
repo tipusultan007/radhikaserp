@@ -344,7 +344,7 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
                             ),
                           ),
                         ),
-                        items: customers,
+                        items: (filter, props) => customers.where((c) => c['name'].toString().toLowerCase().contains(filter.toLowerCase())).toList(),
                         itemAsString: (dynamic c) => c['name']?.toString() ?? '',
                         decoratorProps: const DropDownDecoratorProps(
                           decoration: InputDecoration(
