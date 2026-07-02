@@ -1,0 +1,116 @@
+import 'package:flutter/material.dart';
+import 'dart:convert';
+import '../../services/api_service.dart';
+
+class StockReportScreen extends StatefulWidget {
+  const StockReportScreen({super.key});
+
+  @override
+  State<StockReportScreen> createState() => _StockReportScreenState();
+}
+
+class _StockReportScreenState extends State<StockReportScreen> with SingleTickerProviderStateMixin {
+  bool isLoading = true;
+  List<dynamic> rawBatches = [];
+  List<dynamic> standaloneBatches = [];
+  List<dynamic> packagedBatches = [];
+  late TabController _tabController;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 3, vsync: this);
+    fetchData();
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  Future<void> fetchData() async {
+    setState(() => isLoading = true);
+    try {
+      final response = await ApiService.get('/admin/reports/inventory/stock-summary');
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        setState(() {
+          rawBatches = data['raw_batches'] ?? [];
+          standaloneBatches = data['standalone_batches'] ?? [];
+          packagedBatches = data['packaged_batches'] ?? [];
+        });
+      }
+    } catch (e) {
+      // ignore
+    } finally {
+      setState(() => isLoading = false);
+    }
+  }
+
+  Widget _buildList(List<dynamic> batches, bool isPackaged) {
+    if (batches.isEmpty) return const Center(child: Text('No stock found.'));
+    return ListView.builder(
+      padding: const EdgeInsets.all(8),
+      itemCount: batches.length,
+      itemBuilder: (context, index) {
+        final batch = batches[index];
+        String name = '';
+        if (isPackaged) {
+          name = '${batch['product_variant']?['product']?['name']} - ${batch['product_variant']?['name']}';
+        } else {
+          name = batch['product']?['name'] ?? 'Unknown';
+        }
+        
+        return Card(
+          elevation: 2,
+          child: ListTile(
+            leading: const CircleAvatar(backgroundColor: Colors.indigo, child: Icon(Icons.inventory, color: Colors.white)),
+            title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
+            subtitle: Text('Warehouse: ${batch['warehouse']?['name'] ?? 'N/A'}\nBatch No: ${batch['batch_no']}'),
+            trailing: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                const Text('Qty', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                Text(
+                  '${batch['remaining_qty']}',
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.blue),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Stock Summary'),
+        bottom: TabBar(
+          controller: _tabController,
+          labelColor: Colors.white,
+          unselectedLabelColor: Colors.white70,
+          tabs: const [
+            Tab(text: 'Raw Materials'),
+            Tab(text: 'Standalone'),
+            Tab(text: 'Packaged'),
+          ],
+        ),
+      ),
+      body: isLoading
+        ? const Center(child: CircularProgressIndicator())
+        : TabBarView(
+            controller: _tabController,
+            children: [
+              _buildList(rawBatches, false),
+              _buildList(standaloneBatches, false),
+              _buildList(packagedBatches, true),
+            ],
+          ),
+    );
+  }
+}
