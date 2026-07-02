@@ -71,15 +71,19 @@ class _StockReportScreenState extends State<StockReportScreen> with SingleTicker
               if (unitType.toLowerCase() == 'g' || unitType.toLowerCase() == 'gm') {
                 weightStr = '${(totalWeight / 1000).toStringAsFixed(3).replaceAll(RegExp(r'\.?0*$'), '')} kg';
               } else if (unitType.toLowerCase() == 'ml') {
-                weightStr = '${(totalWeight / 1000).toStringAsFixed(3).replaceAll(RegExp(r'\.?0*$'), '')} l';
+                weightStr = '${(totalWeight / 1000).toStringAsFixed(3).replaceAll(RegExp(r'\.?0*$'), '')} L';
+              } else if (unitType.toLowerCase() == 'l' || unitType.toLowerCase() == 'ltr') {
+                weightStr = '${totalWeight.toStringAsFixed(3).replaceAll(RegExp(r'\.?0*$'), '')} L';
               } else {
-                weightStr = '${totalWeight.toStringAsFixed(2).replaceAll(RegExp(r'\.00$'), '')} ${unitType.toLowerCase()}';
+                weightStr = '${totalWeight.toStringAsFixed(3).replaceAll(RegExp(r'\.?0*$'), '')} kg';
               }
             }
           }
         } else {
           name = batch['product']?['name'] ?? 'Unknown';
         }
+
+        String remainingQtyStr = double.tryParse(batch['remaining_qty']?.toString() ?? '0')?.toStringAsFixed(0) ?? '0';
         
         return Card(
           elevation: 2,
@@ -101,7 +105,7 @@ class _StockReportScreenState extends State<StockReportScreen> with SingleTicker
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  isPackaged ? 'Qty: ${batch['remaining_qty']} packet' : 'Qty: ${batch['remaining_qty']}',
+                  isPackaged ? 'Qty: $remainingQtyStr packet' : 'Qty: $remainingQtyStr',
                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.blue),
                 ),
                 if (weightStr.isNotEmpty)
