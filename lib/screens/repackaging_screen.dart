@@ -181,7 +181,7 @@ class _RepackagingScreenState extends State<RepackagingScreen> {
                                           decoration: BoxDecoration(
                                             color: Colors.purple.shade50,
                                             borderRadius: BorderRadius.circular(6),
-                                            border: BorderSide(color: Colors.purple.shade100),
+                                            border: Border.all(color: Colors.purple.shade100),
                                           ),
                                           child: Text(
                                             order['ref_no'] ?? 'RPK',
@@ -222,7 +222,7 @@ class _RepackagingScreenState extends State<RepackagingScreen> {
                                   decoration: BoxDecoration(
                                     color: Colors.grey.shade50,
                                     borderRadius: BorderRadius.circular(8),
-                                    border: BorderSide(color: Colors.grey.shade200),
+                                    border: Border.all(color: Colors.grey.shade200),
                                   ),
                                   child: Row(
                                     crossAxisAlignment: CrossAxisAlignment.start,
