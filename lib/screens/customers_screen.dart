@@ -318,7 +318,31 @@ class _CustomersScreenState extends State<CustomersScreen> {
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
-                                          Text(customer['name'] ?? 'Unknown', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                                          Row(
+                                            children: [
+                                              Expanded(
+                                                child: Text(customer['name'] ?? 'Unknown', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16), maxLines: 1, overflow: TextOverflow.ellipsis),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Builder(
+                                                builder: (context) {
+                                                  final type = customer['customer_type'] ?? 'customer';
+                                                  final color = type == 'dealer' ? Colors.green : type == 'special_dealer' ? Colors.purple : Colors.blue;
+                                                  return Container(
+                                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                                    decoration: BoxDecoration(
+                                                      color: color.withOpacity(0.1),
+                                                      borderRadius: BorderRadius.circular(8),
+                                                    ),
+                                                    child: Text(
+                                                      type.toString().replaceAll('_', ' ').toUpperCase(),
+                                                      style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.bold),
+                                                    ),
+                                                  );
+                                                }
+                                              ),
+                                            ],
+                                          ),
                                           const SizedBox(height: 6),
                                           Row(
                                             children: [
