@@ -86,16 +86,22 @@ class _StockReportScreenState extends State<StockReportScreen> with SingleTicker
           child: ListTile(
             leading: const CircleAvatar(backgroundColor: Colors.indigo, child: Icon(Icons.inventory, color: Colors.white)),
             title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: Text('Warehouse: ${batch['warehouse']?['name'] ?? 'N/A'}\nBatch No: ${batch['batch_no']}'),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('Warehouse: ${batch['warehouse']?['name'] ?? 'N/A'}'),
+                Text('Batch No: ${batch['batch_no']}'),
+                if (weightStr.isNotEmpty)
+                  Text('Total Weight: $weightStr', style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.bold)),
+              ],
+            ),
+            isThreeLine: true,
             trailing: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.end,
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (weightStr.isNotEmpty) ...[
-                  Text(weightStr, style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.bold, fontSize: 13)),
-                  const SizedBox(height: 2),
-                ],
                 const Text('Qty', style: TextStyle(color: Colors.grey, fontSize: 11)),
                 Text(
                   '${batch['remaining_qty']}',
