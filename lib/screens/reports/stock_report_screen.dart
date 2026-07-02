@@ -71,9 +71,9 @@ class _StockReportScreenState extends State<StockReportScreen> with SingleTicker
               if ((unitType.toLowerCase() == 'g' || unitType.toLowerCase() == 'gm') && totalWeight >= 1000) {
                 weightStr = '${(totalWeight / 1000).toStringAsFixed(2)} kg';
               } else if ((unitType.toLowerCase() == 'ml') && totalWeight >= 1000) {
-                weightStr = '${(totalWeight / 1000).toStringAsFixed(2)} L';
+                weightStr = '${(totalWeight / 1000).toStringAsFixed(2)} l';
               } else {
-                weightStr = '${totalWeight.toStringAsFixed(2).replaceAll(RegExp(r'\.00$'), '')} $unitType';
+                weightStr = '${totalWeight.toStringAsFixed(2).replaceAll(RegExp(r'\.00$'), '')} ${unitType.toLowerCase()}';
               }
             }
           }
@@ -90,6 +90,7 @@ class _StockReportScreenState extends State<StockReportScreen> with SingleTicker
             trailing: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 if (weightStr.isNotEmpty) ...[
                   Text(weightStr, style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.bold, fontSize: 13)),
