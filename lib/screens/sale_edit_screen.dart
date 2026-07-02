@@ -89,11 +89,18 @@ class _SaleEditScreenState extends State<SaleEditScreen> {
       final prodRes = await ApiService.get('/admin/products');
       final pmRes = await ApiService.get('/admin/payment-methods');
 
-      if (whRes.statusCode == 200) warehouses = jsonDecode(whRes.body)['warehouses'];
-      if (pmRes.statusCode == 200) paymentMethods = jsonDecode(pmRes.body)['payment_methods'];
+      if (whRes.statusCode == 200) {
+        final wBody = jsonDecode(whRes.body)['warehouses'];
+        warehouses = wBody is List ? wBody : (wBody['data'] ?? []);
+      }
+      if (pmRes.statusCode == 200) {
+        final pBody = jsonDecode(pmRes.body)['payment_methods'];
+        paymentMethods = pBody is List ? pBody : (pBody['data'] ?? []);
+      }
       
       if (prodRes.statusCode == 200) {
-        products = jsonDecode(prodRes.body)['products'];
+        final prBody = jsonDecode(prodRes.body)['products'];
+        products = prBody is List ? prBody : (prBody['data'] ?? []);
         allVariants = [];
         for (var p in products) {
           for (var v in (p['variants'] as List? ?? [])) {
