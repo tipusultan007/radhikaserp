@@ -56,10 +56,27 @@ class _StockReportScreenState extends State<StockReportScreen> with SingleTicker
       itemBuilder: (context, index) {
         final batch = batches[index];
         String name = '';
+        String weightStr = '';
         if (isPackaged) {
           name = batch['product_variant'] != null 
             ? '${batch['product_variant']['product']?['name'] ?? 'Product'} - ${batch['product_variant']['name'] ?? 'Variant'}'
             : 'Deleted/Unknown Variant';
+            
+          if (batch['product_variant'] != null) {
+            double unitQty = double.tryParse(batch['product_variant']['unit_qty']?.toString() ?? '0') ?? 0;
+            String unitType = batch['product_variant']['unit_type']?.toString() ?? '';
+            double remaining = double.tryParse(batch['remaining_qty']?.toString() ?? '0') ?? 0;
+            if (unitQty > 0) {
+              double totalWeight = unitQty * remaining;
+              if ((unitType.toLowerCase() == 'g' || unitType.toLowerCase() == 'gm') && totalWeight >= 1000) {
+                weightStr = '${(totalWeight / 1000).toStringAsFixed(2)} kg';
+              } else if ((unitType.toLowerCase() == 'ml') && totalWeight >= 1000) {
+                weightStr = '${(totalWeight / 1000).toStringAsFixed(2)} L';
+              } else {
+                weightStr = '${totalWeight.toStringAsFixed(2).replaceAll(RegExp(r'\.00$'), '')} $unitType';
+              }
+            }
+          }
         } else {
           name = batch['product']?['name'] ?? 'Unknown';
         }
@@ -74,10 +91,14 @@ class _StockReportScreenState extends State<StockReportScreen> with SingleTicker
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                const Text('Qty', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                if (weightStr.isNotEmpty) ...[
+                  Text(weightStr, style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.bold, fontSize: 13)),
+                  const SizedBox(height: 2),
+                ],
+                const Text('Qty', style: TextStyle(color: Colors.grey, fontSize: 11)),
                 Text(
                   '${batch['remaining_qty']}',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.blue),
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.blue),
                 ),
               ],
             ),
