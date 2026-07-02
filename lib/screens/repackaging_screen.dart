@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:convert';
 import '../services/api_service.dart';
 import 'package:get/get.dart';
+import 'package:intl/intl.dart';
 import 'repackaging_create_screen.dart';
 import 'repackaging_details_screen.dart';
 
@@ -130,39 +131,148 @@ class _RepackagingScreenState extends State<RepackagingScreen> {
                         );
                       }
                       final order = filteredOrders[index];
+                      final inputs = (order['inputs'] as List?) ?? [];
+                      final outputs = (order['outputs'] as List?) ?? [];
+
+                      String inputStr = inputs.map((i) {
+                        final p = i['product'] ?? {};
+                        return '${i['qty_used']} ${p['base_unit'] ?? ''}';
+                      }).join(', ');
+
+                      String outputStr = outputs.map((o) {
+                        final pv = o['product_variant'] ?? {};
+                        return '${o['qty_produced']} pkg (${pv['name'] ?? ''})';
+                      }).join(', ');
+
+                      String formattedDate = '';
+                      if (order['date'] != null) {
+                        try {
+                          formattedDate = DateFormat('MMM dd, yyyy').format(DateTime.parse(order['date']));
+                        } catch (e) {
+                          formattedDate = order['date'];
+                        }
+                      }
+
                       return Card(
-                        elevation: 1,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                        margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        elevation: 2,
+                        shadowColor: Colors.black12,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          side: BorderSide(color: Colors.grey.shade200),
+                        ),
+                        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                         child: InkWell(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(12),
                           onTap: () {
                             Get.to(() => RepackagingDetailsScreen(orderId: order['id']))?.then((_) => fetchOrders());
                           },
                           child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Row(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const CircleAvatar(
-                                  backgroundColor: Colors.purple,
-                                  child: Icon(Icons.sync_alt, color: Colors.white),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                          decoration: BoxDecoration(
+                                            color: Colors.purple.shade50,
+                                            borderRadius: BorderRadius.circular(6),
+                                            border: BorderSide(color: Colors.purple.shade100),
+                                          ),
+                                          child: Text(
+                                            order['ref_no'] ?? 'RPK',
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.purple.shade700,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          formattedDate,
+                                          style: TextStyle(
+                                            color: Colors.grey.shade600,
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    Icon(Icons.chevron_right, color: Colors.grey.shade400),
+                                  ],
                                 ),
-                                const SizedBox(width: 16),
-                                Expanded(
-                                  child: Column(
+                                const SizedBox(height: 12),
+                                Row(
+                                  children: [
+                                    Icon(Icons.storefront_outlined, size: 16, color: Colors.grey.shade600),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      order['warehouse']?['name'] ?? 'Unknown Warehouse',
+                                      style: TextStyle(color: Colors.grey.shade700, fontWeight: FontWeight.w500),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
+                                Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: Colors.grey.shade50,
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: BorderSide(color: Colors.grey.shade200),
+                                  ),
+                                  child: Row(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text(order['ref_no'] ?? 'RPK', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                                      const SizedBox(height: 4),
-                                      Text('Warehouse: ${order['warehouse']?['name']}', style: const TextStyle(color: Colors.grey)),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              children: [
+                                                const Icon(Icons.arrow_downward, size: 14, color: Colors.red),
+                                                const SizedBox(width: 4),
+                                                const Text('Consumed', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              inputStr.isEmpty ? '-' : inputStr,
+                                              style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.black87),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      Container(
+                                        height: 30,
+                                        width: 1,
+                                        color: Colors.grey.shade300,
+                                        margin: const EdgeInsets.symmetric(horizontal: 12),
+                                      ),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              children: [
+                                                const Icon(Icons.arrow_upward, size: 14, color: Colors.green),
+                                                const SizedBox(width: 4),
+                                                const Text('Produced', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              outputStr.isEmpty ? '-' : outputStr,
+                                              style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.black87),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                     ],
                                   ),
-                                ),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    Text(order['date'] ?? '', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.blue)),
-                                  ],
                                 ),
                               ],
                             ),
