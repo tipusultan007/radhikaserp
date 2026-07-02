@@ -94,8 +94,9 @@ class _StockReportScreenState extends State<StockReportScreen> with SingleTicker
         title: const Text('Stock Summary'),
         bottom: TabBar(
           controller: _tabController,
-          labelColor: Colors.white,
-          unselectedLabelColor: Colors.white70,
+          labelColor: Theme.of(context).primaryColor,
+          unselectedLabelColor: Colors.grey,
+          indicatorColor: Theme.of(context).primaryColor,
           tabs: const [
             Tab(text: 'Raw Materials'),
             Tab(text: 'Standalone'),
