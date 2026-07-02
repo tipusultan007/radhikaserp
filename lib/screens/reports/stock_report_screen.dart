@@ -68,10 +68,10 @@ class _StockReportScreenState extends State<StockReportScreen> with SingleTicker
             double remaining = double.tryParse(batch['remaining_qty']?.toString() ?? '0') ?? 0;
             if (unitQty > 0) {
               double totalWeight = unitQty * remaining;
-              if ((unitType.toLowerCase() == 'g' || unitType.toLowerCase() == 'gm') && totalWeight >= 1000) {
-                weightStr = '${(totalWeight / 1000).toStringAsFixed(2)} kg';
-              } else if ((unitType.toLowerCase() == 'ml') && totalWeight >= 1000) {
-                weightStr = '${(totalWeight / 1000).toStringAsFixed(2)} l';
+              if (unitType.toLowerCase() == 'g' || unitType.toLowerCase() == 'gm') {
+                weightStr = '${(totalWeight / 1000).toStringAsFixed(3).replaceAll(RegExp(r'\.?0*$'), '')} kg';
+              } else if (unitType.toLowerCase() == 'ml') {
+                weightStr = '${(totalWeight / 1000).toStringAsFixed(3).replaceAll(RegExp(r'\.?0*$'), '')} l';
               } else {
                 weightStr = '${totalWeight.toStringAsFixed(2).replaceAll(RegExp(r'\.00$'), '')} ${unitType.toLowerCase()}';
               }
@@ -93,7 +93,7 @@ class _StockReportScreenState extends State<StockReportScreen> with SingleTicker
                 Text('Warehouse: ${batch['warehouse']?['name'] ?? 'N/A'}'),
                 Text('Batch No: ${batch['batch_no']}'),
                 if (weightStr.isNotEmpty)
-                  Text('Total Weight: $weightStr', style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.bold)),
+                  Text('Weight: $weightStr', style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.bold)),
               ],
             ),
             isThreeLine: true,
@@ -102,7 +102,7 @@ class _StockReportScreenState extends State<StockReportScreen> with SingleTicker
               crossAxisAlignment: CrossAxisAlignment.end,
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('Qty', style: TextStyle(color: Colors.grey, fontSize: 11)),
+                Text(isPackaged ? 'Packages' : 'Qty', style: const TextStyle(color: Colors.grey, fontSize: 11)),
                 Text(
                   '${batch['remaining_qty']}',
                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.blue),
