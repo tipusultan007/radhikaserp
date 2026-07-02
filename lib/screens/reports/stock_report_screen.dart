@@ -92,8 +92,6 @@ class _StockReportScreenState extends State<StockReportScreen> with SingleTicker
               children: [
                 Text('Warehouse: ${batch['warehouse']?['name'] ?? 'N/A'}'),
                 Text('Batch No: ${batch['batch_no']}'),
-                if (weightStr.isNotEmpty)
-                  Text('Weight: $weightStr', style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.bold)),
               ],
             ),
             isThreeLine: true,
@@ -102,11 +100,15 @@ class _StockReportScreenState extends State<StockReportScreen> with SingleTicker
               crossAxisAlignment: CrossAxisAlignment.end,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(isPackaged ? 'Packages' : 'Qty', style: const TextStyle(color: Colors.grey, fontSize: 11)),
                 Text(
-                  '${batch['remaining_qty']}',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.blue),
+                  isPackaged ? 'Qty: ${batch['remaining_qty']} packet' : 'Qty: ${batch['remaining_qty']}',
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.blue),
                 ),
+                if (weightStr.isNotEmpty)
+                  Text(
+                    'Weight: $weightStr',
+                    style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.bold, fontSize: 12),
+                  ),
               ],
             ),
           ),
