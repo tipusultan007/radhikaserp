@@ -29,6 +29,12 @@ class _RepackagingEditScreenState extends State<RepackagingEditScreen> {
   TextEditingController expensesCtrl = TextEditingController();
   TextEditingController notesCtrl = TextEditingController();
 
+  String _inputUnitDisplay = '';
+  String _outputWeightDisplay = '';
+  String _yieldSummary = '';
+  Color _yieldColor = Colors.grey;
+  IconData _yieldIcon = Icons.info_outline;
+
   @override
   void initState() {
     super.initState();
@@ -65,6 +71,7 @@ class _RepackagingEditScreenState extends State<RepackagingEditScreen> {
           }
 
           notesCtrl.text = widget.repackagingData['notes'] ?? '';
+          _calculateYield();
         });
       }
     } catch (e) {
@@ -72,6 +79,58 @@ class _RepackagingEditScreenState extends State<RepackagingEditScreen> {
     } finally {
       setState(() => isLoading = false);
     }
+  }
+
+  void _calculateYield() {
+    if (inputProductId == null || outputVariantId == null || inputQtyCtrl.text.isEmpty || outputQtyCtrl.text.isEmpty) {
+      setState(() {
+        _inputUnitDisplay = '';
+        _outputWeightDisplay = '';
+        _yieldSummary = '';
+      });
+      return;
+    }
+
+    final inputProduct = rawProducts.firstWhere((p) => p['id'] == inputProductId, orElse: () => {});
+    final outputVariant = variants.firstWhere((v) => v['id'] == outputVariantId, orElse: () => {});
+    
+    final inputUnit = inputProduct['base_unit']?.toString() ?? '';
+    final unitQty = double.tryParse(outputVariant['unit_qty']?.toString() ?? '1') ?? 1.0;
+    
+    final inputQty = double.tryParse(inputQtyCtrl.text) ?? 0.0;
+    final outputQty = double.tryParse(outputQtyCtrl.text) ?? 0.0;
+    
+    final totalOutputWeight = outputQty * unitQty;
+
+    setState(() {
+      _inputUnitDisplay = inputUnit;
+      _outputWeightDisplay = '${totalOutputWeight.toStringAsFixed(2)} $inputUnit';
+
+      if (inputQty > 0 && outputQty > 0) {
+        if (inputUnit == 'kg' || inputUnit == 'ltr') {
+          final diff = totalOutputWeight - inputQty;
+          if (diff > 0) {
+            _yieldSummary = 'Yield Gain of ${diff.toStringAsFixed(2)} $inputUnit detected. The output weight is greater than the input weight.';
+            _yieldColor = Colors.orange;
+            _yieldIcon = Icons.warning_amber_rounded;
+          } else if (diff < 0) {
+            _yieldSummary = 'Yield Loss of ${diff.abs().toStringAsFixed(2)} $inputUnit detected. The output weight is less than the input weight.';
+            _yieldColor = Colors.red;
+            _yieldIcon = Icons.trending_down;
+          } else {
+            _yieldSummary = 'Perfect Yield. Output weight matches input weight exactly.';
+            _yieldColor = Colors.green;
+            _yieldIcon = Icons.check_circle;
+          }
+        } else {
+           _yieldSummary = 'Yield comparison not applicable for base unit "$inputUnit".';
+           _yieldColor = Colors.grey;
+           _yieldIcon = Icons.info_outline;
+        }
+      } else {
+        _yieldSummary = '';
+      }
+    });
   }
 
   Future<void> saveRepackaging() async {
@@ -222,15 +281,33 @@ class _RepackagingEditScreenState extends State<RepackagingEditScreen> {
                         DropdownButtonFormField<int>(
                           value: inputProductId,
                           decoration: _buildInputDecoration('Raw Material to Consume', Icons.inventory_2_outlined),
-                          items: rawProducts.map((p) => DropdownMenuItem<int>(value: p['id'], child: Text(p['name']))).toList(),
-                          onChanged: (val) => setState(() => inputProductId = val),
+                          items: rawProducts.map((p) => DropdownMenuItem<int>(value: p['id'], child: Text('${p['name']} (${p['base_unit'] ?? ''})'))).toList(),
+                          onChanged: (val) {
+                            setState(() {
+                              inputProductId = val;
+                              _calculateYield();
+                            });
+                          },
                         ),
                         const SizedBox(height: 16),
                         TextField(
                           controller: inputQtyCtrl,
-                          decoration: _buildInputDecoration('Quantity to Consume (Kg/Ltr)', Icons.scale_outlined),
+                          decoration: _buildInputDecoration('Quantity to Consume', Icons.scale_outlined),
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          onChanged: (_) => _calculateYield(),
                         ),
+                        if (_inputUnitDisplay.isNotEmpty && inputQtyCtrl.text.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                decoration: BoxDecoration(color: Colors.red.shade50, borderRadius: BorderRadius.circular(6)),
+                                child: Text('Total Consumed: ${inputQtyCtrl.text} $_inputUnitDisplay', style: TextStyle(color: Colors.red.shade700, fontWeight: FontWeight.bold)),
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -278,10 +355,15 @@ class _RepackagingEditScreenState extends State<RepackagingEditScreen> {
                           value: outputVariantId,
                           decoration: _buildInputDecoration('Finished Product Variant', Icons.check_circle_outline),
                           items: variants.map((v) {
-                            final name = '${v['product']?['name']} - ${v['color']} / ${v['size']}';
+                            final name = '${v['product']?['name']} - ${v['name']}';
                             return DropdownMenuItem<int>(value: v['id'], child: Text(name));
                           }).toList(),
-                          onChanged: (val) => setState(() => outputVariantId = val),
+                          onChanged: (val) {
+                            setState(() {
+                              outputVariantId = val;
+                              _calculateYield();
+                            });
+                          },
                           isExpanded: true,
                         ),
                         const SizedBox(height: 16),
@@ -289,11 +371,52 @@ class _RepackagingEditScreenState extends State<RepackagingEditScreen> {
                           controller: outputQtyCtrl,
                           decoration: _buildInputDecoration('Quantity Produced (Packages)', Icons.inventory),
                           keyboardType: TextInputType.number,
+                          onChanged: (_) => _calculateYield(),
                         ),
+                        if (_outputWeightDisplay.isNotEmpty && outputQtyCtrl.text.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(6)),
+                                child: Text('Equivalent Base Weight: $_outputWeightDisplay', style: TextStyle(color: Colors.green.shade700, fontWeight: FontWeight.bold)),
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),
                   
+                  if (_yieldSummary.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: _yieldColor.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: _yieldColor.withOpacity(0.3)),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(_yieldIcon, color: _yieldColor, size: 28),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('Conversion Yield Analysis', style: TextStyle(fontWeight: FontWeight.bold, color: _yieldColor)),
+                                const SizedBox(height: 4),
+                                Text(_yieldSummary, style: TextStyle(fontSize: 13, color: Colors.grey.shade800)),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+
                   const SizedBox(height: 24),
 
                   // STEP 3: Additional Details

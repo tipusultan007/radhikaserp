@@ -8,6 +8,7 @@ import '../screens/customers_screen.dart';
 import '../screens/suppliers_screen.dart';
 import '../screens/imports_screen.dart';
 import '../screens/expenses_screen.dart';
+import '../screens/expense_categories_screen.dart';
 import '../screens/warehouses_screen.dart';
 import '../screens/settlements_screen.dart';
 import '../screens/stock_transfers_screen.dart';
@@ -99,6 +100,14 @@ class AppDrawer extends StatelessWidget {
                     onTap: () {
                       Get.back();
                       Get.to(() => const ExpensesScreen());
+                    },
+                  ),
+                  _buildDrawerItem(
+                    icon: Icons.category_rounded,
+                    title: 'Expense Categories',
+                    onTap: () {
+                      Get.back();
+                      Get.to(() => const ExpenseCategoriesScreen());
                     },
                   ),
                   _buildDrawerItem(
