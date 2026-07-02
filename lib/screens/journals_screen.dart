@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:convert';
 import '../services/api_service.dart';
 import 'package:get/get.dart';
+import 'package:intl/intl.dart';
 
 class JournalsScreen extends StatefulWidget {
   const JournalsScreen({super.key});
@@ -148,27 +149,108 @@ class _JournalsScreenState extends State<JournalsScreen> {
                   );
                 }
                 final journal = journals[index];
+                
+                double totalDebit = 0;
+                double totalCredit = 0;
+                final entries = (journal['entries'] as List<dynamic>? ?? []);
+                for (var entry in entries) {
+                  double amount = double.tryParse(entry['amount']?.toString() ?? '0') ?? 0.0;
+                  if (entry['type'] == 'debit') {
+                    totalDebit += amount;
+                  } else {
+                    totalCredit += amount;
+                  }
+                }
+                
+                DateTime? date;
+                if (journal['date'] != null) {
+                  date = DateTime.tryParse(journal['date']);
+                }
+                String formattedDate = date != null ? DateFormat.yMMMd().format(date) : 'N/A';
+
                 return Card(
+                  elevation: 2,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  child: ExpansionTile(
-                    leading: const CircleAvatar(backgroundColor: Colors.brown, child: Icon(Icons.book, color: Colors.white)),
-                    title: Text('${journal['journal_no']}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: Text('Date: ${journal['date']}'),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
+                  child: Theme(
+                    data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                    child: ExpansionTile(
+                      tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      leading: Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.blue.withOpacity(0.1),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.receipt_long, color: Colors.blue),
+                      ),
+                      title: Text('${journal['journal_no'] ?? 'Journal'}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                      subtitle: Padding(
+                        padding: const EdgeInsets.only(top: 8.0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(Icons.calendar_today, size: 14, color: Colors.grey),
+                                const SizedBox(width: 4),
+                                Text(formattedDate, style: const TextStyle(color: Colors.grey, fontSize: 13)),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Row(
+                              children: [
+                                const Text('Dr: ', style: TextStyle(color: Colors.grey, fontSize: 13)),
+                                Text('৳${totalDebit.toStringAsFixed(2)}', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 13)),
+                                const SizedBox(width: 12),
+                                const Text('Cr: ', style: TextStyle(color: Colors.grey, fontSize: 13)),
+                                Text('৳${totalCredit.toStringAsFixed(2)}', style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold, fontSize: 13)),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
                       children: [
-                        IconButton(icon: const Icon(Icons.delete, color: Colors.red), onPressed: () => deleteJournal(journal['id'])),
-                        const Icon(Icons.expand_more),
+                        const Divider(),
+                        ...entries.map((entry) {
+                          final isDebit = entry['type'] == 'debit';
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 6.0),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Row(
+                                    children: [
+                                      Icon(isDebit ? Icons.arrow_circle_down : Icons.arrow_circle_up, color: isDebit ? Colors.green : Colors.red, size: 18),
+                                      const SizedBox(width: 8),
+                                      Expanded(child: Text(entry['account']?['name'] ?? 'Account', style: const TextStyle(fontSize: 14))),
+                                    ],
+                                  ),
+                                ),
+                                Text('৳${entry['amount']}', style: TextStyle(fontWeight: FontWeight.bold, color: isDebit ? Colors.green : Colors.red, fontSize: 14)),
+                              ],
+                            ),
+                          );
+                        }),
+                        const SizedBox(height: 8),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton.icon(
+                              onPressed: () => deleteJournal(journal['id']),
+                              icon: const Icon(Icons.delete, color: Colors.red, size: 18),
+                              label: const Text('Delete Journal', style: TextStyle(color: Colors.red)),
+                              style: TextButton.styleFrom(
+                                backgroundColor: Colors.red.withOpacity(0.1),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              ),
+                            ),
+                          ),
+                        ),
                       ],
                     ),
-                    children: (journal['entries'] as List<dynamic>? ?? []).map((entry) {
-                      final isDebit = entry['type'] == 'debit';
-                      return ListTile(
-                        leading: Icon(isDebit ? Icons.arrow_downward : Icons.arrow_upward, color: isDebit ? Colors.green : Colors.red),
-                        title: Text(entry['account']?['name'] ?? 'Account'),
-                        trailing: Text('৳${entry['amount']} (${entry['type']})', style: TextStyle(fontWeight: FontWeight.bold, color: isDebit ? Colors.green : Colors.red)),
-                      );
-                    }).toList(),
                   ),
                 );
               },
