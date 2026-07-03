@@ -90,6 +90,7 @@ class _TransferCreateScreenState extends State<TransferCreateScreen> {
       Get.back(); // close loading
 
       if (res.statusCode == 201) {
+        Get.back(); // close bottom sheet
         Get.back(result: true); // return to transfers list
         Get.snackbar('Success', 'Transfer Draft created successfully!');
       } else {

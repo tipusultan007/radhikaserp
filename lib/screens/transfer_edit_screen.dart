@@ -103,7 +103,8 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
       Get.back();
       
       if (res.statusCode == 200) {
-        Get.back(result: true);
+        Get.back(); // close bottom sheet
+        Get.back(result: true); // return to transfers list
         Get.snackbar('Success', 'Transfer updated successfully');
       } else {
         Get.snackbar('Error', 'Failed to create transfer.');
