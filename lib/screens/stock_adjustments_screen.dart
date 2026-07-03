@@ -268,33 +268,53 @@ class _StockAdjustmentsScreenState extends State<StockAdjustmentsScreen> {
                             if (status == 'pending') ...[
                               const Divider(height: 1, thickness: 1),
                               Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                                 child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.end,
                                   children: [
-                                    IconButton(
-                                      onPressed: () async {
-                                        final result = await Get.to(() => AdjustmentEditScreen(adjustmentData: adjustment));
-                                        if (result == true) fetchAdjustments();
-                                      },
-                                      icon: Icon(Icons.edit_outlined, color: Colors.blue.shade700),
-                                      tooltip: 'Edit',
+                                    Expanded(
+                                      child: OutlinedButton.icon(
+                                        onPressed: () => updateStatus(adjustment['id'], 'reject'),
+                                        icon: const Icon(Icons.close, size: 18, color: Colors.red),
+                                        label: const Text('Reject', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+                                        style: OutlinedButton.styleFrom(
+                                          side: BorderSide(color: Colors.red.shade200),
+                                          foregroundColor: Colors.red,
+                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                          padding: const EdgeInsets.symmetric(vertical: 12),
+                                        ),
+                                      ),
                                     ),
-                                    TextButton.icon(
-                                      onPressed: () => updateStatus(adjustment['id'], 'reject'),
-                                      icon: const Icon(Icons.close, color: Colors.red),
-                                      label: const Text('Reject', style: TextStyle(color: Colors.red)),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: ElevatedButton.icon(
+                                        onPressed: () => updateStatus(adjustment['id'], 'approve'),
+                                        icon: const Icon(Icons.check, size: 18),
+                                        label: const Text('Approve', style: TextStyle(fontWeight: FontWeight.bold)),
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: Colors.green.shade600,
+                                          foregroundColor: Colors.white,
+                                          elevation: 0,
+                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                          padding: const EdgeInsets.symmetric(vertical: 12),
+                                        ),
+                                      ),
                                     ),
-                                    const SizedBox(width: 8),
-                                    ElevatedButton.icon(
-                                      onPressed: () => updateStatus(adjustment['id'], 'approve'),
-                                      icon: const Icon(Icons.check, size: 18),
-                                      label: const Text('Approve'),
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: Colors.green, 
-                                        foregroundColor: Colors.white,
-                                        elevation: 0,
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                    const SizedBox(width: 12),
+                                    Container(
+                                      decoration: BoxDecoration(
+                                        color: Colors.blue.shade50,
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(color: Colors.blue.shade100),
+                                      ),
+                                      child: IconButton(
+                                        onPressed: () async {
+                                          final result = await Get.to(() => AdjustmentEditScreen(adjustmentData: adjustment));
+                                          if (result == true) fetchAdjustments();
+                                        },
+                                        icon: Icon(Icons.edit_outlined, color: Colors.blue.shade700, size: 20),
+                                        padding: const EdgeInsets.all(12),
+                                        constraints: const BoxConstraints(),
+                                        tooltip: 'Edit',
                                       ),
                                     ),
                                   ],
