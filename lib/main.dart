@@ -3,6 +3,8 @@ import 'package:get/get.dart';
 import 'controllers/auth_controller.dart';
 import 'screens/login_screen.dart';
 
+import 'screens/splash_screen.dart';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 
@@ -61,7 +63,7 @@ class MyApp extends StatelessWidget {
           fillColor: Colors.grey.shade50,
         ),
       ),
-      home: LoginScreen(),
+      home: const SplashScreen(),
     );
   }
 }
