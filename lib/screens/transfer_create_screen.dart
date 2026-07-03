@@ -14,6 +14,7 @@ class _TransferCreateScreenState extends State<TransferCreateScreen> {
   bool isLoading = true;
   List<dynamic> warehouses = [];
   List<dynamic> variants = [];
+  List<dynamic> stocks = [];
 
   int? fromWarehouseId;
   int? toWarehouseId;
@@ -34,6 +35,7 @@ class _TransferCreateScreenState extends State<TransferCreateScreen> {
         setState(() {
           warehouses = d['warehouses'] ?? [];
           variants = d['variants'] ?? [];
+          stocks = d['stocks'] ?? [];
         });
       }
     } catch (e) {
@@ -138,10 +140,7 @@ class _TransferCreateScreenState extends State<TransferCreateScreen> {
                                 value: fromWarehouseId,
                                 decoration: InputDecoration(labelText: 'From Warehouse', prefixIcon: const Icon(Icons.store), border: OutlineInputBorder(borderRadius: BorderRadius.circular(8))),
                                 items: warehouses.map((w) => DropdownMenuItem<int>(value: w['id'], child: Text(w['name']))).toList(),
-                                onChanged: (val) {
-                                  setState(() => fromWarehouseId = val);
-                                  setSheetState(() {});
-                                },
+                                onChanged: null, // Locked from main screen
                               ),
                               const SizedBox(height: 16),
                               const Icon(Icons.arrow_downward, color: Colors.grey),
@@ -246,11 +245,18 @@ class _TransferCreateScreenState extends State<TransferCreateScreen> {
   Widget build(BuildContext context) {
     if (isLoading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
 
-    List<dynamic> filteredVariants = variants;
-    if (searchQuery.isNotEmpty) {
+    List<dynamic> filteredVariants = [];
+    if (fromWarehouseId != null) {
       filteredVariants = variants.where((v) {
-        final name = '${v['product']?['name']} - ${v['name']} (${v['unit_qty']} ${v['unit_type']})';
-        return name.toLowerCase().contains(searchQuery.toLowerCase());
+        final stockItem = stocks.firstWhere((s) => s['product_variant_id'] == v['id'] && s['warehouse_id'] == fromWarehouseId, orElse: () => null);
+        final double qty = stockItem != null ? (double.tryParse(stockItem['stock'].toString()) ?? 0.0) : 0.0;
+        if (qty <= 0) return false;
+
+        if (searchQuery.isNotEmpty) {
+          final name = '${v['product']?['name']} - ${v['name']}';
+          if (!name.toLowerCase().contains(searchQuery.toLowerCase())) return false;
+        }
+        return true;
       }).toList();
     }
 
@@ -279,39 +285,68 @@ class _TransferCreateScreenState extends State<TransferCreateScreen> {
           ),
         ),
       ),
-      body: filteredVariants.isEmpty
-          ? const Center(child: Text('No products found.', style: TextStyle(fontSize: 18, color: Colors.grey)))
-          : ListView.builder(
-              padding: const EdgeInsets.all(8),
-              itemCount: filteredVariants.length,
-              itemBuilder: (context, index) {
-                final variant = filteredVariants[index];
-                final name = '${variant['product']?['name']} - ${variant['name']} (${variant['unit_qty']} ${variant['unit_type']})';
-                
-                // check if already added
-                bool isAdded = cartItems.any((item) => item['product_variant_id'] == variant['id']);
-
-                return Card(
-                  margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
-                  elevation: 1,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: Colors.orange.shade100,
-                      child: Icon(Icons.inventory_2, color: Colors.orange.shade800),
-                    ),
-                    title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: Text('SKU: ${variant['sku'] ?? 'N/A'}'),
-                    trailing: isAdded
-                        ? const Icon(Icons.check_circle, color: Colors.green, size: 32)
-                        : IconButton(
-                            icon: const Icon(Icons.add_circle, color: Colors.orange, size: 32),
-                            onPressed: () => addToCart(variant),
-                          ),
-                  ),
-                );
+      body: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            color: Colors.white,
+            child: DropdownButtonFormField<int>(
+              value: fromWarehouseId,
+              decoration: InputDecoration(
+                labelText: 'Select From Warehouse',
+                prefixIcon: const Icon(Icons.store),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+              ),
+              items: warehouses.map((w) => DropdownMenuItem<int>(value: w['id'], child: Text(w['name']))).toList(),
+              onChanged: (val) {
+                setState(() {
+                  fromWarehouseId = val;
+                  cartItems.clear(); // Clear cart when changing source warehouse
+                });
               },
             ),
+          ),
+          Expanded(
+            child: fromWarehouseId == null
+                ? const Center(child: Text('Please select a warehouse first', style: TextStyle(fontSize: 18, color: Colors.grey)))
+                : filteredVariants.isEmpty
+                    ? const Center(child: Text('No available products in this warehouse.', style: TextStyle(fontSize: 18, color: Colors.grey)))
+                    : ListView.builder(
+                        padding: const EdgeInsets.all(8),
+                        itemCount: filteredVariants.length,
+                        itemBuilder: (context, index) {
+                          final variant = filteredVariants[index];
+                          final stockItem = stocks.firstWhere((s) => s['product_variant_id'] == variant['id'] && s['warehouse_id'] == fromWarehouseId, orElse: () => null);
+                          final qty = stockItem != null ? (double.tryParse(stockItem['stock'].toString()) ?? 0.0) : 0.0;
+                          final name = '${variant['product']?['name']} - ${variant['name']} (Available: ${qty.toStringAsFixed(2)})';
+                          
+                          // check if already added
+                          bool isAdded = cartItems.any((item) => item['product_variant_id'] == variant['id']);
+
+                          return Card(
+                            margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+                            elevation: 1,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            child: ListTile(
+                              leading: CircleAvatar(
+                                backgroundColor: Colors.orange.shade100,
+                                child: Icon(Icons.inventory_2, color: Colors.orange.shade800),
+                              ),
+                              title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
+                              subtitle: Text('SKU: ${variant['sku'] ?? 'N/A'}'),
+                              trailing: isAdded
+                                  ? const Icon(Icons.check_circle, color: Colors.green, size: 32)
+                                  : IconButton(
+                                      icon: const Icon(Icons.add_circle, color: Colors.orange, size: 32),
+                                      onPressed: () => addToCart(variant),
+                                    ),
+                            ),
+                          );
+                        },
+                      ),
+          ),
+        ],
+      ),
       bottomNavigationBar: totalItems > 0
           ? Container(
               padding: const EdgeInsets.all(16),
