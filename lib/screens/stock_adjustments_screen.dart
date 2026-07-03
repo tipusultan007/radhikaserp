@@ -164,47 +164,112 @@ class _StockAdjustmentsScreenState extends State<StockAdjustmentsScreen> {
                       final variant = adjustment['product_variant'];
 
                       final name = variant != null 
-                        ? '${variant['product']?['name']} - ${variant['color']} / ${variant['size']}'
+                        ? '${variant['product']?['name']} - ${variant['name']} (${variant['unit_qty']} ${variant['unit_type']})'
                         : 'Unknown Product';
 
                       return Card(
-                        elevation: 1,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                        margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
+                        elevation: 2,
+                        shadowColor: Colors.black12,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          side: BorderSide(color: Colors.grey.shade200),
+                        ),
+                        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Header Row
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                              decoration: BoxDecoration(
+                                color: Colors.grey.shade50,
+                                borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                              ),
+                              child: Row(
                                 children: [
-                                  CircleAvatar(
-                                    backgroundColor: type == 'add' ? Colors.green : Colors.red,
-                                    child: Icon(type == 'add' ? Icons.add : Icons.remove, color: Colors.white),
+                                  Container(
+                                    padding: const EdgeInsets.all(8),
+                                    decoration: BoxDecoration(
+                                      color: type == 'add' ? Colors.green.shade50 : Colors.red.shade50,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Icon(type == 'add' ? Icons.add_circle : Icons.remove_circle, 
+                                      color: type == 'add' ? Colors.green : Colors.red, size: 24),
                                   ),
-                                  const SizedBox(width: 16),
+                                  const SizedBox(width: 12),
                                   Expanded(
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                                        Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.black87)),
                                         const SizedBox(height: 4),
-                                        Text('Batch: ${batch?['batch_no'] ?? 'N/A'} | Qty: ${adjustment['qty']}', style: const TextStyle(color: Colors.grey)),
+                                        Row(
+                                          children: [
+                                            const Icon(Icons.inventory_2_outlined, size: 14, color: Colors.grey),
+                                            const SizedBox(width: 4),
+                                            Text('Batch: ${batch?['batch_no'] ?? 'N/A'}', style: const TextStyle(color: Colors.grey, fontSize: 13)),
+                                          ],
+                                        ),
                                       ],
                                     ),
                                   ),
-                                  Chip(
-                                    label: Text(status.toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
-                                    backgroundColor: status == 'pending' ? Colors.orange : (status == 'approved' ? Colors.green : Colors.red),
-                                    padding: EdgeInsets.zero,
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: status == 'pending' ? Colors.orange.shade100 : (status == 'approved' ? Colors.green.shade100 : Colors.red.shade100),
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Text(
+                                      status.toUpperCase(),
+                                      style: TextStyle(
+                                        color: status == 'pending' ? Colors.orange.shade800 : (status == 'approved' ? Colors.green.shade800 : Colors.red.shade800),
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 8),
-                              Text('Reason: ${adjustment['reason']}', style: const TextStyle(fontStyle: FontStyle.italic)),
-                              if (status == 'pending') ...[
-                                const Divider(),
-                                Row(
+                            ),
+                            // Body
+                            Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        const Text('Reason', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                                        const SizedBox(height: 2),
+                                        Text(adjustment['reason'] ?? 'N/A', style: const TextStyle(color: Colors.black87, fontSize: 14)),
+                                      ],
+                                    ),
+                                  ),
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      const Text('Adj. Qty', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '${type == 'add' ? '+' : '-'}${adjustment['qty']}', 
+                                        style: TextStyle(
+                                          color: type == 'add' ? Colors.green : Colors.red,
+                                          fontWeight: FontWeight.bold, 
+                                          fontSize: 16
+                                        )
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (status == 'pending') ...[
+                              const Divider(height: 1, thickness: 1),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                child: Row(
                                   mainAxisAlignment: MainAxisAlignment.end,
                                   children: [
                                     IconButton(
@@ -212,7 +277,7 @@ class _StockAdjustmentsScreenState extends State<StockAdjustmentsScreen> {
                                         final result = await Get.to(() => AdjustmentEditScreen(adjustmentData: adjustment));
                                         if (result == true) fetchAdjustments();
                                       },
-                                      icon: const Icon(Icons.edit, color: Colors.blue),
+                                      icon: Icon(Icons.edit_outlined, color: Colors.blue.shade700),
                                       tooltip: 'Edit',
                                     ),
                                     TextButton.icon(
@@ -223,15 +288,20 @@ class _StockAdjustmentsScreenState extends State<StockAdjustmentsScreen> {
                                     const SizedBox(width: 8),
                                     ElevatedButton.icon(
                                       onPressed: () => updateStatus(adjustment['id'], 'approve'),
-                                      icon: const Icon(Icons.check),
+                                      icon: const Icon(Icons.check, size: 18),
                                       label: const Text('Approve'),
-                                      style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: Colors.green, 
+                                        foregroundColor: Colors.white,
+                                        elevation: 0,
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                      ),
                                     ),
                                   ],
                                 ),
-                              ]
-                            ],
-                          ),
+                              ),
+                            ]
+                          ],
                         ),
                       );
                     },
