@@ -13,7 +13,7 @@ class AuthController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    checkLoginStatus();
+    // Splash screen handles initial auth check and routing now
   }
 
   Future<void> checkLoginStatus() async {
@@ -21,7 +21,6 @@ class AuthController extends GetxController {
     final savedToken = prefs.getString('token');
     if (savedToken != null) {
       token.value = savedToken;
-      Get.offAll(() => DashboardScreen());
     }
   }
 

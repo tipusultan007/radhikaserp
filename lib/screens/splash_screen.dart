@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../controllers/auth_controller.dart';
 import 'login_screen.dart';
+import 'dashboard_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -27,9 +29,19 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
 
     _controller.forward();
 
-    Future.delayed(const Duration(milliseconds: 2000), () {
+    _navigateToNextScreen();
+  }
+
+  Future<void> _navigateToNextScreen() async {
+    await Future.delayed(const Duration(milliseconds: 2000));
+    final auth = Get.find<AuthController>();
+    await auth.checkLoginStatus();
+    
+    if (auth.token.value.isNotEmpty) {
+      Get.off(() => DashboardScreen());
+    } else {
       Get.off(() => LoginScreen());
-    });
+    }
   }
 
   @override
