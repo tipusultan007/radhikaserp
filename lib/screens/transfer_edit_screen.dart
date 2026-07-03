@@ -62,7 +62,7 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
     setState(() {
       cartItems.add({
         'product_variant_id': variant['id'],
-        'name': '${variant['product']?['name']} - ${variant['color']} / ${variant['size']}',
+        'name': '${variant['product']?['name']} - ${variant['name']} (${variant['unit_qty']} ${variant['unit_type']})',
         'qty': 1.0,
       });
     });
@@ -264,7 +264,7 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
     List<dynamic> filteredVariants = variants;
     if (searchQuery.isNotEmpty) {
       filteredVariants = variants.where((v) {
-        final name = '${v['product']?['name']} - ${v['color']} / ${v['size']}';
+        final name = '${v['product']?['name']} - ${v['name']} (${v['unit_qty']} ${v['unit_type']})';
         return name.toLowerCase().contains(searchQuery.toLowerCase());
       }).toList();
     }
@@ -301,7 +301,7 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
               itemCount: filteredVariants.length,
               itemBuilder: (context, index) {
                 final variant = filteredVariants[index];
-                final name = '${variant['product']?['name']} - ${variant['color']} / ${variant['size']}';
+                final name = '${variant['product']?['name']} - ${variant['name']} (${variant['unit_qty']} ${variant['unit_type']})';
                 
                 // check if already added
                 bool isAdded = cartItems.any((item) => item['product_variant_id'] == variant['id']);
