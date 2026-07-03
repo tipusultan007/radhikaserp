@@ -62,7 +62,7 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
     setState(() {
       cartItems.add({
         'product_variant_id': variant['id'],
-        'name': '${variant['product']?['name']} - ${variant['name']} (${variant['unit_qty']} ${variant['unit_type']})',
+        'name': '${variant['product']?['name']} - ${variant['name']}',
         'qty': 1.0,
       });
     });

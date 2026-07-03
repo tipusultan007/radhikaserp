@@ -140,7 +140,7 @@ class _TransferDetailsScreenState extends State<TransferDetailsScreen> {
                 itemBuilder: (context, index) {
                   final item = items[index];
                   final variant = item['product_variant'];
-                  final name = '${variant['product']?['name']} - ${variant['name']} (${variant['unit_qty']} ${variant['unit_type']})';
+                  final name = '${variant['product']?['name']} - ${variant['name']}';
                   return ListTile(
                     leading: CircleAvatar(backgroundColor: Colors.grey.shade200, child: Text('${index + 1}')),
                     title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),

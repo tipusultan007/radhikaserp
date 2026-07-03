@@ -186,6 +186,24 @@ class _StockTransfersScreenState extends State<StockTransfersScreen> {
                       }
                       final transfer = filteredTransfers[index];
                       final status = transfer['status'];
+                      
+                      double totalWeight = 0;
+                      Map<String, double> unitTotals = {};
+                      for (var item in transfer['items'] ?? []) {
+                        final variant = item['product_variant'];
+                        if (variant != null) {
+                          final qty = double.tryParse(item['qty'].toString()) ?? 0;
+                          final unitQty = double.tryParse(variant['unit_qty'].toString()) ?? 0;
+                          final unitType = variant['unit_type'] ?? '';
+
+                          totalWeight += (qty * unitQty);
+                          unitTotals[unitType] = (unitTotals[unitType] ?? 0) + qty;
+                        }
+                      }
+                      String totalsString = unitTotals.entries.map((e) => 'Total ${e.value.toStringAsFixed(0)} ${e.key}').join(', ');
+                      if (totalsString.isEmpty) totalsString = 'No items';
+                      String weightString = 'Total ${totalWeight.toStringAsFixed(2)}kg';
+
                       return Card(
                         elevation: 1,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -211,6 +229,8 @@ class _StockTransfersScreenState extends State<StockTransfersScreen> {
                                       Text(transfer['transfer_no'] ?? 'TRF', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                                       const SizedBox(height: 4),
                                       Text('${transfer['from_warehouse']?['name']} ➔ ${transfer['to_warehouse']?['name']}', style: const TextStyle(color: Colors.grey)),
+                                      const SizedBox(height: 4),
+                                      Text('$totalsString, $weightString', style: const TextStyle(fontSize: 12, color: Colors.blueGrey, fontWeight: FontWeight.bold)),
                                     ],
                                   ),
                                 ),
