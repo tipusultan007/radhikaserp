@@ -81,11 +81,22 @@ class _ProductsScreenState extends State<ProductsScreen> {
 
   void showProductDialog({Map<String, dynamic>? product}) {
     final nameController = TextEditingController(text: product?['name']);
-    final baseUnitController = TextEditingController(text: product?['base_unit']);
     
     final validTypes = ['raw', 'finished'];
     String initialType = validTypes.contains(product?['type']) ? product!['type'] : 'finished';
     final typeController = TextEditingController(text: initialType);
+    
+    final validUnits = {
+      'kg': 'Kilograms (kg)',
+      'g': 'Grams (g)',
+      'pcs': 'Pieces (pcs)',
+      'liter': 'Liters (L)',
+      'ml': 'Milliliters (ml)',
+      'box': 'Box',
+      'packet': 'Packet',
+    };
+    String initialUnit = validUnits.containsKey(product?['base_unit']) ? product!['base_unit'] : 'kg';
+    final baseUnitController = TextEditingController(text: initialUnit);
     
     bool statusValue = product == null ? true : (product['status'] == 1 || product['status'] == true);
 
@@ -107,7 +118,12 @@ class _ProductsScreenState extends State<ProductsScreen> {
                     onChanged: (val) => setState(() => typeController.text = val ?? 'finished'),
                   ),
                   const SizedBox(height: 12),
-                  TextField(controller: baseUnitController, decoration: const InputDecoration(labelText: 'Base Unit (e.g. kg, pcs)')),
+                  DropdownButtonFormField<String>(
+                    value: baseUnitController.text,
+                    decoration: const InputDecoration(labelText: 'Base Unit'),
+                    items: validUnits.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
+                    onChanged: (val) => setState(() => baseUnitController.text = val ?? 'kg'),
+                  ),
                   const SizedBox(height: 12),
                   SwitchListTile(
                     title: const Text('Active Status'),
