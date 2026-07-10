@@ -78,6 +78,13 @@ class _ProductsScreenState extends State<ProductsScreen> {
         if (response.statusCode == 200) {
           fetchProducts();
           Get.snackbar('Success', 'Product deleted');
+        } else {
+          try {
+            final data = jsonDecode(response.body);
+            Get.snackbar('Error', data['message'] ?? 'Failed to delete product', backgroundColor: Colors.red, colorText: Colors.white);
+          } catch (_) {
+            Get.snackbar('Error', 'Failed to delete product', backgroundColor: Colors.red, colorText: Colors.white);
+          }
         }
       } catch (e) {
         Get.snackbar('Error', 'Connection failed');
