@@ -81,7 +81,6 @@ class _ProductsScreenState extends State<ProductsScreen> {
 
   void showProductDialog({Map<String, dynamic>? product}) {
     final nameController = TextEditingController(text: product?['name']);
-    final skuController = TextEditingController(text: product?['sku']);
     final baseUnitController = TextEditingController(text: product?['base_unit']);
     
     final validTypes = ['raw', 'finished'];
@@ -100,8 +99,6 @@ class _ProductsScreenState extends State<ProductsScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   TextField(controller: nameController, decoration: const InputDecoration(labelText: 'Product Name')),
-                  const SizedBox(height: 12),
-                  TextField(controller: skuController, decoration: const InputDecoration(labelText: 'SKU')),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
                     value: typeController.text,
@@ -127,7 +124,6 @@ class _ProductsScreenState extends State<ProductsScreen> {
                 onPressed: () {
                   saveProduct({
                     'name': nameController.text,
-                    'sku': skuController.text,
                     'type': typeController.text,
                     'base_unit': baseUnitController.text,
                     'status': statusValue ? 1 : 0,
