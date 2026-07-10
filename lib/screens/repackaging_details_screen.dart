@@ -232,7 +232,7 @@ class _RepackagingDetailsScreenState extends State<RepackagingDetailsScreen> {
                       ),
                     ),
                     Text(
-                      '${item['qty_used']} ${p['base_unit'] ?? ''}',
+                      '${item['qty_used']} ${p['unit']?['short_name'] ?? ''}',
                       style: TextStyle(fontWeight: FontWeight.bold, color: Colors.red.shade700, fontSize: 15),
                     ),
                   ],

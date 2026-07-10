@@ -14,6 +14,7 @@ class ProductsScreen extends StatefulWidget {
 class _ProductsScreenState extends State<ProductsScreen> {
   bool isLoading = true;
   List<dynamic> products = [];
+  List<dynamic> units = [];
 
   @override
   void initState() {
@@ -24,6 +25,11 @@ class _ProductsScreenState extends State<ProductsScreen> {
   Future<void> fetchProducts() async {
     setState(() => isLoading = true);
     try {
+      final unitRes = await ApiService.get('/units');
+      if (unitRes.statusCode == 200) {
+        units = jsonDecode(unitRes.body)['units'] ?? [];
+      }
+
       final response = await ApiService.get('/admin/products');
       if (response.statusCode == 200) {
         setState(() {
@@ -86,17 +92,13 @@ class _ProductsScreenState extends State<ProductsScreen> {
     String initialType = validTypes.contains(product?['type']) ? product!['type'] : 'finished';
     final typeController = TextEditingController(text: initialType);
     
-    final validUnits = {
-      'kg': 'Kilograms (kg)',
-      'g': 'Grams (g)',
-      'pcs': 'Pieces (pcs)',
-      'liter': 'Liters (L)',
-      'ml': 'Milliliters (ml)',
-      'box': 'Box',
-      'packet': 'Packet',
-    };
-    String initialUnit = validUnits.containsKey(product?['base_unit']) ? product!['base_unit'] : 'kg';
-    final baseUnitController = TextEditingController(text: initialUnit);
+    int? initialUnit = product?['unit_id'];
+    if (initialUnit == null && units.isNotEmpty) {
+      initialUnit = units.first['id'];
+    }
+    
+    // We can use a local state variable for the dropdown value
+    int? selectedUnit = initialUnit;
     
     bool statusValue = product == null ? true : (product['status'] == 1 || product['status'] == true);
 
@@ -118,11 +120,14 @@ class _ProductsScreenState extends State<ProductsScreen> {
                     onChanged: (val) => setState(() => typeController.text = val ?? 'finished'),
                   ),
                   const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    value: baseUnitController.text,
+                  DropdownButtonFormField<int>(
+                    value: selectedUnit,
                     decoration: const InputDecoration(labelText: 'Base Unit'),
-                    items: validUnits.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
-                    onChanged: (val) => setState(() => baseUnitController.text = val ?? 'kg'),
+                    items: units.map((u) => DropdownMenuItem<int>(
+                      value: u['id'], 
+                      child: Text('${u['name']} (${u['short_name']})')
+                    )).toList(),
+                    onChanged: (val) => setState(() => selectedUnit = val),
                   ),
                   const SizedBox(height: 12),
                   SwitchListTile(
@@ -141,7 +146,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                   saveProduct({
                     'name': nameController.text,
                     'type': typeController.text,
-                    'base_unit': baseUnitController.text,
+                    'unit_id': selectedUnit,
                     'status': statusValue ? 1 : 0,
                   }, id: product?['id']);
                 },

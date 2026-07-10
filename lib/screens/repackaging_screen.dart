@@ -136,7 +136,7 @@ class _RepackagingScreenState extends State<RepackagingScreen> {
 
                       String inputStr = inputs.map((i) {
                         final p = i['product'] ?? {};
-                        return '${i['qty_used']} ${p['base_unit'] ?? ''}';
+                        return '${i['qty_used']} ${p['unit']?['short_name'] ?? ''}';
                       }).join(', ');
 
                       String outputStr = outputs.map((o) {

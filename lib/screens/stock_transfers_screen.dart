@@ -194,7 +194,7 @@ class _StockTransfersScreenState extends State<StockTransfersScreen> {
                         if (variant != null) {
                           final qty = double.tryParse(item['qty'].toString()) ?? 0;
                           final unitQty = double.tryParse(variant['unit_qty'].toString()) ?? 0;
-                          final unitType = variant['unit_type'] ?? '';
+                          final unitType = variant['unit']?['short_name'] ?? '';
 
                           totalWeight += (qty * unitQty);
                           unitTotals[unitType] = (unitTotals[unitType] ?? 0) + qty;

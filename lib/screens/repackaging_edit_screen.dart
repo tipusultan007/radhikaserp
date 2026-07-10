@@ -94,7 +94,7 @@ class _RepackagingEditScreenState extends State<RepackagingEditScreen> {
     final inputProduct = rawProducts.firstWhere((p) => p['id'] == inputProductId, orElse: () => {});
     final outputVariant = variants.firstWhere((v) => v['id'] == outputVariantId, orElse: () => {});
     
-    final inputUnit = inputProduct['base_unit']?.toString() ?? '';
+    final inputUnit = inputProduct['unit']?['short_name']?.toString() ?? '';
     final unitQty = double.tryParse(outputVariant['unit_qty']?.toString() ?? '1') ?? 1.0;
     
     final inputQty = double.tryParse(inputQtyCtrl.text) ?? 0.0;
@@ -281,7 +281,7 @@ class _RepackagingEditScreenState extends State<RepackagingEditScreen> {
                         DropdownButtonFormField<int>(
                           value: inputProductId,
                           decoration: _buildInputDecoration('Raw Material to Consume', Icons.inventory_2_outlined),
-                          items: rawProducts.map((p) => DropdownMenuItem<int>(value: p['id'], child: Text('${p['name']} (${p['base_unit'] ?? ''})'))).toList(),
+                          items: rawProducts.map((p) => DropdownMenuItem<int>(value: p['id'], child: Text('${p['name']} (${p['unit']?['short_name'] ?? ''})'))).toList(),
                           onChanged: (val) {
                             setState(() {
                               inputProductId = val;

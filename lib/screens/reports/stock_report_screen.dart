@@ -64,11 +64,11 @@ class _StockReportScreenState extends State<StockReportScreen> with SingleTicker
             
           if (batch['product_variant'] != null) {
             double unitQty = double.tryParse(batch['product_variant']['unit_qty']?.toString() ?? '0') ?? 0;
-            String unitType = batch['product_variant']['unit_type']?.toString() ?? '';
+            String unitType = batch['product_variant']['unit']?['short_name']?.toString() ?? '';
             double remaining = double.tryParse(batch['remaining_qty']?.toString() ?? '0') ?? 0;
             if (unitQty > 0) {
               double totalWeight = unitQty * remaining;
-              String baseUnit = batch['product_variant']?['product']?['base_unit']?.toString() ?? 'kg';
+              String baseUnit = batch['product_variant']?['product']?['unit']?['short_name']?.toString() ?? 'kg';
 
               if (unitType.toLowerCase() == 'g' || unitType.toLowerCase() == 'gm') {
                 weightStr = '${(totalWeight / 1000).toStringAsFixed(3).replaceAll(RegExp(r'\.?0*$'), '')} kg';

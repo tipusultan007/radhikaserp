@@ -164,7 +164,7 @@ class _StockAdjustmentsScreenState extends State<StockAdjustmentsScreen> {
                       final variant = adjustment['product_variant'];
 
                       final name = variant != null 
-                        ? '${variant['product']?['name']} - ${variant['name']} (${variant['unit_qty']} ${variant['unit_type']})'
+                        ? '${variant['product']?['name']} - ${variant['name']} (${variant['unit_qty']} ${variant['unit']?['short_name']})'
                         : 'Unknown Product';
 
                       return Card(

@@ -15,6 +15,7 @@ class ProductDetailsScreen extends StatefulWidget {
 class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   late Map<String, dynamic> product;
   bool isLoading = false;
+  List<dynamic> units = [];
 
   @override
   void initState() {
@@ -25,10 +26,15 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   Future<void> fetchProduct() async {
     setState(() => isLoading = true);
     try {
+      final unitRes = await ApiService.get('/units');
+      if (unitRes.statusCode == 200) {
+        units = jsonDecode(unitRes.body)['units'] ?? [];
+      }
+
       final response = await ApiService.get('/admin/products');
       if (response.statusCode == 200) {
-        final products = jsonDecode(response.body)['products'] as List<dynamic>;
-        final updatedProduct = products.firstWhere((p) => p['id'] == product['id'], orElse: () => product);
+        final productsList = jsonDecode(response.body)['products'] as List<dynamic>;
+        final updatedProduct = productsList.firstWhere((p) => p['id'] == product['id'], orElse: () => product);
         setState(() {
           product = updatedProduct;
         });
@@ -88,17 +94,11 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     final barcodeController = TextEditingController(text: variant?['barcode']);
     final unitQtyController = TextEditingController(text: variant?['unit_qty']?.toString());
     final priceController = TextEditingController(text: variant?['price']?.toString());
-    final Map<String, String> validUnits = {
-      'kg': 'Kilograms (kg)',
-      'g': 'Grams (g)',
-      'pcs': 'Pieces (pcs)',
-      'liter': 'Liters (L)',
-      'ml': 'Milliliters (ml)',
-      'box': 'Box',
-      'packet': 'Packet',
-    };
-    String initialUnit = validUnits.containsKey(variant?['unit_type']) ? variant!['unit_type'] : 'kg';
-    final unitTypeController = TextEditingController(text: initialUnit);
+    int? initialUnit = variant?['unit_id'];
+    if (initialUnit == null && units.isNotEmpty) {
+      initialUnit = units.first['id'];
+    }
+    int? selectedUnit = initialUnit;
     
     bool statusValue = variant == null ? true : (variant['status'] == 1 || variant['status'] == true);
     bool isGeneratingSku = false;
@@ -159,12 +159,15 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       ),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: DropdownButtonFormField<String>(
+                        child: DropdownButtonFormField<int>(
                           isExpanded: true,
-                          value: unitTypeController.text,
+                          value: selectedUnit,
                           decoration: const InputDecoration(labelText: 'Unit Type'),
-                          items: validUnits.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value, overflow: TextOverflow.ellipsis))).toList(),
-                          onChanged: (val) => setDialogState(() => unitTypeController.text = val ?? 'kg'),
+                          items: units.map((u) => DropdownMenuItem<int>(
+                            value: u['id'], 
+                            child: Text('${u['name']} (${u['short_name']})', overflow: TextOverflow.ellipsis)
+                          )).toList(),
+                          onChanged: (val) => setDialogState(() => selectedUnit = val),
                         ),
                       ),
                     ],
@@ -191,7 +194,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                     'sku': skuController.text,
                     'barcode': barcodeController.text,
                     'unit_qty': double.tryParse(unitQtyController.text) ?? 1,
-                    'unit_type': unitTypeController.text,
+                    'unit_id': selectedUnit,
                     'price': double.tryParse(priceController.text) ?? 0,
                     'status': statusValue ? 1 : 0,
                   }, id: variant?['id']);
@@ -255,7 +258,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                         const Divider(height: 32),
                         _infoRow('SKU', product['sku'] ?? 'N/A'),
                         _infoRow('Type', product['type']?.toUpperCase() ?? 'N/A'),
-                        _infoRow('Base Unit', product['base_unit'] ?? 'N/A'),
+                        _infoRow('Base Unit', product['unit']?['short_name'] ?? product['base_unit'] ?? 'N/A'),
                       ],
                     ),
                   ),
@@ -314,7 +317,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                             _infoRow('Price', '৳${variant['price']}'),
                             _infoRow('SKU', variant['sku'] ?? 'N/A'),
                             _infoRow('Barcode', variant['barcode'] ?? 'N/A'),
-                            _infoRow('Unit details', '${variant['unit_qty']} ${variant['unit_type']}'),
+                            _infoRow('Unit details', '${variant['unit_qty']} ${variant['unit']?['short_name'] ?? variant['unit_type'] ?? ''}'),
                           ],
                         ),
                       ),

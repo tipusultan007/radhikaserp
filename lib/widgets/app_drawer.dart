@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../controllers/auth_controller.dart';
 import '../screens/dashboard_screen.dart';
 import '../screens/products_screen.dart';
+import '../screens/units_screen.dart';
 import '../screens/sales_screen.dart';
 import '../screens/customers_screen.dart';
 import '../screens/suppliers_screen.dart';
@@ -59,6 +60,14 @@ class AppDrawer extends StatelessWidget {
                     onTap: () {
                       Get.back();
                       Get.to(() => const ProductsScreen());
+                    },
+                  ),
+                  _buildDrawerItem(
+                    icon: Icons.scale_rounded,
+                    title: 'Units',
+                    onTap: () {
+                      Get.back();
+                      Get.to(() => const UnitsScreen());
                     },
                   ),
                   _buildDrawerItem(
