@@ -14,8 +14,8 @@ class _ImportCreateScreenState extends State<ImportCreateScreen> {
   bool isLoading = true;
   List<dynamic> suppliers = [];
   List<dynamic> warehouses = [];
-  List<dynamic> variants = [];
-  List<dynamic> filteredVariants = [];
+  List<dynamic> products = [];
+  List<dynamic> filteredProducts = [];
 
   int? selectedSupplierId;
   int? selectedWarehouseId;
@@ -38,8 +38,8 @@ class _ImportCreateScreenState extends State<ImportCreateScreen> {
         setState(() {
           suppliers = d['suppliers'] ?? [];
           warehouses = d['warehouses'] ?? [];
-          variants = d['variants'] ?? [];
-          filteredVariants = List.from(variants);
+          products = d['products'] ?? [];
+          filteredProducts = List.from(products);
 
           if (suppliers.isNotEmpty) selectedSupplierId = suppliers[0]['id'];
           if (warehouses.isNotEmpty) selectedWarehouseId = warehouses[0]['id'];
@@ -52,31 +52,30 @@ class _ImportCreateScreenState extends State<ImportCreateScreen> {
     }
   }
 
-  void filterVariants(String query) {
+  void filterProducts(String query) {
     setState(() {
       if (query.isEmpty) {
-        filteredVariants = variants;
+        filteredProducts = products;
       } else {
-        filteredVariants = variants.where((v) {
-          final productName = v['product']?['name']?.toString().toLowerCase() ?? '';
-          final variantName = v['name']?.toString().toLowerCase() ?? '';
-          return productName.contains(query.toLowerCase()) || variantName.contains(query.toLowerCase());
+        filteredProducts = products.where((p) {
+          final productName = p['name']?.toString().toLowerCase() ?? '';
+          return productName.contains(query.toLowerCase());
         }).toList();
       }
     });
   }
 
-  void addToCart(dynamic variant) {
+  void addToCart(dynamic product) {
     setState(() {
       cartItems.add({
-        'product_variant_id': variant['id'],
-        'name': '${variant['product']['name']} - ${variant['name']}',
+        'product_id': product['id'],
+        'name': '${product['name']} (${product['unit'] != null ? product['unit']['short_name'] : 'Unit'})',
         'qty': 1.0,
         'unit_cost': 0.0,
-        'unit_name': variant['unit'] != null ? variant['unit']['short_name'] : 'Unit',
+        'unit_name': product['unit'] != null ? product['unit']['short_name'] : 'Unit',
       });
     });
-    Get.snackbar('Added', '${variant['product']['name']} - ${variant['name']} added to cart', snackPosition: SnackPosition.BOTTOM, duration: const Duration(seconds: 1));
+    Get.snackbar('Added', '${product['name']} added to cart', snackPosition: SnackPosition.BOTTOM, duration: const Duration(seconds: 1));
   }
 
   void updateCartItem(int index, String field, String value) {
@@ -103,7 +102,7 @@ class _ImportCreateScreenState extends State<ImportCreateScreen> {
       'warehouse_id': selectedWarehouseId,
       'date': selectedDate.toString().split(' ')[0],
       'items': cartItems.map((i) => {
-        'product_variant_id': i['product_variant_id'],
+        'product_id': i['product_id'],
         'qty': i['qty'],
         'unit_cost': i['unit_cost'],
       }).toList(),
@@ -127,9 +126,9 @@ class _ImportCreateScreenState extends State<ImportCreateScreen> {
     }
   }
 
-  void showVariantPicker() {
+  void showProductPicker() {
     productSearchCtrl.clear();
-    filterVariants('');
+    filterProducts('');
     
     showModalBottomSheet(
       context: context,
@@ -148,29 +147,19 @@ class _ImportCreateScreenState extends State<ImportCreateScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Text('Select Raw Material Variants', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                        const Text('Select Raw Products', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 12),
                         TextField(
                           controller: productSearchCtrl,
                           decoration: InputDecoration(
-                            hintText: 'Search variants...',
+                            hintText: 'Search products...',
                             prefixIcon: const Icon(Icons.search),
                             filled: true,
                             fillColor: Colors.white,
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                           ),
                           onChanged: (val) {
-                            setState(() {
-                              if (val.isEmpty) {
-                                filteredVariants = variants;
-                              } else {
-                                filteredVariants = variants.where((v) {
-                                  final productName = v['product']?['name']?.toString().toLowerCase() ?? '';
-                                  final variantName = v['name']?.toString().toLowerCase() ?? '';
-                                  return productName.contains(val.toLowerCase()) || variantName.contains(val.toLowerCase());
-                                }).toList();
-                              }
-                            });
+                            filterProducts(val);
                             setModalState(() {});
                           },
                         ),
@@ -179,17 +168,16 @@ class _ImportCreateScreenState extends State<ImportCreateScreen> {
                   ),
                   Expanded(
                     child: ListView.builder(
-                      itemCount: filteredVariants.length,
+                      itemCount: filteredProducts.length,
                       itemBuilder: (context, index) {
-                        final variant = filteredVariants[index];
-                        final productName = variant['product'] != null ? variant['product']['name'] : 'Unknown';
+                        final product = filteredProducts[index];
                         return ListTile(
                           leading: const CircleAvatar(backgroundColor: Colors.blueAccent, child: Icon(Icons.inventory_2, color: Colors.white)),
-                          title: Text('$productName - ${variant['name']}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                          subtitle: Text('SKU: ${variant['sku'] ?? 'N/A'}'),
+                          title: Text('${product['name']} (${product['unit'] != null ? product['unit']['short_name'] : 'Unit'})', style: const TextStyle(fontWeight: FontWeight.bold)),
+                          subtitle: Text('SKU: ${product['sku'] ?? 'N/A'}'),
                           trailing: const Icon(Icons.add_circle, color: Colors.green, size: 30),
                           onTap: () {
-                            addToCart(variant);
+                            addToCart(product);
                             // Do NOT pop, allow multiple additions
                           },
                         );
@@ -264,7 +252,7 @@ class _ImportCreateScreenState extends State<ImportCreateScreen> {
               children: [
                 const Text('Items', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                 ElevatedButton.icon(
-                  onPressed: showVariantPicker,
+                  onPressed: showProductPicker,
                   icon: const Icon(Icons.add),
                   label: const Text('Add Item'),
                   style: ElevatedButton.styleFrom(backgroundColor: Colors.blue.shade800, foregroundColor: Colors.white),

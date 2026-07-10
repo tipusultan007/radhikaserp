@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'dart:convert';
 import '../services/api_service.dart';
 import 'package:get/get.dart';
@@ -6,7 +6,6 @@ import 'product_details_screen.dart';
 
 class ProductsScreen extends StatefulWidget {
   const ProductsScreen({super.key});
-
   @override
   State<ProductsScreen> createState() => _ProductsScreenState();
 }
@@ -15,6 +14,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
   bool isLoading = true;
   List<dynamic> products = [];
   List<dynamic> units = [];
+  String searchQuery = '';
 
   @override
   void initState() {
@@ -22,19 +22,24 @@ class _ProductsScreenState extends State<ProductsScreen> {
     fetchProducts();
   }
 
+  List<dynamic> get filteredProducts {
+    if (searchQuery.isEmpty) return products;
+    return products.where((p) {
+      final name = p['name']?.toString().toLowerCase() ?? '';
+      final sku = p['sku']?.toString().toLowerCase() ?? '';
+      final q = searchQuery.toLowerCase();
+      return name.contains(q) || sku.contains(q);
+    }).toList();
+  }
+
   Future<void> fetchProducts() async {
     setState(() => isLoading = true);
     try {
-      final unitRes = await ApiService.get('/units');
-      if (unitRes.statusCode == 200) {
-        units = jsonDecode(unitRes.body)['units'] ?? [];
-      }
-
+      final unitRes = await ApiService.get('/admin/units');
+      if (unitRes.statusCode == 200) units = jsonDecode(unitRes.body)['units'] ?? [];
       final response = await ApiService.get('/admin/products');
       if (response.statusCode == 200) {
-        setState(() {
-          products = jsonDecode(response.body)['products'];
-        });
+        setState(() => products = jsonDecode(response.body)['products']);
       }
     } catch (e) {
       Get.snackbar('Error', 'Failed to fetch products');
@@ -48,232 +53,438 @@ class _ProductsScreenState extends State<ProductsScreen> {
       final response = id == null
           ? await ApiService.post('/admin/products', data)
           : await ApiService.put('/admin/products/$id', data);
-      
       if (response.statusCode == 201 || response.statusCode == 200) {
-        Get.back();
+        Navigator.of(context).pop();
         fetchProducts();
-        Get.snackbar('Success', 'Product saved');
+        Get.snackbar('Success', id == null ? 'Product created' : 'Product updated',
+            backgroundColor: const Color(0xFF10B981), colorText: Colors.white,
+            snackPosition: SnackPosition.BOTTOM, margin: const EdgeInsets.all(16), borderRadius: 12);
       } else {
-        Get.snackbar('Error', 'Failed to save product');
+        try {
+          final e = jsonDecode(response.body);
+          Get.snackbar('Error', e['message'] ?? 'Failed to save',
+              backgroundColor: Colors.red, colorText: Colors.white, snackPosition: SnackPosition.BOTTOM);
+        } catch (_) {
+          Get.snackbar('Error', 'Failed to save product',
+              backgroundColor: Colors.red, colorText: Colors.white, snackPosition: SnackPosition.BOTTOM);
+        }
       }
     } catch (e) {
-      Get.snackbar('Error', 'Connection failed');
+      Get.snackbar('Error', 'Connection failed',
+          backgroundColor: Colors.red, colorText: Colors.white, snackPosition: SnackPosition.BOTTOM);
     }
   }
 
   Future<void> deleteProduct(int id) async {
-    bool confirm = await Get.dialog(
-      AlertDialog(
-        title: const Text('Confirm Delete'),
-        content: const Text('Delete this product?'),
-        actions: [
-          TextButton(onPressed: () => Get.back(result: false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Get.back(result: true), child: const Text('Delete', style: TextStyle(color: Colors.red))),
-        ],
+    final confirm = await Get.dialog<bool>(Dialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(color: Colors.red.shade50, shape: BoxShape.circle),
+            child: Icon(Icons.delete_forever, color: Colors.red.shade600, size: 36),
+          ),
+          const SizedBox(height: 16),
+          const Text('Delete Product?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          Text('This action cannot be undone.', style: TextStyle(color: Colors.grey.shade600, fontSize: 14)),
+          const SizedBox(height: 24),
+          Row(children: [
+            Expanded(child: OutlinedButton(
+              onPressed: () => Get.back(result: false),
+              style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+              child: const Text('Cancel'),
+            )),
+            const SizedBox(width: 12),
+            Expanded(child: ElevatedButton(
+              onPressed: () => Get.back(result: true),
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.red.shade500, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), elevation: 0),
+              child: const Text('Delete'),
+            )),
+          ]),
+        ]),
       ),
-    );
+    )) ?? false;
+
     if (confirm) {
       try {
         final response = await ApiService.delete('/admin/products/$id');
         if (response.statusCode == 200) {
           fetchProducts();
-          Get.snackbar('Success', 'Product deleted');
+          Get.snackbar('Deleted', 'Product removed',
+              backgroundColor: Colors.orange.shade600, colorText: Colors.white, snackPosition: SnackPosition.BOTTOM);
         } else {
           try {
-            final data = jsonDecode(response.body);
-            Get.snackbar('Error', data['message'] ?? 'Failed to delete product', backgroundColor: Colors.red, colorText: Colors.white);
+            final d = jsonDecode(response.body);
+            Get.snackbar('Error', d['message'] ?? 'Failed to delete',
+                backgroundColor: Colors.red, colorText: Colors.white, snackPosition: SnackPosition.BOTTOM);
           } catch (_) {
-            Get.snackbar('Error', 'Failed to delete product', backgroundColor: Colors.red, colorText: Colors.white);
+            Get.snackbar('Error', 'Failed to delete', backgroundColor: Colors.red, colorText: Colors.white, snackPosition: SnackPosition.BOTTOM);
           }
         }
       } catch (e) {
-        Get.snackbar('Error', 'Connection failed');
+        Get.snackbar('Error', 'Connection failed', backgroundColor: Colors.red, colorText: Colors.white, snackPosition: SnackPosition.BOTTOM);
       }
     }
   }
 
-  void showProductDialog({Map<String, dynamic>? product}) {
-    final nameController = TextEditingController(text: product?['name']);
-    
+  InputDecoration _fieldDecor(String label, {String? hint}) => InputDecoration(
+    labelText: label, hintText: hint,
+    filled: true, fillColor: const Color(0xFFF8FAFC),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF6366F1), width: 2)),
+    labelStyle: const TextStyle(color: Color(0xFF64748B), fontSize: 14),
+  );
+
+  Widget _sectionLabel(String title, IconData icon) => Row(children: [
+    Container(
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(color: const Color(0xFF6366F1).withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
+      child: Icon(icon, size: 16, color: const Color(0xFF6366F1)),
+    ),
+    const SizedBox(width: 8),
+    Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF1E293B))),
+  ]);
+
+  Widget _actionBtn({required IconData icon, required Color color, required VoidCallback onTap}) => GestureDetector(
+    onTap: onTap,
+    child: Container(
+      padding: const EdgeInsets.all(7),
+      decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
+      child: Icon(icon, color: color, size: 18),
+    ),
+  );
+
+  void showProductSheet({Map<String, dynamic>? product}) {
+    final nameCtrl = TextEditingController(text: product?['name']);
     final validTypes = ['raw', 'finished'];
-    String initialType = validTypes.contains(product?['type']) ? product!['type'] : 'finished';
-    final typeController = TextEditingController(text: initialType);
-    
-    int? initialUnit = product?['unit_id'];
-    if (initialUnit == null && units.isNotEmpty) {
-      initialUnit = units.first['id'];
-    }
-    
-    // We can use a local state variable for the dropdown value
-    int? selectedUnit = initialUnit;
-    
-    bool statusValue = product == null ? true : (product['status'] == 1 || product['status'] == true);
+    String selType = validTypes.contains(product?['type']) ? product!['type'] : 'raw';
+    int? selUnit = product?['unit_id'];
+    if (selUnit == null && units.isNotEmpty) selUnit = units.first['id'];
+    bool statusVal = product == null ? true : (product['status'] == 1 || product['status'] == true);
+    final vNameCtrl = TextEditingController();
+    final vQtyCtrl = TextEditingController(text: '1');
+    final vPriceCtrl = TextEditingController(text: '0.00');
+    int? vUnit = selUnit;
+    bool isSaving = false;
 
-    // Initial variant fields (only for creation)
-    final variantNameController = TextEditingController(text: 'Default');
-    final variantQtyController = TextEditingController(text: '1.00');
-    final variantPriceController = TextEditingController(text: '0.00');
-    int? variantUnit = initialUnit;
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, ss) {
+        return Container(
+          decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+          padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            // Handle bar
+            Container(margin: const EdgeInsets.only(top: 12), width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2))),
 
-    Get.dialog(
-      StatefulBuilder(
-        builder: (context, setState) {
-          return AlertDialog(
-            title: Text(product == null ? 'Add Master Product' : 'Edit Master Product'),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(controller: nameController, decoration: const InputDecoration(labelText: 'Product Name')),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    value: typeController.text,
-                    decoration: const InputDecoration(labelText: 'Type'),
-                    items: validTypes.map((t) => DropdownMenuItem(value: t, child: Text(t.toUpperCase()))).toList(),
-                    onChanged: (val) => setState(() => typeController.text = val ?? 'finished'),
+            // Header card
+            Container(
+              margin: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(colors: [Color(0xFF6366F1), Color(0xFF8B5CF6)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [BoxShadow(color: const Color(0xFF6366F1).withOpacity(0.3), blurRadius: 16, offset: const Offset(0, 6))],
+              ),
+              child: Row(children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(color: Colors.white.withOpacity(0.2), borderRadius: BorderRadius.circular(12)),
+                  child: Icon(product == null ? Icons.add_box_rounded : Icons.edit_rounded, color: Colors.white, size: 24),
+                ),
+                const SizedBox(width: 14),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(product == null ? 'New Master Product' : 'Edit Product',
+                      style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                  Text(product == null ? 'Define product with its first variant' : 'Update product information',
+                      style: TextStyle(color: Colors.white.withOpacity(0.8), fontSize: 12)),
+                ])),
+                GestureDetector(
+                  onTap: () => Navigator.of(ctx).pop(),
+                  child: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(color: Colors.white.withOpacity(0.2), borderRadius: BorderRadius.circular(8)),
+                    child: const Icon(Icons.close, color: Colors.white, size: 18),
                   ),
+                ),
+              ]),
+            ),
+
+            // Form
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  _sectionLabel('Product Information', Icons.inventory_2_outlined),
                   const SizedBox(height: 12),
+                  TextField(controller: nameCtrl, decoration: _fieldDecor('Product Name', hint: 'e.g. Vegi Soya'), style: const TextStyle(fontSize: 15)),
+                  const SizedBox(height: 14),
+
+                  // Type chips
+                  Text('Product Type', style: TextStyle(fontSize: 13, color: Colors.grey.shade600, fontWeight: FontWeight.w500)),
+                  const SizedBox(height: 8),
+                  Row(children: validTypes.asMap().entries.map((e) {
+                    final t = e.value;
+                    final isSelected = selType == t;
+                    final isRaw = t == 'raw';
+                    final col = isRaw ? const Color(0xFF10B981) : const Color(0xFF6366F1);
+                    return Expanded(child: GestureDetector(
+                      onTap: () => ss(() => selType = t),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        margin: EdgeInsets.only(right: isRaw ? 8 : 0),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        decoration: BoxDecoration(
+                          color: isSelected ? col : const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: isSelected ? col : const Color(0xFFE2E8F0)),
+                          boxShadow: isSelected ? [BoxShadow(color: col.withOpacity(0.25), blurRadius: 10, offset: const Offset(0, 4))] : [],
+                        ),
+                        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          Icon(isRaw ? Icons.grain : Icons.category, color: isSelected ? Colors.white : Colors.grey.shade500, size: 18),
+                          const SizedBox(width: 6),
+                          Text(t.toUpperCase(), style: TextStyle(color: isSelected ? Colors.white : Colors.grey.shade600, fontWeight: FontWeight.bold, fontSize: 13)),
+                        ]),
+                      ),
+                    ));
+                  }).toList()),
+                  const SizedBox(height: 14),
+
+                  // Base unit
                   DropdownButtonFormField<int>(
-                    value: selectedUnit,
-                    decoration: const InputDecoration(labelText: 'Base Unit'),
-                    items: units.map((u) => DropdownMenuItem<int>(
-                      value: u['id'], 
-                      child: Text('${u['name']} (${u['short_name']})')
-                    )).toList(),
-                    onChanged: (val) => setState(() => selectedUnit = val),
+                    value: selUnit,
+                    decoration: _fieldDecor('Base Unit'),
+                    items: units.map((u) => DropdownMenuItem<int>(value: u['id'], child: Text('${u['name']} (${u['short_name']})'))).toList(),
+                    onChanged: (val) => ss(() { selUnit = val; vUnit ??= val; }),
                   ),
-                  const SizedBox(height: 12),
-                  SwitchListTile(
-                    title: const Text('Active Status'),
-                    value: statusValue,
-                    contentPadding: EdgeInsets.zero,
-                    onChanged: (val) => setState(() => statusValue = val),
+                  const SizedBox(height: 14),
+
+                  // Status toggle
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                    decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE2E8F0))),
+                    child: Row(children: [
+                      Icon(statusVal ? Icons.check_circle : Icons.cancel, color: statusVal ? const Color(0xFF10B981) : Colors.grey.shade400, size: 22),
+                      const SizedBox(width: 12),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const Text('Active Status', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                        Text(statusVal ? 'Product is active & visible' : 'Product is inactive', style: TextStyle(color: Colors.grey.shade500, fontSize: 12)),
+                      ])),
+                      Switch(value: statusVal, activeColor: const Color(0xFF10B981), onChanged: (v) => ss(() => statusVal = v)),
+                    ]),
                   ),
+
+                  // Variant section
                   if (product == null) ...[
-                    const Divider(height: 32),
-                    const Text('Initial Variant', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                    const SizedBox(height: 12),
-                    TextField(controller: variantNameController, decoration: const InputDecoration(labelText: 'Variant Name (e.g. 5kg Pack)')),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 24),
+                    _sectionLabel('Initial Variant', Icons.view_agenda_outlined),
+                    const SizedBox(height: 4),
+                    Text('Add the first variant (more can be added later)', style: TextStyle(color: Colors.grey.shade500, fontSize: 12)),
+                    const SizedBox(height: 14),
+                    TextField(controller: vNameCtrl, decoration: _fieldDecor('Variant Name', hint: 'e.g. 1kg Packet')),
+                    const SizedBox(height: 14),
                     DropdownButtonFormField<int>(
-                      value: variantUnit ?? selectedUnit,
-                      decoration: const InputDecoration(labelText: 'Variant Unit'),
-                      items: units.map((u) => DropdownMenuItem<int>(
-                        value: u['id'], 
-                        child: Text('${u['name']} (${u['short_name']})')
-                      )).toList(),
-                      onChanged: (val) => setState(() => variantUnit = val),
+                      value: vUnit ?? selUnit,
+                      decoration: _fieldDecor('Variant Unit'),
+                      items: units.map((u) => DropdownMenuItem<int>(value: u['id'], child: Text('${u['name']} (${u['short_name']})'))).toList(),
+                      onChanged: (val) => ss(() => vUnit = val),
                     ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(child: TextField(controller: variantQtyController, decoration: const InputDecoration(labelText: 'Unit Qty'), keyboardType: const TextInputType.numberWithOptions(decimal: true))),
-                        const SizedBox(width: 12),
-                        Expanded(child: TextField(controller: variantPriceController, decoration: const InputDecoration(labelText: 'Selling Price'), keyboardType: const TextInputType.numberWithOptions(decimal: true))),
-                      ],
-                    ),
+                    const SizedBox(height: 14),
+                    Row(children: [
+                      Expanded(child: TextField(controller: vQtyCtrl, decoration: _fieldDecor('Unit Qty', hint: '1.00'), keyboardType: const TextInputType.numberWithOptions(decimal: true))),
+                      const SizedBox(width: 12),
+                      Expanded(child: TextField(controller: vPriceCtrl, decoration: _fieldDecor('Selling Price', hint: '0.00'), keyboardType: const TextInputType.numberWithOptions(decimal: true))),
+                    ]),
                   ],
-                ],
+                  const SizedBox(height: 24),
+                ]),
               ),
             ),
-            actions: [
-              TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
-              ElevatedButton(
-                onPressed: () {
-                  final payload = {
-                    'name': nameController.text,
-                    'type': typeController.text,
-                    'unit_id': selectedUnit,
-                    'status': statusValue ? 1 : 0,
-                  };
-                  if (product == null) {
-                    payload['variants'] = [
-                      {
-                        'name': variantNameController.text,
-                        'unit_qty': variantQtyController.text,
-                        'unit_id': variantUnit ?? selectedUnit,
-                        'price': variantPriceController.text,
-                      }
-                    ];
-                  }
-                  saveProduct(payload, id: product?['id']);
-                },
-                child: const Text('Save'),
+
+            // Save button
+            Container(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+              decoration: BoxDecoration(color: Colors.white, boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, -4))]),
+              child: SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: ElevatedButton(
+                  onPressed: isSaving ? null : () {
+                    if (nameCtrl.text.trim().isEmpty) {
+                      Get.snackbar('Validation', 'Product name is required',
+                          backgroundColor: Colors.orange, colorText: Colors.white, snackPosition: SnackPosition.BOTTOM);
+                      return;
+                    }
+                    ss(() => isSaving = true);
+                    final payload = {
+                      'name': nameCtrl.text.trim(),
+                      'type': selType,
+                      'unit_id': selUnit,
+                      'status': statusVal ? 1 : 0,
+                    };
+                    if (product == null) {
+                      payload['variants'] = [{
+                        'name': vNameCtrl.text.trim().isNotEmpty ? vNameCtrl.text.trim() : 'Default',
+                        'unit_qty': vQtyCtrl.text,
+                        'unit_id': vUnit ?? selUnit,
+                        'price': vPriceCtrl.text,
+                      }];
+                    }
+                    saveProduct(payload, id: product?['id']).then((_) {
+                      if (mounted) ss(() => isSaving = false);
+                    });
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF6366F1), foregroundColor: Colors.white,
+                    elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  child: isSaving
+                      ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5))
+                      : Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          Icon(product == null ? Icons.add_circle_outline : Icons.save_outlined, size: 20),
+                          const SizedBox(width: 8),
+                          Text(product == null ? 'Create Product' : 'Save Changes', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                        ]),
+                ),
               ),
-            ],
-          );
-        }
-      ),
+            ),
+          ]),
+        );
+      }),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Products Master List')),
-      body: isLoading
-        ? const Center(child: CircularProgressIndicator())
-        : products.isEmpty
-          ? const Center(child: Text('No products found.'))
-          : ListView.builder(
-              padding: const EdgeInsets.all(8),
-              itemCount: products.length,
-              itemBuilder: (context, index) {
-                final product = products[index];
-                final variantsCount = (product['variants'] as List?)?.length ?? 0;
-                final isActive = product['status'] == 1 || product['status'] == true;
-
-                return Card(
-                  elevation: 1,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(8),
-                    onTap: () {
-                      Get.to(() => ProductDetailsScreen(product: product))?.then((_) => fetchProducts());
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Row(
-                        children: [
-                          CircleAvatar(
-                            backgroundColor: isActive ? Colors.blueAccent : Colors.grey,
-                            child: const Icon(Icons.inventory_2, color: Colors.white),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(product['name'] ?? 'Unknown', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                                const SizedBox(height: 4),
-                                Row(
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                      decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(4)),
-                                      child: Text(product['type']?.toUpperCase() ?? 'N/A', style: TextStyle(fontSize: 12, color: Colors.blue.shade700)),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text('SKU: ${product['sku']}', style: const TextStyle(fontSize: 12, color: Colors.grey)),
-                                  ],
-                                ),
-                                const SizedBox(height: 4),
-                                Text('$variantsCount variants configured', style: const TextStyle(fontSize: 12, color: Colors.grey)),
-                              ],
-                            ),
-                          ),
-                          IconButton(icon: const Icon(Icons.edit, color: Colors.blue), onPressed: () => showProductDialog(product: product)),
-                          IconButton(icon: const Icon(Icons.delete, color: Colors.red), onPressed: () => deleteProduct(product['id'])),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              },
+      backgroundColor: const Color(0xFFF1F5F9),
+      appBar: AppBar(
+        title: const Text('Products', style: TextStyle(fontWeight: FontWeight.bold)),
+        backgroundColor: Colors.white,
+        foregroundColor: const Color(0xFF1E293B),
+        elevation: 0,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(60),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: TextField(
+              onChanged: (val) => setState(() => searchQuery = val),
+              decoration: InputDecoration(
+                hintText: 'Search products...',
+                prefixIcon: const Icon(Icons.search, size: 20),
+                filled: true, fillColor: const Color(0xFFF8FAFC),
+                contentPadding: const EdgeInsets.symmetric(vertical: 0),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF6366F1))),
+              ),
             ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => showProductDialog(),
-        child: const Icon(Icons.add),
+          ),
+        ),
+      ),
+      body: isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : filteredProducts.isEmpty
+              ? Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Icon(Icons.inventory_2_outlined, size: 64, color: Colors.grey.shade300),
+                  const SizedBox(height: 16),
+                  Text(searchQuery.isEmpty ? 'No products yet' : 'No results for "$searchQuery"',
+                      style: TextStyle(color: Colors.grey.shade500, fontSize: 16)),
+                ]))
+              : ListView.builder(
+                  padding: const EdgeInsets.all(12),
+                  itemCount: filteredProducts.length,
+                  itemBuilder: (context, index) {
+                    final product = filteredProducts[index];
+                    final variantsCount = (product['variants'] as List?)?.length ?? 0;
+                    final isActive = product['status'] == 1 || product['status'] == true;
+                    final isRaw = product['type'] == 'raw';
+
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 8, offset: const Offset(0, 2))],
+                      ),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () => Get.to(() => ProductDetailsScreen(product: product))?.then((_) => fetchProducts()),
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Row(children: [
+                            // Gradient icon
+                            Container(
+                              width: 48, height: 48,
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: isRaw ? [const Color(0xFF10B981), const Color(0xFF059669)] : [const Color(0xFF6366F1), const Color(0xFF8B5CF6)],
+                                  begin: Alignment.topLeft, end: Alignment.bottomRight,
+                                ),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Icon(Icons.inventory_2, color: Colors.white, size: 22),
+                            ),
+                            const SizedBox(width: 14),
+
+                            // Info
+                            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Row(children: [
+                                Expanded(child: Text(product['name'] ?? 'Unknown',
+                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF1E293B)),
+                                    maxLines: 1, overflow: TextOverflow.ellipsis)),
+                                if (!isActive) Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                  decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(20)),
+                                  child: Text('Inactive', style: TextStyle(fontSize: 10, color: Colors.grey.shade500, fontWeight: FontWeight.w600)),
+                                ),
+                              ]),
+                              const SizedBox(height: 4),
+                              Row(children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: (isRaw ? const Color(0xFF10B981) : const Color(0xFF6366F1)).withOpacity(0.1),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(isRaw ? 'RAW' : 'FINISHED', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: isRaw ? const Color(0xFF059669) : const Color(0xFF6366F1))),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(product['unit'] != null ? '${product['unit']['short_name']} base' : 'No unit',
+                                    style: TextStyle(fontSize: 12, color: Colors.grey.shade500)),
+                              ]),
+                              const SizedBox(height: 4),
+                              Text('$variantsCount variant${variantsCount == 1 ? '' : 's'} · SKU: ${product['sku'] ?? 'N/A'}',
+                                  style: TextStyle(fontSize: 12, color: Colors.grey.shade400)),
+                            ])),
+
+                            // Action buttons
+                            Column(children: [
+                              _actionBtn(icon: Icons.edit_outlined, color: const Color(0xFF6366F1), onTap: () => showProductSheet(product: product)),
+                              const SizedBox(height: 6),
+                              _actionBtn(icon: Icons.delete_outline, color: Colors.red.shade400, onTap: () => deleteProduct(product['id'])),
+                            ]),
+                          ]),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => showProductSheet(),
+        backgroundColor: const Color(0xFF6366F1),
+        foregroundColor: Colors.white,
+        elevation: 4,
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('New Product', style: TextStyle(fontWeight: FontWeight.bold)),
       ),
     );
   }

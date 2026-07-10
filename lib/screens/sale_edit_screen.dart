@@ -73,9 +73,12 @@ class _SaleEditScreenState extends State<SaleEditScreen> {
     for (var item in items) {
       String pName = item['product_variant']?['product']?['name'] ?? '';
       String vName = item['product_variant']?['name'] ?? '';
+      String uName = item['product_variant']?['unit']?['short_name'] ?? item['product_variant']?['product']?['unit']?['short_name'] ?? 'Unit';
+      String uQty = item['product_variant']?['unit_qty']?.toString() ?? '1';
+      String baseName = (vName == pName || vName == 'Default') ? pName : '$pName - $vName';
       cart.add({
         'id': item['product_variant_id'],
-        'name': (vName == pName || vName == 'Default') ? pName : '$pName - $vName',
+        'name': '$baseName ($uQty $uName)',
         'price': double.tryParse(item['unit_price']?.toString() ?? '0') ?? 0.0,
         'qty': item['qty'] is int ? item['qty'] : double.tryParse(item['qty']?.toString() ?? '1')?.toInt() ?? 1,
       });
@@ -106,9 +109,11 @@ class _SaleEditScreenState extends State<SaleEditScreen> {
         allVariants = [];
         for (var p in products) {
           for (var v in (p['variants'] as List? ?? [])) {
+            final unitName = v['unit'] != null ? v['unit']['short_name'] : (p['unit'] != null ? p['unit']['short_name'] : 'Unit');
+            final baseName = (v['name'] == p['name'] || v['name'] == 'Default') ? p['name'] : '${p['name']} - ${v['name']}';
             allVariants.add({
               'id': v['id'],
-              'name': (v['name'] == p['name'] || v['name'] == 'Default') ? p['name'] : '${p['name']} - ${v['name']}',
+              'name': '$baseName (${v['unit_qty']} $unitName)',
               'price': double.tryParse(v['price'].toString()) ?? 0.0,
             });
           }

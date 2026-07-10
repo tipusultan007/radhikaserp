@@ -71,9 +71,12 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
         allVariants = [];
         for (var p in products) {
           for (var v in (p['variants'] as List? ?? [])) {
+            final unitName = v['unit'] != null ? v['unit']['short_name'] : (p['unit'] != null ? p['unit']['short_name'] : 'Unit');
+            final baseName = (v['name'] == p['name'] || v['name'] == 'Default') ? p['name'] : '${p['name']} - ${v['name']}';
+            
             allVariants.add({
               'id': v['id'],
-              'name': (v['name'] == p['name'] || v['name'] == 'Default') ? p['name'] : '${p['name']} - ${v['name']}',
+              'name': '$baseName (${v['unit_qty']} $unitName)',
               'price': double.tryParse(v['price'].toString()) ?? 0.0,
             });
           }

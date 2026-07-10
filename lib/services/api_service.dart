@@ -51,4 +51,13 @@ class ApiService {
     final headers = await getHeaders();
     return http.delete(Uri.parse('$baseUrl$endpoint'), headers: headers);
   }
+
+  static Future<http.Response> patch(String endpoint, Map<String, dynamic> body) async {
+    final headers = await getHeaders();
+    return http.patch(
+      Uri.parse('$baseUrl$endpoint'),
+      headers: headers,
+      body: jsonEncode(body),
+    );
+  }
 }

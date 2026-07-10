@@ -23,7 +23,7 @@ class _UnitsScreenState extends State<UnitsScreen> {
   Future<void> fetchUnits() async {
     setState(() => isLoading = true);
     try {
-      final response = await ApiService.get('/units');
+      final response = await ApiService.get('/admin/units');
       if (response.statusCode == 200) {
         setState(() {
           units = jsonDecode(response.body)['units'] ?? [];
@@ -39,8 +39,8 @@ class _UnitsScreenState extends State<UnitsScreen> {
   Future<void> saveUnit(Map<String, dynamic> data, {int? id}) async {
     try {
       final response = id == null
-          ? await ApiService.post('/units', data)
-          : await ApiService.put('/units/$id', data);
+          ? await ApiService.post('/admin/units', data)
+          : await ApiService.put('/admin/units/$id', data);
       
       if (response.statusCode == 201 || response.statusCode == 200) {
         Get.back();
@@ -67,7 +67,7 @@ class _UnitsScreenState extends State<UnitsScreen> {
     );
     if (confirm) {
       try {
-        final response = await ApiService.delete('/units/$id');
+        final response = await ApiService.delete('/admin/units/$id');
         if (response.statusCode == 200) {
           fetchUnits();
           Get.snackbar('Success', 'Unit deleted');
