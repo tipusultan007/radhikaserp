@@ -109,6 +109,12 @@ class _ProductsScreenState extends State<ProductsScreen> {
     
     bool statusValue = product == null ? true : (product['status'] == 1 || product['status'] == true);
 
+    // Initial variant fields (only for creation)
+    final variantNameController = TextEditingController(text: 'Default');
+    final variantQtyController = TextEditingController(text: '1.00');
+    final variantPriceController = TextEditingController(text: '0.00');
+    int? variantUnit = initialUnit;
+
     Get.dialog(
       StatefulBuilder(
         builder: (context, setState) {
@@ -143,6 +149,30 @@ class _ProductsScreenState extends State<ProductsScreen> {
                     contentPadding: EdgeInsets.zero,
                     onChanged: (val) => setState(() => statusValue = val),
                   ),
+                  if (product == null) ...[
+                    const Divider(height: 32),
+                    const Text('Initial Variant', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                    const SizedBox(height: 12),
+                    TextField(controller: variantNameController, decoration: const InputDecoration(labelText: 'Variant Name (e.g. 5kg Pack)')),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<int>(
+                      value: variantUnit ?? selectedUnit,
+                      decoration: const InputDecoration(labelText: 'Variant Unit'),
+                      items: units.map((u) => DropdownMenuItem<int>(
+                        value: u['id'], 
+                        child: Text('${u['name']} (${u['short_name']})')
+                      )).toList(),
+                      onChanged: (val) => setState(() => variantUnit = val),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(child: TextField(controller: variantQtyController, decoration: const InputDecoration(labelText: 'Unit Qty'), keyboardType: const TextInputType.numberWithOptions(decimal: true))),
+                        const SizedBox(width: 12),
+                        Expanded(child: TextField(controller: variantPriceController, decoration: const InputDecoration(labelText: 'Selling Price'), keyboardType: const TextInputType.numberWithOptions(decimal: true))),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -150,12 +180,23 @@ class _ProductsScreenState extends State<ProductsScreen> {
               TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
               ElevatedButton(
                 onPressed: () {
-                  saveProduct({
+                  final payload = {
                     'name': nameController.text,
                     'type': typeController.text,
                     'unit_id': selectedUnit,
                     'status': statusValue ? 1 : 0,
-                  }, id: product?['id']);
+                  };
+                  if (product == null) {
+                    payload['variants'] = [
+                      {
+                        'name': variantNameController.text,
+                        'unit_qty': variantQtyController.text,
+                        'unit_id': variantUnit ?? selectedUnit,
+                        'price': variantPriceController.text,
+                      }
+                    ];
+                  }
+                  saveProduct(payload, id: product?['id']);
                 },
                 child: const Text('Save'),
               ),
