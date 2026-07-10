@@ -331,7 +331,9 @@ class _RepackagingCreateScreenState extends State<RepackagingCreateScreen> {
                           value: outputVariantId,
                           decoration: _buildInputDecoration('Finished Product Variant', Icons.check_circle_outline),
                           items: variants.map((v) {
-                            final name = '${v['product']?['name']} - ${v['name']}';
+                            String pName = v['product']?['name'] ?? '';
+                            String vName = v['name'] ?? '';
+                            final name = (vName == pName || vName == 'Default') ? pName : '$pName - $vName';
                             return DropdownMenuItem<int>(value: v['id'], child: Text(name));
                           }).toList(),
                           onChanged: (val) {

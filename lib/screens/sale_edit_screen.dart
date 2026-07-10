@@ -71,9 +71,11 @@ class _SaleEditScreenState extends State<SaleEditScreen> {
     // Populate cart
     final items = widget.sale['items'] as List<dynamic>? ?? [];
     for (var item in items) {
+      String pName = item['product_variant']?['product']?['name'] ?? '';
+      String vName = item['product_variant']?['name'] ?? '';
       cart.add({
         'id': item['product_variant_id'],
-        'name': '${item['product_variant']?['product']?['name'] ?? ''} - ${item['product_variant']?['name'] ?? ''}',
+        'name': (vName == pName || vName == 'Default') ? pName : '$pName - $vName',
         'price': double.tryParse(item['unit_price']?.toString() ?? '0') ?? 0.0,
         'qty': item['qty'] is int ? item['qty'] : double.tryParse(item['qty']?.toString() ?? '1')?.toInt() ?? 1,
       });
@@ -106,7 +108,7 @@ class _SaleEditScreenState extends State<SaleEditScreen> {
           for (var v in (p['variants'] as List? ?? [])) {
             allVariants.add({
               'id': v['id'],
-              'name': '${p['name']} - ${v['name']}',
+              'name': (v['name'] == p['name'] || v['name'] == 'Default') ? p['name'] : '${p['name']} - ${v['name']}',
               'price': double.tryParse(v['price'].toString()) ?? 0.0,
             });
           }
