@@ -16,8 +16,8 @@ class _ImportEditScreenState extends State<ImportEditScreen> {
   bool isLoading = true;
   List<dynamic> suppliers = [];
   List<dynamic> warehouses = [];
-  List<dynamic> products = [];
-  List<dynamic> filteredProducts = [];
+  List<dynamic> variants = [];
+  List<dynamic> filteredVariants = [];
 
   int? selectedSupplierId;
   int? selectedWarehouseId;
@@ -40,8 +40,8 @@ class _ImportEditScreenState extends State<ImportEditScreen> {
         setState(() {
           suppliers = d['suppliers'] ?? [];
           warehouses = d['warehouses'] ?? [];
-          products = d['products'] ?? [];
-          filteredProducts = List.from(products);
+          variants = d['variants'] ?? [];
+          filteredVariants = List.from(variants);
 
           if (suppliers.isNotEmpty) selectedSupplierId = widget.importData['supplier_id'] ?? suppliers[0]['id'];
           if (warehouses.isNotEmpty) selectedWarehouseId = widget.importData['warehouse_id'] ?? warehouses[0]['id'];
@@ -52,10 +52,11 @@ class _ImportEditScreenState extends State<ImportEditScreen> {
 
           if (widget.importData['items'] != null) {
             cartItems = (widget.importData['items'] as List).map((i) => {
-              'product_id': i['product_id'],
-              'name': i['product'] != null ? i['product']['name'] : 'Unknown',
+              'product_variant_id': i['product_variant_id'],
+              'name': i['variant'] != null ? '${i['variant']['product']?['name'] ?? ''} - ${i['variant']['name'] ?? ''}' : 'Unknown',
               'qty': double.tryParse(i['qty'].toString()) ?? 1.0,
               'unit_cost': double.tryParse(i['unit_cost'].toString()) ?? 0.0,
+              'unit_name': i['variant'] != null && i['variant']['unit'] != null ? i['variant']['unit']['short_name'] : 'Unit',
             }).toList();
           }
         });
@@ -67,26 +68,31 @@ class _ImportEditScreenState extends State<ImportEditScreen> {
     }
   }
 
-  void filterProducts(String query) {
+  void filterVariants(String query) {
     setState(() {
       if (query.isEmpty) {
-        filteredProducts = products;
+        filteredVariants = variants;
       } else {
-        filteredProducts = products.where((p) => p['name'].toString().toLowerCase().contains(query.toLowerCase())).toList();
+        filteredVariants = variants.where((v) {
+          final productName = v['product']?['name']?.toString().toLowerCase() ?? '';
+          final variantName = v['name']?.toString().toLowerCase() ?? '';
+          return productName.contains(query.toLowerCase()) || variantName.contains(query.toLowerCase());
+        }).toList();
       }
     });
   }
 
-  void addToCart(dynamic product) {
+  void addToCart(dynamic variant) {
     setState(() {
       cartItems.add({
-        'product_id': product['id'],
-        'name': product['name'],
+        'product_variant_id': variant['id'],
+        'name': '${variant['product']['name']} - ${variant['name']}',
         'qty': 1.0,
         'unit_cost': 0.0,
+        'unit_name': variant['unit'] != null ? variant['unit']['short_name'] : 'Unit',
       });
     });
-    Get.snackbar('Added', '${product['name']} added to cart', snackPosition: SnackPosition.BOTTOM, duration: const Duration(seconds: 1));
+    Get.snackbar('Added', '${variant['product']['name']} - ${variant['name']} added to cart', snackPosition: SnackPosition.BOTTOM, duration: const Duration(seconds: 1));
   }
 
   void updateCartItem(int index, String field, String value) {
@@ -113,7 +119,7 @@ class _ImportEditScreenState extends State<ImportEditScreen> {
       'warehouse_id': selectedWarehouseId,
       'date': selectedDate.toString().split(' ')[0],
       'items': cartItems.map((i) => {
-        'product_id': i['product_id'],
+        'product_variant_id': i['product_variant_id'],
         'qty': i['qty'],
         'unit_cost': i['unit_cost'],
       }).toList(),
@@ -137,9 +143,9 @@ class _ImportEditScreenState extends State<ImportEditScreen> {
     }
   }
 
-  void showProductPicker() {
+  void showVariantPicker() {
     productSearchCtrl.clear();
-    filterProducts('');
+    filterVariants('');
     
     showModalBottomSheet(
       context: context,
@@ -158,12 +164,12 @@ class _ImportEditScreenState extends State<ImportEditScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Text('Select Raw Materials', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                        const Text('Select Raw Material Variants', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 12),
                         TextField(
                           controller: productSearchCtrl,
                           decoration: InputDecoration(
-                            hintText: 'Search products...',
+                            hintText: 'Search variants...',
                             prefixIcon: const Icon(Icons.search),
                             filled: true,
                             fillColor: Colors.white,
@@ -172,9 +178,13 @@ class _ImportEditScreenState extends State<ImportEditScreen> {
                           onChanged: (val) {
                             setState(() {
                               if (val.isEmpty) {
-                                filteredProducts = products;
+                                filteredVariants = variants;
                               } else {
-                                filteredProducts = products.where((p) => p['name'].toString().toLowerCase().contains(val.toLowerCase())).toList();
+                                filteredVariants = variants.where((v) {
+                                  final productName = v['product']?['name']?.toString().toLowerCase() ?? '';
+                                  final variantName = v['name']?.toString().toLowerCase() ?? '';
+                                  return productName.contains(val.toLowerCase()) || variantName.contains(val.toLowerCase());
+                                }).toList();
                               }
                             });
                             setModalState(() {});
@@ -185,16 +195,17 @@ class _ImportEditScreenState extends State<ImportEditScreen> {
                   ),
                   Expanded(
                     child: ListView.builder(
-                      itemCount: filteredProducts.length,
+                      itemCount: filteredVariants.length,
                       itemBuilder: (context, index) {
-                        final product = filteredProducts[index];
+                        final variant = filteredVariants[index];
+                        final productName = variant['product'] != null ? variant['product']['name'] : 'Unknown';
                         return ListTile(
                           leading: const CircleAvatar(backgroundColor: Colors.blueAccent, child: Icon(Icons.inventory_2, color: Colors.white)),
-                          title: Text(product['name'], style: const TextStyle(fontWeight: FontWeight.bold)),
-                          subtitle: Text('SKU: ${product['sku'] ?? 'N/A'}'),
+                          title: Text('$productName - ${variant['name']}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                          subtitle: Text('SKU: ${variant['sku'] ?? 'N/A'}'),
                           trailing: const Icon(Icons.add_circle, color: Colors.green, size: 30),
                           onTap: () {
-                            addToCart(product);
+                            addToCart(variant);
                             // Do NOT pop, allow multiple additions
                           },
                         );
@@ -264,15 +275,15 @@ class _ImportEditScreenState extends State<ImportEditScreen> {
           // Action Bar
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            color: Colors.grey.shade100,
+            color: Colors.blue.shade50,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Cart Items', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                const Text('Items', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                 ElevatedButton.icon(
-                  onPressed: showProductPicker,
+                  onPressed: showVariantPicker,
                   icon: const Icon(Icons.add),
-                  label: const Text('Add Product'),
+                  label: const Text('Add Item'),
                   style: ElevatedButton.styleFrom(backgroundColor: Colors.blue.shade800, foregroundColor: Colors.white),
                 ),
               ],
@@ -324,7 +335,11 @@ class _ImportEditScreenState extends State<ImportEditScreen> {
                                 Expanded(
                                   child: TextFormField(
                                     initialValue: item['qty'].toString(),
-                                    decoration: const InputDecoration(labelText: 'Qty', border: OutlineInputBorder(), isDense: true),
+                                    decoration: InputDecoration(
+                                      labelText: 'Qty (${item['unit_name'] ?? 'Unit'})', 
+                                      border: const OutlineInputBorder(), 
+                                      isDense: true
+                                    ),
                                     keyboardType: TextInputType.number,
                                     onChanged: (val) => updateCartItem(index, 'qty', val),
                                   ),
