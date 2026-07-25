@@ -448,8 +448,10 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
         }
         
         final entry = ledgerEntries[index];
-        final isDebit = (entry['debit'] ?? 0) > 0;
-        final amount = isDebit ? entry['debit'] : entry['credit'];
+        final debitVal = double.tryParse(entry['debit']?.toString() ?? '0') ?? 0.0;
+        final creditVal = double.tryParse(entry['credit']?.toString() ?? '0') ?? 0.0;
+        final isDebit = debitVal > 0;
+        final amount = isDebit ? debitVal : creditVal;
         final balance = entry['balance'] ?? 0.0;
         final date = DateTime.tryParse(entry['date']) ?? DateTime.now();
 
@@ -499,7 +501,7 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
                       children: [
                         Text('Amount', style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
                         Text(
-                          '৳${amount.toStringAsFixed(2)}',
+                          '৳${(double.tryParse(amount.toString()) ?? 0.0).toStringAsFixed(2)}',
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 16,
@@ -513,7 +515,7 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
                       children: [
                         Text('Running Balance', style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
                         Text(
-                          '৳${balance.toStringAsFixed(2)}',
+                          '৳${(double.tryParse(balance.toString()) ?? 0.0).toStringAsFixed(2)}',
                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                         ),
                       ],
@@ -589,31 +591,89 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
   Widget _buildSalesTab() {
     if (isSalesLoading) return const Center(child: CircularProgressIndicator());
     if (sales.isEmpty) {
-      return const Center(child: Text('No sales found for this customer.', style: TextStyle(color: Colors.grey)));
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.shopping_cart_outlined, size: 48, color: Colors.grey.shade400),
+            const SizedBox(height: 16),
+            Text('No sales found for this customer.', style: TextStyle(color: Colors.grey.shade600, fontSize: 16)),
+          ],
+        ),
+      );
     }
     return ListView.builder(
       controller: salesScrollController,
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       itemCount: sales.length + (isSalesFetchingMore ? 1 : 0),
       itemBuilder: (context, index) {
         if (index == sales.length) {
-          return const Padding(
-            padding: EdgeInsets.all(16.0),
-            child: Center(child: CircularProgressIndicator()),
-          );
+          return const Padding(padding: EdgeInsets.all(16.0), child: Center(child: CircularProgressIndicator()));
         }
         final sale = sales[index];
+        final date = DateTime.tryParse(sale['date'] ?? '') ?? DateTime.now();
+        final status = sale['payment_status']?.toString().toUpperCase() ?? 'N/A';
+        final statusColor = status == 'PAID' ? Colors.green : (status == 'PARTIAL' ? Colors.orange : Colors.red);
+
         return Card(
           elevation: 1,
-          margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          margin: const EdgeInsets.only(bottom: 12),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           child: InkWell(
+            borderRadius: BorderRadius.circular(16),
             onTap: () => Get.to(() => SaleDetailsScreen(sale: sale)),
-            child: ListTile(
-              leading: const CircleAvatar(backgroundColor: Colors.purple, child: Icon(Icons.shopping_cart, color: Colors.white, size: 20)),
-              title: Text('${sale['invoice_no'] ?? 'INV'}', style: const TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: Text('Date: ${sale['date']}\nItems: ${(sale['items'] as List?)?.length ?? 0} | Status: ${sale['payment_status']}'),
-              trailing: Text('৳${sale['total']}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-              isThreeLine: true,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Container(
+                    width: 48, height: 48,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(colors: [Colors.purple.shade400, Colors.purple.shade700], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                      shape: BoxShape.circle,
+                      boxShadow: [BoxShadow(color: Colors.purple.withOpacity(0.3), blurRadius: 8, offset: const Offset(0, 2))],
+                    ),
+                    child: const Icon(Icons.shopping_bag_outlined, color: Colors.white, size: 22),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('${sale['invoice_no'] ?? 'INV'}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF1E293B))),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            const Icon(Icons.calendar_today_outlined, size: 14, color: Colors.grey),
+                            const SizedBox(width: 4),
+                            Text(DateFormat('MMM dd, yyyy').format(date), style: const TextStyle(color: Colors.grey, fontSize: 13)),
+                            const SizedBox(width: 12),
+                            const Icon(Icons.inventory_2_outlined, size: 14, color: Colors.grey),
+                            const SizedBox(width: 4),
+                            Text('${(sale['items'] as List?)?.length ?? 0} items', style: const TextStyle(color: Colors.grey, fontSize: 13)),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text('৳${sale['total']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: Color(0xFF1E293B))),
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: statusColor.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: statusColor.withOpacity(0.3)),
+                        ),
+                        child: Text(status, style: TextStyle(color: statusColor, fontSize: 10, fontWeight: FontWeight.bold)),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         );
@@ -624,29 +684,82 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
   Widget _buildPaymentsTab() {
     if (isPaymentsLoading) return const Center(child: CircularProgressIndicator());
     if (payments.isEmpty) {
-      return const Center(child: Text('No payments found for this customer.', style: TextStyle(color: Colors.grey)));
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.payments_outlined, size: 48, color: Colors.grey.shade400),
+            const SizedBox(height: 16),
+            Text('No payments found for this customer.', style: TextStyle(color: Colors.grey.shade600, fontSize: 16)),
+          ],
+        ),
+      );
     }
     return ListView.builder(
       controller: paymentsScrollController,
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       itemCount: payments.length + (isPaymentsFetchingMore ? 1 : 0),
       itemBuilder: (context, index) {
         if (index == payments.length) {
-          return const Padding(
-            padding: EdgeInsets.all(16.0),
-            child: Center(child: CircularProgressIndicator()),
-          );
+          return const Padding(padding: EdgeInsets.all(16.0), child: Center(child: CircularProgressIndicator()));
         }
         final payment = payments[index];
+        final date = DateTime.tryParse(payment['date'] ?? '') ?? DateTime.now();
+
         return Card(
           elevation: 1,
-          margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          child: ListTile(
-            leading: const CircleAvatar(backgroundColor: Colors.green, child: Icon(Icons.payment, color: Colors.white, size: 20)),
-            title: Text('Amount: ৳${payment['amount']}', style: const TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: Text('Date: ${payment['date']}\nRef: ${payment['reference'] ?? 'N/A'}'),
-            trailing: Text(payment['sale']?['invoice_no'] ?? 'INV', style: const TextStyle(color: Colors.grey)),
-            isThreeLine: true,
+          margin: const EdgeInsets.only(bottom: 12),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Container(
+                  width: 48, height: 48,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(colors: [Colors.green.shade400, Colors.green.shade700], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                    shape: BoxShape.circle,
+                    boxShadow: [BoxShadow(color: Colors.green.withOpacity(0.3), blurRadius: 8, offset: const Offset(0, 2))],
+                  ),
+                  child: const Icon(Icons.monetization_on_outlined, color: Colors.white, size: 24),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(payment['sale']?['invoice_no'] ?? 'Manual/Advance', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF1E293B))),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          const Icon(Icons.calendar_today_outlined, size: 14, color: Colors.grey),
+                          const SizedBox(width: 4),
+                          Text(DateFormat('MMM dd, yyyy').format(date), style: const TextStyle(color: Colors.grey, fontSize: 13)),
+                        ],
+                      ),
+                      if (payment['reference'] != null && payment['reference'].toString().isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            const Icon(Icons.notes_outlined, size: 14, color: Colors.grey),
+                            const SizedBox(width: 4),
+                            Expanded(child: Text(payment['reference'], style: const TextStyle(color: Colors.grey, fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text('৳${payment['amount']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: Colors.green)),
+                    const SizedBox(height: 4),
+                    const Text('Received', style: TextStyle(color: Colors.green, fontSize: 11, fontWeight: FontWeight.bold)),
+                  ],
+                ),
+              ],
+            ),
           ),
         );
       },

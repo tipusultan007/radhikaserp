@@ -24,6 +24,15 @@ class _ImportCreateScreenState extends State<ImportCreateScreen> {
   List<Map<String, dynamic>> cartItems = [];
   TextEditingController productSearchCtrl = TextEditingController();
 
+  // Colors
+  static const Color _primary = Color(0xFF6366F1);
+  static const Color _surface = Color(0xFFF8FAFC);
+  static const Color _border = Color(0xFFE2E8F0);
+  static const Color _textDark = Color(0xFF1E293B);
+  static const Color _textMuted = Color(0xFF64748B);
+  static const Color _success = Color(0xFF10B981);
+  static const Color _danger = Color(0xFFEF4444);
+
   @override
   void initState() {
     super.initState();
@@ -133,30 +142,36 @@ class _ImportCreateScreenState extends State<ImportCreateScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      backgroundColor: Colors.transparent,
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setModalState) {
-            return FractionallySizedBox(
-              heightFactor: 0.8,
+            return Container(
+              height: MediaQuery.of(context).size.height * 0.85,
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              ),
               child: Column(
                 children: [
+                  Container(margin: const EdgeInsets.only(top: 12), width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2))),
                   Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: const BorderRadius.vertical(top: Radius.circular(20))),
+                    padding: const EdgeInsets.all(20),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Text('Select Raw Products', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                        const SizedBox(height: 12),
+                        const Text('Select Raw Products', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: _textDark)),
+                        const SizedBox(height: 16),
                         TextField(
                           controller: productSearchCtrl,
                           decoration: InputDecoration(
                             hintText: 'Search products...',
-                            prefixIcon: const Icon(Icons.search),
+                            prefixIcon: const Icon(Icons.search, color: _textMuted),
                             filled: true,
-                            fillColor: Colors.white,
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                            fillColor: _surface,
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _border)),
+                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _border)),
+                            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _primary)),
                           ),
                           onChanged: (val) {
                             filterProducts(val);
@@ -168,18 +183,27 @@ class _ImportCreateScreenState extends State<ImportCreateScreen> {
                   ),
                   Expanded(
                     child: ListView.builder(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
                       itemCount: filteredProducts.length,
                       itemBuilder: (context, index) {
                         final product = filteredProducts[index];
-                        return ListTile(
-                          leading: const CircleAvatar(backgroundColor: Colors.blueAccent, child: Icon(Icons.inventory_2, color: Colors.white)),
-                          title: Text('${product['name']} (${product['unit'] != null ? product['unit']['short_name'] : 'Unit'})', style: const TextStyle(fontWeight: FontWeight.bold)),
-                          subtitle: Text('SKU: ${product['sku'] ?? 'N/A'}'),
-                          trailing: const Icon(Icons.add_circle, color: Colors.green, size: 30),
-                          onTap: () {
-                            addToCart(product);
-                            // Do NOT pop, allow multiple additions
-                          },
+                        return Card(
+                          elevation: 0,
+                          margin: const EdgeInsets.only(bottom: 8),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: _border)),
+                          child: ListTile(
+                            leading: Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(color: _primary.withOpacity(0.1), borderRadius: BorderRadius.circular(10)),
+                              child: const Icon(Icons.inventory_2, color: _primary),
+                            ),
+                            title: Text('${product['name']} (${product['unit'] != null ? product['unit']['short_name'] : 'Unit'})', style: const TextStyle(fontWeight: FontWeight.bold)),
+                            subtitle: Text('SKU: ${product['sku'] ?? 'N/A'}'),
+                            trailing: IconButton(
+                              icon: const Icon(Icons.add_circle, color: _success, size: 30),
+                              onPressed: () => addToCart(product),
+                            ),
+                          ),
                         );
                       },
                     ),
@@ -193,185 +217,233 @@ class _ImportCreateScreenState extends State<ImportCreateScreen> {
     );
   }
 
+  InputDecoration _inputDecor(String label) => InputDecoration(
+    labelText: label,
+    labelStyle: const TextStyle(color: _textMuted, fontSize: 13),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    filled: true,
+    fillColor: _surface,
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: _border)),
+    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: _border)),
+    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: _primary)),
+  );
+
   @override
   Widget build(BuildContext context) {
     if (isLoading) {
       return Scaffold(
-        appBar: AppBar(title: const Text('New Purchase')),
-        body: const Center(child: CircularProgressIndicator()),
+        backgroundColor: _surface,
+        appBar: AppBar(title: const Text('New Purchase'), elevation: 0, backgroundColor: Colors.white, foregroundColor: _textDark),
+        body: const Center(child: CircularProgressIndicator(color: _primary)),
       );
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('New Purchase (Import)')),
+      backgroundColor: _surface,
+      appBar: AppBar(
+        title: const Text('New Purchase (Import)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        elevation: 0,
+        backgroundColor: Colors.white,
+        foregroundColor: _textDark,
+        centerTitle: true,
+      ),
       body: Column(
         children: [
-          // Upper Form Section
-          Container(
-            padding: const EdgeInsets.all(16),
-            color: Colors.white,
-            child: Column(
-              children: [
-                DropdownButtonFormField<int>(
-                  value: selectedSupplierId,
-                  decoration: const InputDecoration(labelText: 'Supplier', border: OutlineInputBorder()),
-                  items: suppliers.map((s) => DropdownMenuItem<int>(value: s['id'], child: Text(s['name'], overflow: TextOverflow.ellipsis))).toList(),
-                  onChanged: (val) => setState(() => selectedSupplierId = val),
-                  isExpanded: true,
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<int>(
-                  value: selectedWarehouseId,
-                  decoration: const InputDecoration(labelText: 'Warehouse', border: OutlineInputBorder()),
-                  items: warehouses.map((w) => DropdownMenuItem<int>(value: w['id'], child: Text(w['name'], overflow: TextOverflow.ellipsis))).toList(),
-                  onChanged: (val) => setState(() => selectedWarehouseId = val),
-                  isExpanded: true,
-                ),
-                const SizedBox(height: 12),
-                InkWell(
-                  onTap: () async {
-                    DateTime? picked = await showDatePicker(context: context, initialDate: selectedDate, firstDate: DateTime(2000), lastDate: DateTime(2100));
-                    if (picked != null) setState(() => selectedDate = picked);
-                  },
-                  child: InputDecorator(
-                    decoration: const InputDecoration(labelText: 'Date', border: OutlineInputBorder()),
-                    child: Text(selectedDate.toString().split(' ')[0]),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          
-          const Divider(height: 1),
-          
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            color: Colors.blue.shade50,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text('Items', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                ElevatedButton.icon(
-                  onPressed: showProductPicker,
-                  icon: const Icon(Icons.add),
-                  label: const Text('Add Item'),
-                  style: ElevatedButton.styleFrom(backgroundColor: Colors.blue.shade800, foregroundColor: Colors.white),
-                ),
-              ],
-            ),
-          ),
-          
-          // Cart Items List
           Expanded(
-            child: cartItems.isEmpty
-              ? Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Form Details
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 10, offset: const Offset(0, 4))],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Purchase Details', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: _textDark)),
+                        const SizedBox(height: 16),
+                        DropdownButtonFormField<int>(
+                          value: selectedSupplierId,
+                          decoration: _inputDecor('Supplier'),
+                          items: suppliers.map((s) => DropdownMenuItem<int>(value: s['id'], child: Text(s['name'], overflow: TextOverflow.ellipsis))).toList(),
+                          onChanged: (val) => setState(() => selectedSupplierId = val),
+                          isExpanded: true,
+                          icon: const Icon(Icons.arrow_drop_down, color: _textMuted),
+                        ),
+                        const SizedBox(height: 16),
+                        DropdownButtonFormField<int>(
+                          value: selectedWarehouseId,
+                          decoration: _inputDecor('Warehouse'),
+                          items: warehouses.map((w) => DropdownMenuItem<int>(value: w['id'], child: Text(w['name'], overflow: TextOverflow.ellipsis))).toList(),
+                          onChanged: (val) => setState(() => selectedWarehouseId = val),
+                          isExpanded: true,
+                          icon: const Icon(Icons.arrow_drop_down, color: _textMuted),
+                        ),
+                        const SizedBox(height: 16),
+                        GestureDetector(
+                          onTap: () async {
+                            DateTime? picked = await showDatePicker(context: context, initialDate: selectedDate, firstDate: DateTime(2000), lastDate: DateTime(2100));
+                            if (picked != null) setState(() => selectedDate = picked);
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                            decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: _border)),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.calendar_today_outlined, size: 18, color: _textMuted),
+                                const SizedBox(width: 12),
+                                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  const Text('Date', style: TextStyle(fontSize: 11, color: _textMuted)),
+                                  Text(selectedDate.toString().split(' ')[0], style: const TextStyle(fontSize: 14, color: _textDark, fontWeight: FontWeight.w500)),
+                                ])),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+
+                  // Cart Section
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Icon(Icons.shopping_cart_outlined, size: 64, color: Colors.grey.shade400),
-                      const SizedBox(height: 16),
-                      Text('No items in cart.', style: TextStyle(color: Colors.grey.shade600, fontSize: 16)),
+                      const Text('Order Items', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: _textDark)),
+                      ElevatedButton.icon(
+                        onPressed: showProductPicker,
+                        icon: const Icon(Icons.add_circle_outline, size: 20),
+                        label: const Text('Add Item', style: TextStyle(fontWeight: FontWeight.bold)),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _primary,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                      ),
                     ],
                   ),
-                )
-              : ListView.builder(
-                  padding: const EdgeInsets.all(12),
-                  itemCount: cartItems.length,
-                  itemBuilder: (context, index) {
-                    final item = cartItems[index];
-                    return Card(
-                      elevation: 2,
-                      margin: const EdgeInsets.only(bottom: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
+                  const SizedBox(height: 12),
+
+                  if (cartItems.isEmpty)
+                    Container(
+                      padding: const EdgeInsets.symmetric(vertical: 40),
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: _border, style: BorderStyle.solid)),
+                      child: Center(
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Expanded(child: Text(item['name'], style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
-                                IconButton(
-                                  icon: const Icon(Icons.delete, color: Colors.red),
-                                  onPressed: () => setState(() => cartItems.removeAt(index)),
-                                  constraints: const BoxConstraints(),
-                                  padding: EdgeInsets.zero,
-                                ),
-                              ],
-                            ),
+                            Icon(Icons.shopping_cart_outlined, size: 48, color: Colors.grey.shade300),
                             const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: TextFormField(
-                                    initialValue: item['qty'].toString(),
-                                    decoration: InputDecoration(
-                                      labelText: 'Qty (${item['unit_name']})', 
-                                      border: const OutlineInputBorder(), 
-                                      isDense: true
-                                    ),
-                                    keyboardType: TextInputType.number,
-                                    onChanged: (val) => updateCartItem(index, 'qty', val),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: TextFormField(
-                                    initialValue: item['unit_cost'].toString(),
-                                    decoration: const InputDecoration(labelText: 'Unit Cost', border: OutlineInputBorder(), isDense: true),
-                                    keyboardType: TextInputType.number,
-                                    onChanged: (val) => updateCartItem(index, 'unit_cost', val),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: Text('Line Total: ৳${(item['qty'] * item['unit_cost']).toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.blue)),
-                            ),
+                            Text('Cart is empty', style: TextStyle(color: Colors.grey.shade500, fontSize: 16)),
                           ],
                         ),
                       ),
-                    );
-                  },
-                ),
-          ),
-        ],
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            boxShadow: [BoxShadow(color: Colors.grey.shade300, offset: const Offset(0, -1), blurRadius: 4)],
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Total Amount', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                  Text('৳${subtotal.toStringAsFixed(2)}', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.blue.shade800)),
+                    )
+                  else
+                    ListView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: cartItems.length,
+                      itemBuilder: (context, index) {
+                        final item = cartItems[index];
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: _border)),
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Expanded(child: Text(item['name'], style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: _textDark))),
+                                    IconButton(
+                                      icon: const Icon(Icons.delete_outline, color: _danger),
+                                      onPressed: () => setState(() => cartItems.removeAt(index)),
+                                      constraints: const BoxConstraints(), padding: EdgeInsets.zero,
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 16),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: TextField(
+                                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                        decoration: _inputDecor('Qty (${item['unit_name']})'),
+                                        onChanged: (val) => updateCartItem(index, 'qty', val),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: TextField(
+                                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                        decoration: _inputDecor('Unit Cost (৳)'),
+                                        onChanged: (val) => updateCartItem(index, 'unit_cost', val),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: Text('Line Total: ৳${(item['qty'] * item['unit_cost']).toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, color: _primary)),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
                 ],
               ),
-              ElevatedButton.icon(
-                onPressed: cartItems.isEmpty ? null : saveImport,
-                icon: const Icon(Icons.check),
-                label: const Text('Confirm', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.green,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
+
+          // Bottom Summary Bar
+          Container(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, -5))],
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            ),
+            child: SafeArea(
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Total Amount', style: TextStyle(fontSize: 14, color: _textMuted, fontWeight: FontWeight.bold)),
+                      Text('৳${subtotal.toStringAsFixed(2)}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: _textDark)),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity, height: 54,
+                    child: ElevatedButton(
+                      onPressed: cartItems.isEmpty ? null : saveImport,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: _primary, foregroundColor: Colors.white, elevation: 0,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        disabledBackgroundColor: Colors.grey.shade300,
+                      ),
+                      child: const Text('Save Purchase', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

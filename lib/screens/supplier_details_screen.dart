@@ -548,7 +548,7 @@ class _SupplierDetailsScreenState extends State<SupplierDetailsScreen> {
                         Text('Amount', style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
                         const SizedBox(height: 4),
                         Text(
-                          '৳${amount.toStringAsFixed(2)}',
+                          '৳${(double.tryParse(amount.toString()) ?? 0.0).toStringAsFixed(2)}',
                           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: isCredit ? Colors.red : Colors.green),
                         ),
                       ],
@@ -558,7 +558,7 @@ class _SupplierDetailsScreenState extends State<SupplierDetailsScreen> {
                       children: [
                         Text('Running Payable', style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
                         const SizedBox(height: 4),
-                        Text('৳${balance.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                        Text('৳${(double.tryParse(balance.toString()) ?? 0.0).toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                       ],
                     ),
                   ],

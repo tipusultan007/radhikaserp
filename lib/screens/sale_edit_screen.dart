@@ -38,13 +38,15 @@ class _SaleEditScreenState extends State<SaleEditScreen> {
   late TextEditingController shippingAddressController;
 
   bool isDispatched = false;
+  bool isPromotional = false;
 
   @override
   void initState() {
     super.initState();
+    isPromotional = (widget.sale['is_promotional'] == 1 || widget.sale['is_promotional'] == true);
     discountController = TextEditingController(text: widget.sale['discount']?.toString() ?? '0');
     deliveryChargeController = TextEditingController(text: widget.sale['delivery_charge']?.toString() ?? '0');
-    paidAmountController = TextEditingController(text: widget.sale['paid_amount']?.toString() ?? '0');
+    paidAmountController = TextEditingController(text: isPromotional ? '0' : (widget.sale['paid_amount']?.toString() ?? '0'));
     paymentDetailsController = TextEditingController(text: widget.sale['payment_details']?.toString() ?? '');
     shippingAddressController = TextEditingController(text: widget.sale['shipping_address']?.toString() ?? '');
     
@@ -227,9 +229,10 @@ class _SaleEditScreenState extends State<SaleEditScreen> {
       'warehouse_id': selectedWarehouseId,
       'discount': double.tryParse(discountController.text) ?? 0,
       'delivery_charge': double.tryParse(deliveryChargeController.text) ?? 0,
-      'paid_amount': double.tryParse(paidAmountController.text) ?? 0,
-      'payment_method': selectedPaymentMethodId,
-      'payment_details': paymentDetailsController.text,
+      'paid_amount': isPromotional ? 0 : (double.tryParse(paidAmountController.text) ?? 0),
+      'payment_method': isPromotional ? null : selectedPaymentMethodId,
+      'payment_details': isPromotional ? null : paymentDetailsController.text,
+      'is_promotional': isPromotional,
       'shipping_address': shippingAddressController.text,
       'estimate_delivery_date': estimateDeliveryDate?.toIso8601String().split('T')[0],
       'delivery_status': deliveryStatus,
@@ -360,6 +363,21 @@ class _SaleEditScreenState extends State<SaleEditScreen> {
                           setSheetState(() {});
                         },
                       ),
+                      const SizedBox(height: 12),
+                      SwitchListTile(
+                        title: const Text('Promotional Sale'),
+                        value: isPromotional,
+                        onChanged: (val) {
+                          setState(() {
+                            isPromotional = val;
+                            if (val) {
+                              paidAmountController.text = '0';
+                            }
+                          });
+                          setSheetState(() {});
+                        },
+                        contentPadding: EdgeInsets.zero,
+                      ),
                       const SizedBox(height: 16),
                       const Text('Cart Items', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                       const SizedBox(height: 8),
@@ -435,7 +453,19 @@ class _SaleEditScreenState extends State<SaleEditScreen> {
                         ],
                       ),
                       const SizedBox(height: 16),
-                      TextField(controller: paidAmountController, decoration: const InputDecoration(labelText: 'Paid Amount', prefixText: '৳', border: OutlineInputBorder()), keyboardType: TextInputType.number, onChanged: (_) => setSheetState(() {})),
+                      TextField(
+                        controller: paidAmountController, 
+                        readOnly: isPromotional,
+                        enabled: !isPromotional,
+                        decoration: InputDecoration(
+                          labelText: isPromotional ? 'Paid Amount (Disabled for Promo)' : 'Paid Amount', 
+                          prefixText: '৳', 
+                          border: const OutlineInputBorder(),
+                          filled: isPromotional,
+                        ), 
+                        keyboardType: TextInputType.number, 
+                        onChanged: (_) => setSheetState(() {})
+                      ),
                       const SizedBox(height: 16),
                       DropdownButtonFormField<int>(
                         decoration: const InputDecoration(labelText: 'Payment Method', border: OutlineInputBorder()),

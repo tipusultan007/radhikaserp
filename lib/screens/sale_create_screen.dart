@@ -193,9 +193,9 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
       'date': selectedDate.toIso8601String().split('T')[0],
       'discount': double.tryParse(discountController.text) ?? 0,
       'delivery_charge': double.tryParse(deliveryChargeController.text) ?? 0,
-      'paid_amount': double.tryParse(paidAmountController.text) ?? 0,
-      'payment_method': selectedPaymentMethodId,
-      'payment_details': paymentDetailsController.text,
+      'paid_amount': isPromotional ? 0 : (double.tryParse(paidAmountController.text) ?? 0),
+      'payment_method': isPromotional ? null : selectedPaymentMethodId,
+      'payment_details': isPromotional ? null : paymentDetailsController.text,
       'shipping_address': shippingAddressController.text,
       'is_promotional': isPromotional,
       'estimate_delivery_date': estimateDeliveryDate?.toIso8601String().split('T')[0],
@@ -369,7 +369,12 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
                         title: const Text('Promotional Sale'),
                         value: isPromotional,
                         onChanged: (val) {
-                          setState(() => isPromotional = val);
+                          setState(() {
+                            isPromotional = val;
+                            if (val) {
+                              paidAmountController.text = '0';
+                            }
+                          });
                           setSheetState(() {});
                         },
                         contentPadding: EdgeInsets.zero,
@@ -469,7 +474,14 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
                             flex: 1,
                             child: TextField(
                               controller: paidAmountController, 
-                              decoration: const InputDecoration(labelText: 'Paid Amount', prefixText: '৳', border: OutlineInputBorder()), 
+                              readOnly: isPromotional,
+                              enabled: !isPromotional,
+                              decoration: InputDecoration(
+                                labelText: isPromotional ? 'Paid Amount (Disabled for Promo)' : 'Paid Amount', 
+                                prefixText: '৳', 
+                                border: const OutlineInputBorder(),
+                                filled: isPromotional,
+                              ), 
                               keyboardType: TextInputType.number,
                               onChanged: (_) => setSheetState(() {}),
                             ),

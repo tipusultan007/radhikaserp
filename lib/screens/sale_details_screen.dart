@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'dart:convert';
 import 'dart:io';
@@ -85,14 +85,16 @@ class _SaleDetailsScreenState extends State<SaleDetailsScreen> {
   void showStatusUpdateSheet() {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
         decoration: const BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Container(margin: const EdgeInsets.only(top: 12), width: 40, height: 4,
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(margin: const EdgeInsets.only(top: 12), width: 40, height: 4,
               decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2))),
           Container(
             margin: const EdgeInsets.all(20),
@@ -159,6 +161,7 @@ class _SaleDetailsScreenState extends State<SaleDetailsScreen> {
             }).toList()),
           ),
         ]),
+        ),
       ),
     );
   }
