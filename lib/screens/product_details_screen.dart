@@ -1,7 +1,8 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'dart:convert';
 import '../services/api_service.dart';
+import '../theme/app_theme.dart';
 
 class ProductDetailsScreen extends StatefulWidget {
   final Map<String, dynamic> product;
@@ -16,12 +17,12 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   bool isLoading = false;
   List<dynamic> units = [];
 
-  static const Color _primary = Color(0xFF6366F1);
-  static const Color _success = Color(0xFF10B981);
-  static const Color _surface = Color(0xFFF8FAFC);
+  static const Color _primary = AppColors.primary;
+  static const Color _success = AppColors.success;
+  static const Color _surface = AppColors.background;
   static const Color _border = Color(0xFFE2E8F0);
-  static const Color _textDark = Color(0xFF1E293B);
-  static const Color _textMuted = Color(0xFF64748B);
+  static const Color _textDark = AppColors.onSurface;
+  static const Color _textMuted = AppColors.onSurfaceVariant;
 
   @override
   void initState() {

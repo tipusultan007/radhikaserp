@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'dart:convert';
 import '../services/api_service.dart';
+import '../theme/app_theme.dart';
 
 class SaleEditScreen extends StatefulWidget {
   final Map<String, dynamic> sale;
@@ -276,11 +277,11 @@ class _SaleEditScreenState extends State<SaleEditScreen> {
             children: [
               Container(
                 padding: const EdgeInsets.all(16),
-                color: Colors.orange.shade700,
+                color: AppColors.primary,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Edit Order Items', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+                    const Text('Edit Order Items', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
                     IconButton(icon: const Icon(Icons.close, color: Colors.white), onPressed: () => Get.back()),
                   ],
                 ),

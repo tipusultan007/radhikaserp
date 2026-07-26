@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'dart:convert';
 import '../services/api_service.dart';
 import 'package:dropdown_search/dropdown_search.dart';
+import '../theme/app_theme.dart';
 
 class SaleCreateScreen extends StatefulWidget {
   const SaleCreateScreen({super.key});
@@ -251,11 +252,11 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
             children: [
               Container(
                 padding: const EdgeInsets.all(16),
-                color: Colors.blue.shade700,
+                color: AppColors.primary,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Checkout Details', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+                    const Text('Checkout Details', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
                     IconButton(icon: const Icon(Icons.close, color: Colors.white), onPressed: () => Get.back()),
                   ],
                 ),

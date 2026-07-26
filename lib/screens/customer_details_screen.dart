@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:intl/intl.dart';
 import '../services/api_service.dart';
 import 'sale_details_screen.dart';
+import '../theme/app_theme.dart';
 
 class CustomerDetailsScreen extends StatefulWidget {
   final int customerId;
@@ -352,7 +353,7 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
                       });
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.blue,
+                      backgroundColor: AppColors.primary,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -382,11 +383,16 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
     return DefaultTabController(
       length: 4,
       child: Scaffold(
+        backgroundColor: AppColors.background,
         appBar: AppBar(
-          title: Text(customer!['name'] ?? 'Customer Details'),
+          title: Text(customer!['name'] ?? 'Customer Details', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+          backgroundColor: Colors.white,
+          foregroundColor: AppColors.onSurface,
+          elevation: 0,
+          centerTitle: true,
           actions: [
             IconButton(
-              icon: const Icon(Icons.edit),
+              icon: const Icon(Icons.edit_outlined, color: AppColors.primary),
               tooltip: 'Edit Customer',
               onPressed: showCustomerDialog,
             ),
@@ -401,7 +407,7 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
                   value: 'delete',
                   child: Row(
                     children: [
-                      Icon(Icons.delete, color: Colors.red),
+                      Icon(Icons.delete_outline, color: Colors.red),
                       SizedBox(width: 8),
                       Text('Delete Customer', style: TextStyle(color: Colors.red)),
                     ],
@@ -411,11 +417,14 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
             ),
           ],
           bottom: const TabBar(
+            labelColor: AppColors.primary,
+            unselectedLabelColor: AppColors.onSurfaceVariant,
+            indicatorColor: AppColors.primary,
             tabs: [
-              Tab(text: 'Overview', icon: Icon(Icons.person)),
-              Tab(text: 'Ledger', icon: Icon(Icons.account_balance_wallet)),
-              Tab(text: 'Sales', icon: Icon(Icons.shopping_cart)),
-              Tab(text: 'Payments', icon: Icon(Icons.receipt_long)),
+              Tab(text: 'Overview', icon: Icon(Icons.person_rounded)),
+              Tab(text: 'Ledger', icon: Icon(Icons.account_balance_wallet_rounded)),
+              Tab(text: 'Sales', icon: Icon(Icons.shopping_cart_rounded)),
+              Tab(text: 'Payments', icon: Icon(Icons.receipt_long_rounded)),
             ],
           ),
         ),

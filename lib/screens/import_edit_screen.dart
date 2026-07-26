@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:convert';
 import '../services/api_service.dart';
 import 'package:get/get.dart';
+import '../theme/app_theme.dart';
 
 class ImportEditScreen extends StatefulWidget {
   final Map<String, dynamic> importData;
@@ -219,7 +220,18 @@ class _ImportEditScreenState extends State<ImportEditScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Edit Purchase (Import)'), backgroundColor: Colors.white, foregroundColor: Colors.black),
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: const Text('Edit Purchase (Import)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        backgroundColor: Colors.white,
+        foregroundColor: AppColors.onSurface,
+        elevation: 0,
+        centerTitle: true,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(color: Colors.grey.shade200, height: 1),
+        ),
+      ),
       body: Column(
         children: [
           // Upper Form Section

@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../services/api_service.dart';
 import 'package:get/get.dart';
 import 'import_edit_screen.dart';
+import '../theme/app_theme.dart';
 
 class ImportDetailsScreen extends StatefulWidget {
   final int importId;
@@ -89,19 +90,26 @@ class _ImportDetailsScreenState extends State<ImportDetailsScreen> {
     }
 
     return Scaffold(
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(importNo, style: const TextStyle(fontWeight: FontWeight.bold)),
-        centerTitle: true,
+        title: Text(importNo, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        backgroundColor: Colors.white,
+        foregroundColor: AppColors.onSurface,
         elevation: 0,
+        centerTitle: true,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(color: Colors.grey.shade200, height: 1),
+        ),
         actions: [
           IconButton(
             icon: Container(
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                color: Colors.blue.shade50,
+                color: AppColors.primary.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Icon(Icons.edit_outlined, color: Colors.blue.shade700, size: 20),
+              child: const Icon(Icons.edit_outlined, color: AppColors.primary, size: 20),
             ),
             tooltip: 'Edit Purchase',
             onPressed: () async {

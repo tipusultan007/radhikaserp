@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:convert';
 import '../services/api_service.dart';
 import 'package:get/get.dart';
+import '../theme/app_theme.dart';
 
 class UnitsScreen extends StatefulWidget {
   const UnitsScreen({super.key});
@@ -93,7 +94,8 @@ class _UnitsScreenState extends State<UnitsScreen> {
       StatefulBuilder(
         builder: (context, setState) {
           return AlertDialog(
-            title: Text(unit == null ? 'Add Unit' : 'Edit Unit'),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            title: Text(unit == null ? 'Add Unit' : 'Edit Unit', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -103,7 +105,7 @@ class _UnitsScreenState extends State<UnitsScreen> {
                   TextField(controller: shortNameController, decoration: const InputDecoration(labelText: 'Short Name (e.g. kg)')),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<int>(
-                    value: parentId,
+                    initialValue: parentId,
                     decoration: const InputDecoration(labelText: 'Parent Unit (Optional)'),
                     items: [
                       const DropdownMenuItem<int>(value: null, child: Text('None (Base Unit)')),
@@ -113,6 +115,7 @@ class _UnitsScreenState extends State<UnitsScreen> {
                       )),
                     ],
                     onChanged: (val) => setState(() => parentId = val),
+                    isExpanded: true,
                   ),
                   const SizedBox(height: 12),
                   TextField(controller: multiplierController, decoration: const InputDecoration(labelText: 'Multiplier'), keyboardType: const TextInputType.numberWithOptions(decimal: true)),
@@ -120,6 +123,7 @@ class _UnitsScreenState extends State<UnitsScreen> {
                   SwitchListTile(
                     title: const Text('Active Status'),
                     value: statusValue,
+                    activeColor: AppColors.primary,
                     contentPadding: EdgeInsets.zero,
                     onChanged: (val) => setState(() => statusValue = val),
                   ),
@@ -138,6 +142,11 @@ class _UnitsScreenState extends State<UnitsScreen> {
                     'status': statusValue ? 1 : 0,
                   }, id: unit?['id']);
                 },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
                 child: const Text('Save'),
               ),
             ],
@@ -150,51 +159,70 @@ class _UnitsScreenState extends State<UnitsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Units Management')),
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: const Text('Units Management', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        backgroundColor: Colors.white,
+        foregroundColor: AppColors.onSurface,
+        elevation: 0,
+        centerTitle: true,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(color: Colors.grey.shade200, height: 1),
+        ),
+      ),
       body: isLoading
         ? const Center(child: CircularProgressIndicator())
         : units.isEmpty
-          ? const Center(child: Text('No units found.'))
+          ? Center(child: Text('No units found.', style: TextStyle(color: Colors.grey.shade600, fontSize: 14)))
           : ListView.builder(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(12),
               itemCount: units.length,
               itemBuilder: (context, index) {
                 final unit = units[index];
                 final isActive = unit['status'] == 1 || unit['status'] == true;
                 final parent = unit['parent'];
 
-                return Card(
-                  elevation: 1,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: Colors.grey.shade200),
+                  ),
                   child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                     leading: CircleAvatar(
-                      backgroundColor: isActive ? Colors.deepPurpleAccent : Colors.grey,
-                      child: const Icon(Icons.scale, color: Colors.white),
+                      backgroundColor: (isActive ? AppColors.primary : Colors.grey).withValues(alpha: 0.1),
+                      child: Icon(Icons.scale_rounded, color: isActive ? AppColors.primary : Colors.grey, size: 20),
                     ),
-                    title: Text('${unit['name']} (${unit['short_name']})', style: const TextStyle(fontWeight: FontWeight.bold)),
+                    title: Text('${unit['name']} (${unit['short_name']})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: AppColors.onSurface)),
                     subtitle: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Multiplier: ${unit['multiplier']}'),
+                        Text('Multiplier: ${unit['multiplier']}', style: const TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant)),
                         if (parent != null)
-                          Text('Parent: ${parent['name']} (${parent['short_name']})', style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                          Text('Parent: ${parent['name']} (${parent['short_name']})', style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
                       ],
                     ),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        IconButton(icon: const Icon(Icons.edit, color: Colors.blue), onPressed: () => showUnitDialog(unit: unit)),
-                        IconButton(icon: const Icon(Icons.delete, color: Colors.red), onPressed: () => deleteUnit(unit['id'])),
+                        IconButton(icon: const Icon(Icons.edit_outlined, color: AppColors.primary, size: 20), onPressed: () => showUnitDialog(unit: unit)),
+                        IconButton(icon: Icon(Icons.delete_outline, color: Colors.red.shade400, size: 20), onPressed: () => deleteUnit(unit['id'])),
                       ],
                     ),
                   ),
                 );
               },
             ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showUnitDialog(),
-        backgroundColor: Colors.deepPurpleAccent,
-        child: const Icon(Icons.add, color: Colors.white),
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Add Unit', style: TextStyle(fontWeight: FontWeight.bold)),
+        elevation: 3,
       ),
     );
   }

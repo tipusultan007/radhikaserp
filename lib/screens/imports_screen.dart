@@ -4,6 +4,7 @@ import '../services/api_service.dart';
 import 'package:get/get.dart';
 import 'import_create_screen.dart';
 import 'import_details_screen.dart';
+import '../theme/app_theme.dart';
 
 class ImportsScreen extends StatefulWidget {
   const ImportsScreen({super.key});
@@ -18,12 +19,12 @@ class _ImportsScreenState extends State<ImportsScreen> {
   List<dynamic> filteredImports = [];
   TextEditingController searchCtrl = TextEditingController();
 
-  static const Color _primary = Color(0xFF6366F1);
-  static const Color _surface = Color(0xFFF8FAFC);
+  static const Color _primary = AppColors.primary;
+  static const Color _surface = AppColors.background;
   static const Color _border = Color(0xFFE2E8F0);
-  static const Color _textDark = Color(0xFF1E293B);
-  static const Color _textMuted = Color(0xFF64748B);
-  static const Color _danger = Color(0xFFEF4444);
+  static const Color _textDark = AppColors.onSurface;
+  static const Color _textMuted = AppColors.onSurfaceVariant;
+  static const Color _danger = AppColors.error;
 
   @override
   void initState() {

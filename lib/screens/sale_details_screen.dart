@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../services/api_service.dart';
 import 'sale_edit_screen.dart';
+import '../theme/app_theme.dart';
 
 class SaleDetailsScreen extends StatefulWidget {
   final Map<String, dynamic> sale;
@@ -19,8 +20,8 @@ class _SaleDetailsScreenState extends State<SaleDetailsScreen> {
   late Map<String, dynamic> sale;
   bool isUpdatingStatus = false;
 
-  static const Color _primary = Color(0xFF6366F1);
-  static const Color _success = Color(0xFF10B981);
+  static const Color _primary = AppColors.primary;
+  static const Color _success = AppColors.success;
 
   final List<Map<String, dynamic>> _deliveryStatuses = [
     {'value': 'pending',    'label': 'Pending',    'icon': Icons.hourglass_empty,     'color': Color(0xFFF59E0B)},

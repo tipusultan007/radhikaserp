@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:intl/intl.dart';
 import '../services/api_service.dart';
 import 'import_details_screen.dart';
+import '../theme/app_theme.dart';
 
 class SupplierDetailsScreen extends StatefulWidget {
   final int supplierId;
@@ -674,17 +675,23 @@ class _SupplierDetailsScreenState extends State<SupplierDetailsScreen> {
     return DefaultTabController(
       length: 4,
       child: Scaffold(
+        backgroundColor: AppColors.background,
         appBar: AppBar(
-          title: Text(supplier!['name'] ?? 'Supplier Details', style: const TextStyle(fontWeight: FontWeight.bold)),
-          centerTitle: true,
+          title: Text(supplier!['name'] ?? 'Supplier Details', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+          backgroundColor: Colors.white,
+          foregroundColor: AppColors.onSurface,
           elevation: 0,
+          centerTitle: true,
           bottom: const TabBar(
             isScrollable: true,
+            labelColor: AppColors.primary,
+            unselectedLabelColor: AppColors.onSurfaceVariant,
+            indicatorColor: AppColors.primary,
             tabs: [
-              Tab(text: 'Overview', icon: Icon(Icons.person)),
-              Tab(text: 'Ledger', icon: Icon(Icons.account_balance_wallet)),
-              Tab(text: 'Purchases', icon: Icon(Icons.shopping_bag)),
-              Tab(text: 'Payments', icon: Icon(Icons.receipt_long)),
+              Tab(text: 'Overview', icon: Icon(Icons.person_rounded)),
+              Tab(text: 'Ledger', icon: Icon(Icons.account_balance_wallet_rounded)),
+              Tab(text: 'Purchases', icon: Icon(Icons.shopping_bag_rounded)),
+              Tab(text: 'Payments', icon: Icon(Icons.receipt_long_rounded)),
             ],
           ),
         ),
@@ -698,10 +705,11 @@ class _SupplierDetailsScreenState extends State<SupplierDetailsScreen> {
         ),
         floatingActionButton: FloatingActionButton.extended(
           onPressed: showPaymentDialog,
-          icon: const Icon(Icons.payment),
-          label: const Text('Make Payment'),
-          backgroundColor: Colors.green,
+          icon: const Icon(Icons.payment_rounded),
+          label: const Text('Make Payment', style: TextStyle(fontWeight: FontWeight.bold)),
+          backgroundColor: AppColors.primary,
           foregroundColor: Colors.white,
+          elevation: 3,
         ),
       ),
     );

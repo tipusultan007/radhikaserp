@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:convert';
 import '../services/api_service.dart';
 import 'package:get/get.dart';
+import '../theme/app_theme.dart';
 
 class ImportCreateScreen extends StatefulWidget {
   const ImportCreateScreen({super.key});
@@ -25,13 +26,13 @@ class _ImportCreateScreenState extends State<ImportCreateScreen> {
   TextEditingController productSearchCtrl = TextEditingController();
 
   // Colors
-  static const Color _primary = Color(0xFF6366F1);
-  static const Color _surface = Color(0xFFF8FAFC);
+  static const Color _primary = AppColors.primary;
+  static const Color _surface = AppColors.background;
   static const Color _border = Color(0xFFE2E8F0);
-  static const Color _textDark = Color(0xFF1E293B);
-  static const Color _textMuted = Color(0xFF64748B);
-  static const Color _success = Color(0xFF10B981);
-  static const Color _danger = Color(0xFFEF4444);
+  static const Color _textDark = AppColors.onSurface;
+  static const Color _textMuted = AppColors.onSurfaceVariant;
+  static const Color _success = AppColors.success;
+  static const Color _danger = AppColors.error;
 
   @override
   void initState() {
