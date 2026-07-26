@@ -4,8 +4,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiService {
   // Use Artisan serve on port 8000 for faster performance (WAMP Apache can be slow due to reverse DNS lookups)
-  static const String baseUrl = 'http://192.168.0.103/radhikas-erp/public/api';
-  // static const String baseUrl = 'https://erp.radhikastradeintl.com/api';
+  //static const String baseUrl = 'http://192.168.0.103/radhikas-erp/public/api';
+  static const String baseUrl = 'https://erp.radhikastradeintl.com/api';
 
   static Future<Map<String, String>> getHeaders() async {
     final prefs = await SharedPreferences.getInstance();
@@ -52,7 +52,10 @@ class ApiService {
     return http.delete(Uri.parse('$baseUrl$endpoint'), headers: headers);
   }
 
-  static Future<http.Response> patch(String endpoint, Map<String, dynamic> body) async {
+  static Future<http.Response> patch(
+    String endpoint,
+    Map<String, dynamic> body,
+  ) async {
     final headers = await getHeaders();
     return http.patch(
       Uri.parse('$baseUrl$endpoint'),

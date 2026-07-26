@@ -129,7 +129,13 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                             labelText: 'Expense Category *',
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                           ),
-                          items: categories.map((c) => DropdownMenuItem<int>(value: c['id'], child: Text(c['name']))).toList(),
+                          items: categories.map((c) {
+                            final id = int.tryParse(c['id'].toString());
+                            return DropdownMenuItem<int>(
+                              value: id,
+                              child: Text(c['name']?.toString() ?? 'Category'),
+                            );
+                          }).toList(),
                           onChanged: (val) => setState(() => selectedCategoryId = val),
                           validator: (val) => val == null ? 'Please select a category' : null,
                         ),
@@ -140,7 +146,13 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                             labelText: 'Payment Method (Cash/Bank) *',
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                           ),
-                          items: paymentMethods.map((p) => DropdownMenuItem<int>(value: p['id'], child: Text(p['name']))).toList(),
+                          items: paymentMethods.map((p) {
+                            final id = int.tryParse(p['id'].toString());
+                            return DropdownMenuItem<int>(
+                              value: id,
+                              child: Text(p['name']?.toString() ?? 'Account'),
+                            );
+                          }).toList(),
                           onChanged: (val) => setState(() => selectedPaymentMethodId = val),
                           validator: (val) => val == null ? 'Please select a payment method' : null,
                         ),
