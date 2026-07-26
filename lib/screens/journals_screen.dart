@@ -132,7 +132,12 @@ class _JournalsScreenState extends State<JournalsScreen> {
                         ),
                         child: const Icon(Icons.receipt_long, color: Colors.blue),
                       ),
-                      title: Text('${journal['notes'] ?? journal['journal_no'] ?? 'Journal'}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                      title: Text(
+                        '${journal['notes'] ?? journal['journal_no'] ?? 'Journal'}',
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                       subtitle: Padding(
                         padding: const EdgeInsets.only(top: 8.0),
                         child: Column(
@@ -142,17 +147,50 @@ class _JournalsScreenState extends State<JournalsScreen> {
                               children: [
                                 const Icon(Icons.calendar_today, size: 14, color: Colors.grey),
                                 const SizedBox(width: 4),
-                                Text(formattedDate, style: const TextStyle(color: Colors.grey, fontSize: 13)),
+                                Expanded(
+                                  child: Text(
+                                    formattedDate,
+                                    style: const TextStyle(color: Colors.grey, fontSize: 13),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
                               ],
                             ),
                             const SizedBox(height: 6),
-                            Row(
+                            Wrap(
+                              spacing: 12,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
-                                const Text('Dr: ', style: TextStyle(color: Colors.grey, fontSize: 13)),
-                                Text('৳${totalDebit.toStringAsFixed(2)}', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 13)),
-                                const SizedBox(width: 12),
-                                const Text('Cr: ', style: TextStyle(color: Colors.grey, fontSize: 13)),
-                                Text('৳${totalCredit.toStringAsFixed(2)}', style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold, fontSize: 13)),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Text('Dr: ', style: TextStyle(color: Colors.grey, fontSize: 13)),
+                                    Flexible(
+                                      child: Text(
+                                        '৳${totalDebit.toStringAsFixed(2)}',
+                                        style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 13),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Text('Cr: ', style: TextStyle(color: Colors.grey, fontSize: 13)),
+                                    Flexible(
+                                      child: Text(
+                                        '৳${totalCredit.toStringAsFixed(2)}',
+                                        style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold, fontSize: 13),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ],
                             ),
                           ],
