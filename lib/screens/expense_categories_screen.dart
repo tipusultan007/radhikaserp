@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../services/api_service.dart';
 import 'package:get/get.dart';
 import 'expense_category_form_screen.dart';
+import '../theme/app_theme.dart';
 
 class ExpenseCategoriesScreen extends StatefulWidget {
   const ExpenseCategoriesScreen({super.key});
@@ -211,9 +212,9 @@ class _ExpenseCategoriesScreenState extends State<ExpenseCategoriesScreen> {
           bool? res = await Get.to(() => const ExpenseCategoryFormScreen());
           if (res == true) fetchData();
         },
-        backgroundColor: Colors.purple.shade700,
-        icon: const Icon(Icons.add, color: Colors.white),
-        label: const Text('Add Category', style: TextStyle(color: Colors.white)),
+        backgroundColor: AppColors.primary,
+        icon: const Icon(Icons.add_rounded, color: Colors.white),
+        label: const Text('Add Category', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
       ),
     );
   }

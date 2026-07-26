@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'reports/sales_report_screen.dart';
 import 'reports/stock_report_screen.dart';
 import 'reports/cashbook_screen.dart';
+import '../theme/app_theme.dart';
 
 class ReportsScreen extends StatefulWidget {
   const ReportsScreen({super.key});
@@ -41,50 +42,61 @@ class _ReportsScreenState extends State<ReportsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Reports Dashboard')),
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: const Text('Reports Dashboard', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        backgroundColor: Colors.white,
+        foregroundColor: AppColors.onSurface,
+        elevation: 0,
+        centerTitle: true,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(color: Colors.grey.shade200, height: 1),
+        ),
+      ),
       body: isLoading
         ? const Center(child: CircularProgressIndicator())
         : ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(14),
             children: [
               // Financial Overview at the top
               _buildReportCard('Financial Overview', [
-                {'title': 'Total Income', 'value': reports['income'] ?? 0, 'color': Colors.green},
-                {'title': 'Total Expenses', 'value': reports['expenses'] ?? 0, 'color': Colors.red},
-                {'title': 'Net Profit', 'value': reports['profit'] ?? 0, 'color': Colors.blue},
-                {'title': 'Total Assets', 'value': reports['assets'] ?? 0, 'color': Colors.teal},
-                {'title': 'Total Liabilities', 'value': reports['liabilities'] ?? 0, 'color': Colors.orange},
+                {'title': 'Total Income', 'value': reports['income'] ?? 0, 'color': AppColors.primary},
+                {'title': 'Total Expenses', 'value': reports['expenses'] ?? 0, 'color': AppColors.error},
+                {'title': 'Net Profit', 'value': reports['profit'] ?? 0, 'color': AppColors.tertiary},
+                {'title': 'Total Assets', 'value': reports['assets'] ?? 0, 'color': AppColors.secondary},
+                {'title': 'Total Liabilities', 'value': reports['liabilities'] ?? 0, 'color': Colors.amber.shade900},
               ]),
-              const SizedBox(height: 24),
-              const Text('Detailed Reports', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 12),
+              const SizedBox(height: 20),
+              const Text('Detailed Analytics', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.onSurface)),
+              const SizedBox(height: 10),
               GridView.count(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 crossAxisCount: 2,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                childAspectRatio: 1.2,
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+                childAspectRatio: 1.25,
                 children: [
                   _buildDashboardGridItem(
                     context,
                     'Sales Report',
-                    Icons.trending_up,
-                    Colors.orange,
+                    Icons.trending_up_rounded,
+                    AppColors.primary,
                     () => Get.to(() => const SalesReportScreen()),
                   ),
                   _buildDashboardGridItem(
                     context,
                     'Stock Summary',
-                    Icons.inventory,
-                    Colors.indigo,
+                    Icons.inventory_2_rounded,
+                    AppColors.secondary,
                     () => Get.to(() => const StockReportScreen()),
                   ),
                   _buildDashboardGridItem(
                     context,
                     'Cashbook',
-                    Icons.account_balance_wallet,
-                    Colors.green,
+                    Icons.account_balance_wallet_rounded,
+                    AppColors.tertiary,
                     () => Get.to(() => const CashbookScreen()),
                   ),
                 ],
@@ -95,31 +107,34 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 
   Widget _buildReportCard(String title, List<Map<String, dynamic>> items) {
-    return Card(
-      elevation: 4,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-            const Divider(),
-            ...items.map((item) => Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(item['title'], style: const TextStyle(fontSize: 16)),
-                  Text(
-                    '৳${item['value']}',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: item['color']),
-                  ),
-                ],
-              ),
-            )),
-          ],
-        ),
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.onSurface)),
+          const SizedBox(height: 8),
+          const Divider(height: 1),
+          const SizedBox(height: 8),
+          ...items.map((item) => Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6.0),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(item['title'], style: const TextStyle(fontSize: 14, color: AppColors.onSurfaceVariant)),
+                Text(
+                  '৳${item['value']}',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: item['color']),
+                ),
+              ],
+            ),
+          )),
+        ],
       ),
     );
   }
@@ -127,19 +142,26 @@ class _ReportsScreenState extends State<ReportsScreen> {
   Widget _buildDashboardGridItem(BuildContext context, String title, IconData icon, Color color, VoidCallback onTap) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(14),
       child: Container(
         decoration: BoxDecoration(
-          color: color.withOpacity(0.1),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color.withOpacity(0.3)),
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: color.withValues(alpha: 0.3)),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 40, color: color),
-            const SizedBox(height: 12),
-            Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: color.withOpacity(0.8))),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 28, color: color),
+            ),
+            const SizedBox(height: 10),
+            Text(title, style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: color)),
           ],
         ),
       ),

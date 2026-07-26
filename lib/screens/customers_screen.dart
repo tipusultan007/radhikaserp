@@ -4,6 +4,7 @@ import 'dart:async';
 import '../services/api_service.dart';
 import 'package:get/get.dart';
 import 'customer_details_screen.dart';
+import '../theme/app_theme.dart';
 
 class CustomersScreen extends StatefulWidget {
   const CustomersScreen({super.key});
@@ -247,7 +248,18 @@ class _CustomersScreenState extends State<CustomersScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Customers')),
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: const Text('Customers', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        backgroundColor: Colors.white,
+        foregroundColor: AppColors.onSurface,
+        elevation: 0,
+        centerTitle: true,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(color: Colors.grey.shade200, height: 1),
+        ),
+      ),
       body: Column(
         children: [
           Padding(
@@ -398,7 +410,8 @@ class _CustomersScreenState extends State<CustomersScreen> {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => showCustomerDialog(),
-        child: const Icon(Icons.add),
+        backgroundColor: AppColors.primary,
+        child: const Icon(Icons.add_rounded, color: Colors.white),
       ),
     );
   }

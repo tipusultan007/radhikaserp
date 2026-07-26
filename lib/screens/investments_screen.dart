@@ -3,6 +3,7 @@ import '../services/api_service.dart';
 import 'package:get/get.dart';
 import 'dart:convert';
 import 'investment_form_screen.dart';
+import '../theme/app_theme.dart';
 
 class InvestmentsScreen extends StatefulWidget {
   const InvestmentsScreen({super.key});
@@ -186,8 +187,11 @@ class _InvestmentsScreenState extends State<InvestmentsScreen> {
         onPressed: () {
           Get.to(() => const InvestmentFormScreen())?.then((_) => fetchInvestments());
         },
-        icon: const Icon(Icons.add),
-        label: const Text('Add Transaction'),
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Add Transaction', style: TextStyle(fontWeight: FontWeight.bold)),
+        elevation: 3,
       ),
     );
   }

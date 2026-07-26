@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../services/api_service.dart';
 import 'package:get/get.dart';
 import 'supplier_details_screen.dart';
+import '../theme/app_theme.dart';
 
 class SuppliersScreen extends StatefulWidget {
   const SuppliersScreen({super.key});
@@ -269,24 +270,12 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
                             Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                // Avatar Badge
                                 Container(
                                   width: 48,
                                   height: 48,
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      colors: [Colors.blue.shade600, Colors.indigo.shade600],
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                    ),
-                                    borderRadius: BorderRadius.circular(14),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.blue.withOpacity(0.2),
-                                        blurRadius: 6,
-                                        offset: const Offset(0, 3),
-                                      ),
-                                    ],
+                                  decoration: const BoxDecoration(
+                                    gradient: AppColors.primaryGradient,
+                                    shape: BoxShape.circle,
                                   ),
                                   alignment: Alignment.center,
                                   child: Text(
@@ -459,9 +448,11 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
             ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showSupplierDialog(),
-        icon: const Icon(Icons.add),
-        label: const Text('Add Supplier'),
-        elevation: 4,
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Add Supplier', style: TextStyle(fontWeight: FontWeight.bold)),
+        elevation: 3,
       ),
     );
   }

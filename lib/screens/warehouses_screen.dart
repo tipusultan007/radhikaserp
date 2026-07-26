@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:convert';
 import '../services/api_service.dart';
 import 'package:get/get.dart';
+import '../theme/app_theme.dart';
 
 class WarehousesScreen extends StatefulWidget {
   const WarehousesScreen({super.key});
@@ -206,10 +207,17 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Warehouses', style: TextStyle(fontWeight: FontWeight.bold)),
-        centerTitle: true,
+        title: const Text('Warehouses', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        backgroundColor: Colors.white,
+        foregroundColor: AppColors.onSurface,
         elevation: 0,
+        centerTitle: true,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(color: Colors.grey.shade200, height: 1),
+        ),
       ),
       body: isLoading
         ? const Center(child: CircularProgressIndicator())
@@ -218,79 +226,66 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.inventory_2_outlined, size: 64, color: Colors.grey.withOpacity(0.5)),
+                  Icon(Icons.inventory_2_outlined, size: 64, color: Colors.grey.shade300),
                   const SizedBox(height: 16),
-                  Text('No warehouses found', style: TextStyle(fontSize: 18, color: Colors.grey.shade600)),
-                  const SizedBox(height: 8),
-                  const Text('Click the + button to add a new warehouse', style: TextStyle(color: Colors.grey)),
+                  Text('No warehouses found', style: TextStyle(fontSize: 16, color: Colors.grey.shade600, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 6),
+                  const Text('Click the + button to add a new warehouse', style: TextStyle(color: Colors.grey, fontSize: 13)),
                 ],
               ),
             )
           : ListView.builder(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(12),
               itemCount: warehouses.length,
               itemBuilder: (context, index) {
                 final warehouse = warehouses[index];
-                return Card(
-                  elevation: 2,
-                  margin: const EdgeInsets.only(bottom: 16),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  child: Padding(
-                    padding: const EdgeInsets.all(8.0),
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      leading: Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.blue.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(Icons.warehouse, color: Colors.blue),
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: Colors.grey.shade200),
+                  ),
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    leading: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(10),
                       ),
-                      title: Text(
-                        warehouse['name'] ?? 'Unknown', 
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)
-                      ),
-                      subtitle: Padding(
-                        padding: const EdgeInsets.only(top: 8.0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (warehouse['code'] != null && warehouse['code'].toString().isNotEmpty)
-                              Text('Code: ${warehouse['code']}', style: const TextStyle(color: Colors.grey)),
-                            const SizedBox(height: 4),
-                            Row(
-                              children: [
-                                const Icon(Icons.location_on, size: 14, color: Colors.grey),
-                                const SizedBox(width: 4),
-                                Expanded(
-                                  child: Text(
-                                    warehouse['address'] ?? 'No address provided',
-                                    style: const TextStyle(color: Colors.grey),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
+                      child: const Icon(Icons.warehouse_rounded, color: AppColors.primary, size: 22),
+                    ),
+                    title: Text(
+                      warehouse['name'] ?? 'Unknown', 
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: AppColors.onSurface)
+                    ),
+                    subtitle: Padding(
+                      padding: const EdgeInsets.only(top: 4.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          IconButton(
-                            icon: const Icon(Icons.edit_outlined, color: Colors.blue), 
-                            onPressed: () => showWarehouseDialog(warehouse: warehouse),
-                            tooltip: 'Edit',
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.delete_outline, color: Colors.red), 
-                            onPressed: () => deleteWarehouse(warehouse['id']),
-                            tooltip: 'Delete',
-                          ),
+                          if (warehouse['code'] != null && warehouse['code'].toString().isNotEmpty)
+                            Text('Code: ${warehouse['code']}', style: const TextStyle(color: AppColors.onSurfaceVariant, fontSize: 12)),
+                          if (warehouse['address'] != null && warehouse['address'].toString().isNotEmpty)
+                            Text('Address: ${warehouse['address']}', style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
                         ],
                       ),
+                    ),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.edit_outlined, color: AppColors.primary, size: 20),
+                          onPressed: () => showWarehouseDialog(warehouse: warehouse),
+                          tooltip: 'Edit',
+                        ),
+                        IconButton(
+                          icon: Icon(Icons.delete_outline, color: Colors.red.shade400, size: 20),
+                          onPressed: () => deleteWarehouse(warehouse['id']),
+                          tooltip: 'Delete',
+                        ),
+                      ],
                     ),
                   ),
                 );
@@ -298,9 +293,11 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
             ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showWarehouseDialog(),
-        icon: const Icon(Icons.add),
-        label: const Text('Add Warehouse'),
-        elevation: 4,
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Add Warehouse', style: TextStyle(fontWeight: FontWeight.bold)),
+        elevation: 3,
       ),
     );
   }

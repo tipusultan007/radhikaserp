@@ -4,6 +4,7 @@ import '../services/api_service.dart';
 import 'package:get/get.dart';
 import 'sale_details_screen.dart';
 import 'sale_create_screen.dart';
+import '../theme/app_theme.dart';
 
 class SalesScreen extends StatefulWidget {
   const SalesScreen({super.key});
@@ -343,15 +344,24 @@ class _SalesScreenState extends State<SalesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Sales (POS)'),
+        title: const Text('Sales (POS)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        backgroundColor: Colors.white,
+        foregroundColor: AppColors.onSurface,
+        elevation: 0,
+        centerTitle: true,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(color: Colors.grey.shade200, height: 1),
+        ),
         actions: [
           IconButton(
             icon: Icon(
-              Icons.filter_list,
+              Icons.filter_list_rounded,
               color: (filterInvoiceNo != null || filterCustomerId != null || filterPaymentStatus != null || filterDeliveryStatus != null || filterStartDate != null)
-                  ? Colors.blue
-                  : Colors.black87,
+                  ? AppColors.primary
+                  : AppColors.onSurface,
             ),
             onPressed: _showFilterBottomSheet,
           ),
@@ -486,8 +496,12 @@ class _SalesScreenState extends State<SalesScreen> {
               },
             ),
       floatingActionButton: FloatingActionButton(
-        onPressed: showSaleDialog,
-        child: const Icon(Icons.add),
+        onPressed: () async {
+          final res = await Get.to(() => const SaleCreateScreen());
+          if (res == true) fetchSales();
+        },
+        backgroundColor: AppColors.primary,
+        child: const Icon(Icons.add_rounded, color: Colors.white),
       ),
     );
   }

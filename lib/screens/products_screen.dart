@@ -1,8 +1,9 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'dart:convert';
 import '../services/api_service.dart';
 import 'package:get/get.dart';
 import 'product_details_screen.dart';
+import '../theme/app_theme.dart';
 
 class ProductsScreen extends StatefulWidget {
   const ProductsScreen({super.key});
@@ -361,15 +362,24 @@ class _ProductsScreenState extends State<ProductsScreen> {
     );
   }
 
+  Widget _badge(String label, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(6)),
+      child: Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: color)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5F9),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Products', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text('Products', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
         backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF1E293B),
+        foregroundColor: AppColors.onSurface,
         elevation: 0,
+        centerTitle: true,
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(60),
           child: Padding(
@@ -379,11 +389,12 @@ class _ProductsScreenState extends State<ProductsScreen> {
               decoration: InputDecoration(
                 hintText: 'Search products...',
                 prefixIcon: const Icon(Icons.search, size: 20),
-                filled: true, fillColor: const Color(0xFFF8FAFC),
+                filled: true,
+                fillColor: Colors.grey.shade50,
                 contentPadding: const EdgeInsets.symmetric(vertical: 0),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF6366F1))),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.primary, width: 1.5)),
               ),
             ),
           ),
@@ -411,63 +422,51 @@ class _ProductsScreenState extends State<ProductsScreen> {
                       margin: const EdgeInsets.only(bottom: 10),
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 8, offset: const Offset(0, 2))],
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: Colors.grey.shade200),
                       ),
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(16),
-                        onTap: () => Get.to(() => ProductDetailsScreen(product: product))?.then((_) => fetchProducts()),
+                        onTap: () => Get.to(() => ProductDetailsScreen(product: product)),
+                        borderRadius: BorderRadius.circular(14),
                         child: Padding(
                           padding: const EdgeInsets.all(14),
                           child: Row(children: [
-                            // Gradient icon
                             Container(
-                              width: 48, height: 48,
+                              padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: isRaw ? [const Color(0xFF10B981), const Color(0xFF059669)] : [const Color(0xFF6366F1), const Color(0xFF8B5CF6)],
-                                  begin: Alignment.topLeft, end: Alignment.bottomRight,
-                                ),
+                                color: (isRaw ? AppColors.secondary : AppColors.primary).withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(12),
                               ),
-                              child: const Icon(Icons.inventory_2, color: Colors.white, size: 22),
+                              child: Icon(
+                                isRaw ? Icons.raw_on_rounded : Icons.inventory_2_rounded,
+                                color: isRaw ? AppColors.secondary : AppColors.primary,
+                                size: 24,
+                              ),
                             ),
                             const SizedBox(width: 14),
-
-                            // Info
                             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Row(children: [
-                                Expanded(child: Text(product['name'] ?? 'Unknown',
-                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF1E293B)),
-                                    maxLines: 1, overflow: TextOverflow.ellipsis)),
-                                if (!isActive) Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                  decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(20)),
-                                  child: Text('Inactive', style: TextStyle(fontSize: 10, color: Colors.grey.shade500, fontWeight: FontWeight.w600)),
-                                ),
-                              ]),
-                              const SizedBox(height: 4),
-                              Row(children: [
+                                Expanded(child: Text(product['name'] ?? '', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: AppColors.onSurface))),
+                                const SizedBox(width: 8),
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                   decoration: BoxDecoration(
-                                    color: (isRaw ? const Color(0xFF10B981) : const Color(0xFF6366F1)).withOpacity(0.1),
-                                    borderRadius: BorderRadius.circular(6),
+                                    color: (isActive ? AppColors.primary : Colors.grey).withValues(alpha: 0.1),
+                                    borderRadius: BorderRadius.circular(20),
                                   ),
-                                  child: Text(isRaw ? 'RAW' : 'FINISHED', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: isRaw ? const Color(0xFF059669) : const Color(0xFF6366F1))),
+                                  child: Text(isActive ? 'ACTIVE' : 'INACTIVE', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: isActive ? AppColors.primary : Colors.grey)),
                                 ),
-                                const SizedBox(width: 8),
-                                Text(product['unit'] != null ? '${product['unit']['short_name']} base' : 'No unit',
-                                    style: TextStyle(fontSize: 12, color: Colors.grey.shade500)),
                               ]),
-                              const SizedBox(height: 4),
-                              Text('$variantsCount variant${variantsCount == 1 ? '' : 's'} · SKU: ${product['sku'] ?? 'N/A'}',
-                                  style: TextStyle(fontSize: 12, color: Colors.grey.shade400)),
+                              const SizedBox(height: 6),
+                              Row(children: [
+                                _badge(isRaw ? 'RAW MATERIAL' : 'FINISHED', isRaw ? AppColors.secondary : AppColors.primary),
+                                const SizedBox(width: 8),
+                                _badge('$variantsCount VARIANTS', Colors.blue.shade700),
+                              ]),
                             ])),
-
-                            // Action buttons
+                            const SizedBox(width: 10),
                             Column(children: [
-                              _actionBtn(icon: Icons.edit_outlined, color: const Color(0xFF6366F1), onTap: () => showProductSheet(product: product)),
+                              _actionBtn(icon: Icons.edit_outlined, color: AppColors.primary, onTap: () => showProductSheet(product: product)),
                               const SizedBox(height: 6),
                               _actionBtn(icon: Icons.delete_outline, color: Colors.red.shade400, onTap: () => deleteProduct(product['id'])),
                             ]),
@@ -480,9 +479,9 @@ class _ProductsScreenState extends State<ProductsScreen> {
 
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showProductSheet(),
-        backgroundColor: const Color(0xFF6366F1),
+        backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
-        elevation: 4,
+        elevation: 3,
         icon: const Icon(Icons.add_rounded),
         label: const Text('New Product', style: TextStyle(fontWeight: FontWeight.bold)),
       ),
