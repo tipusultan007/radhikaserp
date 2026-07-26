@@ -60,7 +60,13 @@ class _AdjustmentCreateScreenState extends State<AdjustmentCreateScreen> {
 
   Future<void> saveAdjustment() async {
     if (selectedWarehouseId == null || selectedBatchId == null || qtyCtrl.text.isEmpty || reasonCtrl.text.isEmpty) {
-      Get.snackbar('Error', 'Please fill all required fields');
+      Get.snackbar(
+        'Error',
+        'Please fill all required fields',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: Colors.red.shade50,
+        colorText: Colors.red.shade900,
+      );
       return;
     }
 
@@ -80,179 +86,232 @@ class _AdjustmentCreateScreenState extends State<AdjustmentCreateScreen> {
 
       if (res.statusCode == 201) {
         Get.back(result: true); // return to adjustments list
-        Get.snackbar('Success', 'Adjustment created successfully');
+        Get.snackbar(
+          'Success',
+          'Stock adjustment recorded successfully',
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.green.shade50,
+          colorText: Colors.green.shade900,
+        );
       } else {
         final err = jsonDecode(res.body);
-        Get.snackbar('Error', err['error'] ?? 'Failed to create adjustment');
+        Get.snackbar(
+          'Error',
+          err['error'] ?? 'Failed to create adjustment',
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.red.shade50,
+          colorText: Colors.red.shade900,
+        );
       }
     } catch (e) {
       Get.back();
-      Get.snackbar('Error', 'Connection failed');
+      Get.snackbar('Error', 'Connection failed', snackPosition: SnackPosition.BOTTOM, backgroundColor: Colors.red.shade50);
     }
+  }
+
+  InputDecoration _buildCompactInputDecoration(String label, IconData icon, {Color? iconColor}) {
+    return InputDecoration(
+      labelText: label,
+      labelStyle: TextStyle(color: Colors.grey.shade700, fontSize: 12, fontWeight: FontWeight.w500),
+      prefixIcon: Icon(icon, color: iconColor ?? Colors.blue.shade700, size: 18),
+      filled: true,
+      fillColor: Colors.grey.shade50,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.grey.shade200)),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.grey.shade200)),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.blue.shade400, width: 1.5)),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      isDense: true,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     if (isLoading) {
       return Scaffold(
-        appBar: AppBar(title: const Text('New Stock Adjustment')),
+        backgroundColor: Colors.white,
+        appBar: AppBar(title: const Text('New Stock Adjustment'), backgroundColor: Colors.white, elevation: 0),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade100,
+      backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
-        title: const Text('New Stock Adjustment'),
+        title: const Text('New Stock Adjustment', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        backgroundColor: Colors.white,
+        foregroundColor: const Color(0xFF1E293B),
         elevation: 0,
+        centerTitle: true,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(color: Colors.grey.shade200, height: 1),
+        ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+        padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // STEP 1: Target Location & Item
-            Card(
-              elevation: 2,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(color: Colors.indigo.shade100, borderRadius: BorderRadius.circular(8)),
-                          child: Icon(Icons.location_on, color: Colors.indigo.shade700),
+            // Section 1: Location & Target Batch
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: Colors.grey.shade200),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(8)),
+                        child: Icon(Icons.location_on_rounded, color: Colors.blue.shade700, size: 16),
+                      ),
+                      const SizedBox(width: 10),
+                      Text('1. Location & Target Batch', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.blue.shade900)),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<int>(
+                    initialValue: selectedWarehouseId,
+                    decoration: _buildCompactInputDecoration('Target Warehouse *', Icons.warehouse_rounded),
+                    items: warehouses.map((w) => DropdownMenuItem<int>(
+                      value: w['id'],
+                      child: Text(w['name'], style: const TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis),
+                    )).toList(),
+                    onChanged: (val) {
+                      setState(() => selectedWarehouseId = val);
+                      if (val != null) filterBatches(val);
+                    },
+                    isExpanded: true,
+                  ),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<int>(
+                    initialValue: selectedBatchId,
+                    decoration: _buildCompactInputDecoration('Select Stock Batch *', Icons.inventory_2_outlined),
+                    items: filteredBatches.map((b) {
+                      String productDetails = 'Unknown Product';
+                      if (b['product'] != null && b['product_variant'] != null) {
+                        productDetails = '${b['product']['name']} - ${b['product_variant']['name']}';
+                      } else if (b['product_variant'] != null) {
+                        productDetails = b['product_variant']['name'];
+                      }
+                      
+                      return DropdownMenuItem<int>(
+                        value: b['id'],
+                        child: Text(
+                          '${b['batch_no']} - $productDetails (${b['remaining_qty']} avail)',
+                          style: const TextStyle(fontSize: 13),
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(width: 12),
-                        const Text('1. Location & Item', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    DropdownButtonFormField<int>(
-                      value: selectedWarehouseId,
-                      decoration: InputDecoration(
-                        labelText: 'Warehouse', 
-                        prefixIcon: const Icon(Icons.warehouse),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                      ),
-                      items: warehouses.map((w) => DropdownMenuItem<int>(value: w['id'], child: Text(w['name']))).toList(),
-                      onChanged: (val) {
-                        setState(() => selectedWarehouseId = val);
-                        if (val != null) filterBatches(val);
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                    DropdownButtonFormField<int>(
-                      value: selectedBatchId,
-                      decoration: InputDecoration(
-                        labelText: 'Select Batch (Remaining Qty)', 
-                        prefixIcon: const Icon(Icons.inventory_2),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                      ),
-                      items: filteredBatches.map((b) {
-                        String productDetails = 'Unknown Product';
-                        if (b['product'] != null && b['product_variant'] != null) {
-                          productDetails = '${b['product']['name']} - ${b['product_variant']['name']}';
-                        } else if (b['product_variant'] != null) {
-                          productDetails = b['product_variant']['name'];
-                        }
-                        
-                        return DropdownMenuItem<int>(
-                          value: b['id'],
-                          child: Text('${b['batch_no']} - $productDetails (${b['remaining_qty']} units)'),
-                        );
-                      }).toList(),
-                      onChanged: (val) => setState(() => selectedBatchId = val),
-                      isExpanded: true,
-                    ),
-                  ],
-                ),
+                      );
+                    }).toList(),
+                    onChanged: (val) => setState(() => selectedBatchId = val),
+                    isExpanded: true,
+                  ),
+                ],
               ),
             ),
             
-            const SizedBox(height: 16),
+            const SizedBox(height: 10),
 
-            // STEP 2: Adjustment Details
-            Card(
-              elevation: 2,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(color: Colors.orange.shade100, borderRadius: BorderRadius.circular(8)),
-                          child: Icon(Icons.tune, color: Colors.orange.shade700),
+            // Section 2: Adjustment Rules & Particulars
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: Colors.orange.shade100),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(color: Colors.orange.shade50, borderRadius: BorderRadius.circular(8)),
+                        child: Icon(Icons.tune_rounded, color: Colors.orange.shade700, size: 16),
+                      ),
+                      const SizedBox(width: 10),
+                      Text('2. Adjustment Rules & Quantity', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.orange.shade900)),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DropdownButtonFormField<String>(
+                          initialValue: selectedType,
+                          decoration: _buildCompactInputDecoration(
+                            'Adjustment Type *',
+                            selectedType == 'add' ? Icons.add_circle_rounded : Icons.remove_circle_rounded,
+                            iconColor: selectedType == 'add' ? Colors.green.shade700 : Colors.red.shade700,
+                          ),
+                          items: const [
+                            DropdownMenuItem(
+                              value: 'add',
+                              child: Text('Add Stock (+ Surplus)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis),
+                            ),
+                            DropdownMenuItem(
+                              value: 'remove',
+                              child: Text('Remove Stock (- Loss)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis),
+                            ),
+                          ],
+                          onChanged: (val) => setState(() => selectedType = val!),
+                          isExpanded: true,
                         ),
-                        const SizedBox(width: 12),
-                        const Text('2. Adjustment Details', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    DropdownButtonFormField<String>(
-                      value: selectedType,
-                      decoration: InputDecoration(
-                        labelText: 'Adjustment Type', 
-                        prefixIcon: Icon(selectedType == 'add' ? Icons.add_circle : Icons.remove_circle, color: selectedType == 'add' ? Colors.green : Colors.red),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                       ),
-                      items: const [
-                        DropdownMenuItem(value: 'add', child: Text('Add Stock (Found / Surplus)')),
-                        DropdownMenuItem(value: 'remove', child: Text('Remove Stock (Damaged / Lost)')),
-                      ],
-                      onChanged: (val) => setState(() => selectedType = val!),
-                    ),
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: qtyCtrl,
-                      decoration: InputDecoration(
-                        labelText: 'Quantity', 
-                        prefixIcon: const Icon(Icons.numbers),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: TextField(
+                          controller: qtyCtrl,
+                          decoration: _buildCompactInputDecoration('Quantity *', Icons.numbers_rounded),
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        ),
                       ),
-                      keyboardType: TextInputType.number,
-                    ),
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: reasonCtrl,
-                      decoration: InputDecoration(
-                        labelText: 'Reason for Adjustment', 
-                        prefixIcon: const Icon(Icons.notes),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                      ),
-                      maxLines: 3,
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: reasonCtrl,
+                    decoration: _buildCompactInputDecoration('Reason for Adjustment *', Icons.note_alt_outlined),
+                    style: const TextStyle(fontSize: 13),
+                    maxLines: 2,
+                  ),
+                ],
               ),
             ),
             
-            const SizedBox(height: 32),
+            const SizedBox(height: 20),
 
             // Submit Button
             SizedBox(
-              height: 54,
-              child: ElevatedButton.icon(
+              height: 48,
+              child: ElevatedButton(
                 onPressed: saveAdjustment,
-                icon: const Icon(Icons.check_circle),
-                label: const Text('Submit Adjustment', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.blue.shade800,
+                  backgroundColor: Colors.blue.shade700,
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  elevation: 2,
+                  elevation: 0,
+                ),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.check_circle_rounded, size: 20),
+                    SizedBox(width: 8),
+                    Text('Submit Adjustment', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                  ],
                 ),
               ),
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 20),
           ],
         ),
       ),
