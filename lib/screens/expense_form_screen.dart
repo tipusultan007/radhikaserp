@@ -35,13 +35,18 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
     super.initState();
     if (widget.expense != null) {
       final e = widget.expense!;
-      selectedCategoryId = int.tryParse(e['expense_category_id']?.toString() ?? '');
-      selectedPaymentMethodId = int.tryParse(e['payment_method_id']?.toString() ?? '');
+      selectedCategoryId = int.tryParse(
+        e['expense_category_id']?.toString() ?? '',
+      );
+      selectedPaymentMethodId = int.tryParse(
+        e['payment_method_id']?.toString() ?? '',
+      );
       amountController.text = e['amount']?.toString() ?? '';
       notesController.text = e['notes'] ?? '';
       referenceController.text = e['reference'] ?? '';
       if (e['date'] != null) {
-        selectedDate = DateTime.tryParse(e['date'].toString()) ?? DateTime.now();
+        selectedDate =
+            DateTime.tryParse(e['date'].toString()) ?? DateTime.now();
       }
     }
     fetchFormData();
@@ -54,14 +59,19 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
         final data = jsonDecode(res.body);
         setState(() {
           categories = data['categories'] ?? [];
-          paymentMethods = data['paymentMethods'] ?? data['payment_methods'] ?? [];
-          
+          paymentMethods =
+              data['paymentMethods'] ?? data['payment_methods'] ?? [];
+
           if (widget.expense == null) {
             if (categories.isNotEmpty) {
-              selectedCategoryId = int.tryParse(categories.first['id'].toString());
+              selectedCategoryId = int.tryParse(
+                categories.first['id'].toString(),
+              );
             }
             if (paymentMethods.isNotEmpty) {
-              selectedPaymentMethodId = int.tryParse(paymentMethods.first['id'].toString());
+              selectedPaymentMethodId = int.tryParse(
+                paymentMethods.first['id'].toString(),
+              );
             }
           }
           isLoading = false;
@@ -104,13 +114,18 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
     try {
       final response = widget.expense == null
           ? await ApiService.post('/admin/expenses', data)
-          : await ApiService.put('/admin/expenses/${widget.expense!['id']}', data);
+          : await ApiService.put(
+              '/admin/expenses/${widget.expense!['id']}',
+              data,
+            );
 
       if (response.statusCode == 201 || response.statusCode == 200) {
         Get.back(result: true);
         Get.snackbar(
           'Success',
-          widget.expense == null ? 'Expense recorded successfully' : 'Expense updated successfully',
+          widget.expense == null
+              ? 'Expense recorded successfully'
+              : 'Expense updated successfully',
           snackPosition: SnackPosition.BOTTOM,
           backgroundColor: Colors.green.shade50,
           colorText: Colors.green.shade700,
@@ -146,7 +161,9 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
       backgroundColor: Colors.transparent,
       builder: (context) {
         return Container(
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.65),
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.65,
+          ),
           decoration: const BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -176,12 +193,20 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                             color: Colors.purple.shade50,
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: Icon(Icons.category_rounded, color: Colors.purple.shade700, size: 20),
+                          child: Icon(
+                            Icons.category_rounded,
+                            color: Colors.purple.shade700,
+                            size: 20,
+                          ),
                         ),
                         const SizedBox(width: 12),
                         const Text(
                           'Select Category',
-                          style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF1E293B),
+                          ),
                         ),
                       ],
                     ),
@@ -215,10 +240,14 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                       child: Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: isSelected ? Colors.purple.shade50 : Colors.grey.shade50,
+                          color: isSelected
+                              ? Colors.purple.shade50
+                              : Colors.grey.shade50,
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
-                            color: isSelected ? Colors.purple.shade300 : Colors.grey.shade200,
+                            color: isSelected
+                                ? Colors.purple.shade300
+                                : Colors.grey.shade200,
                             width: isSelected ? 1.5 : 1,
                           ),
                         ),
@@ -227,12 +256,16 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                             Container(
                               padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
-                                color: isSelected ? Colors.purple.shade700 : Colors.grey.shade200,
+                                color: isSelected
+                                    ? Colors.purple.shade700
+                                    : Colors.grey.shade200,
                                 shape: BoxShape.circle,
                               ),
                               child: Icon(
                                 Icons.label_important_outline_rounded,
-                                color: isSelected ? Colors.white : Colors.grey.shade600,
+                                color: isSelected
+                                    ? Colors.white
+                                    : Colors.grey.shade600,
                                 size: 16,
                               ),
                             ),
@@ -244,23 +277,37 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                                   Text(
                                     name,
                                     style: TextStyle(
-                                      fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                                      fontWeight: isSelected
+                                          ? FontWeight.bold
+                                          : FontWeight.w600,
                                       fontSize: 15,
-                                      color: isSelected ? Colors.purple.shade900 : const Color(0xFF1E293B),
+                                      color: isSelected
+                                          ? Colors.purple.shade900
+                                          : const Color(0xFF1E293B),
                                     ),
                                   ),
                                   if (code != null && code.isNotEmpty) ...[
                                     const SizedBox(height: 2),
                                     Text(
                                       'CODE: $code',
-                                      style: TextStyle(fontSize: 11, color: isSelected ? Colors.purple.shade700 : Colors.grey.shade500, fontWeight: FontWeight.w500),
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: isSelected
+                                            ? Colors.purple.shade700
+                                            : Colors.grey.shade500,
+                                        fontWeight: FontWeight.w500,
+                                      ),
                                     ),
                                   ],
                                 ],
                               ),
                             ),
                             if (isSelected)
-                              Icon(Icons.check_circle_rounded, color: Colors.purple.shade700, size: 22),
+                              Icon(
+                                Icons.check_circle_rounded,
+                                color: Colors.purple.shade700,
+                                size: 22,
+                              ),
                           ],
                         ),
                       ),
@@ -282,7 +329,9 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
       backgroundColor: Colors.transparent,
       builder: (context) {
         return Container(
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.65),
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.65,
+          ),
           decoration: const BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -312,12 +361,20 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                             color: Colors.teal.shade50,
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: Icon(Icons.account_balance_wallet_rounded, color: Colors.teal.shade700, size: 20),
+                          child: Icon(
+                            Icons.account_balance_wallet_rounded,
+                            color: Colors.teal.shade700,
+                            size: 20,
+                          ),
                         ),
                         const SizedBox(width: 12),
                         const Text(
                           'Select Payment Account',
-                          style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF1E293B),
+                          ),
                         ),
                       ],
                     ),
@@ -340,10 +397,14 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                     final id = int.tryParse(item['id'].toString());
                     final isSelected = (id == selectedPaymentMethodId);
                     final name = item['name']?.toString() ?? 'Account';
-                    final type = item['type']?.toString().toUpperCase() ?? 'PAYMENT';
+                    final type =
+                        item['type']?.toString().toUpperCase() ?? 'PAYMENT';
 
                     final isCash = name.toLowerCase().contains('cash');
-                    final isBank = name.toLowerCase().contains('bank') || name.toLowerCase().contains('sebl') || name.toLowerCase().contains('dbbl');
+                    final isBank =
+                        name.toLowerCase().contains('bank') ||
+                        name.toLowerCase().contains('sebl') ||
+                        name.toLowerCase().contains('dbbl');
 
                     return InkWell(
                       onTap: () {
@@ -354,10 +415,14 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                       child: Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: isSelected ? Colors.teal.shade50 : Colors.grey.shade50,
+                          color: isSelected
+                              ? Colors.teal.shade50
+                              : Colors.grey.shade50,
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
-                            color: isSelected ? Colors.teal.shade400 : Colors.grey.shade200,
+                            color: isSelected
+                                ? Colors.teal.shade400
+                                : Colors.grey.shade200,
                             width: isSelected ? 1.5 : 1,
                           ),
                         ),
@@ -366,16 +431,20 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                             Container(
                               padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
-                                color: isSelected ? Colors.teal.shade700 : Colors.grey.shade200,
+                                color: isSelected
+                                    ? Colors.teal.shade700
+                                    : Colors.grey.shade200,
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Icon(
                                 isCash
                                     ? Icons.payments_outlined
                                     : isBank
-                                        ? Icons.account_balance_outlined
-                                        : Icons.mobile_friendly_rounded,
-                                color: isSelected ? Colors.white : Colors.grey.shade700,
+                                    ? Icons.account_balance_outlined
+                                    : Icons.mobile_friendly_rounded,
+                                color: isSelected
+                                    ? Colors.white
+                                    : Colors.grey.shade700,
                                 size: 18,
                               ),
                             ),
@@ -387,24 +456,39 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                                   Text(
                                     name,
                                     style: TextStyle(
-                                      fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                                      fontWeight: isSelected
+                                          ? FontWeight.bold
+                                          : FontWeight.w600,
                                       fontSize: 15,
-                                      color: isSelected ? Colors.teal.shade900 : const Color(0xFF1E293B),
+                                      color: isSelected
+                                          ? Colors.teal.shade900
+                                          : const Color(0xFF1E293B),
                                     ),
                                   ),
                                   const SizedBox(height: 2),
                                   Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
                                     decoration: BoxDecoration(
-                                      color: isSelected ? Colors.teal.shade100 : Colors.grey.shade200,
+                                      color: isSelected
+                                          ? Colors.teal.shade100
+                                          : Colors.grey.shade200,
                                       borderRadius: BorderRadius.circular(6),
                                     ),
                                     child: Text(
-                                      isCash ? 'CASH ACCOUNT' : isBank ? 'BANK ACCOUNT' : 'MOBILE BANKING',
+                                      isCash
+                                          ? 'CASH ACCOUNT'
+                                          : isBank
+                                          ? 'BANK ACCOUNT'
+                                          : 'MOBILE BANKING',
                                       style: TextStyle(
                                         fontSize: 10,
                                         fontWeight: FontWeight.bold,
-                                        color: isSelected ? Colors.teal.shade800 : Colors.grey.shade700,
+                                        color: isSelected
+                                            ? Colors.teal.shade800
+                                            : Colors.grey.shade700,
                                       ),
                                     ),
                                   ),
@@ -412,7 +496,11 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                               ),
                             ),
                             if (isSelected)
-                              Icon(Icons.check_circle_rounded, color: Colors.teal.shade700, size: 22),
+                              Icon(
+                                Icons.check_circle_rounded,
+                                color: Colors.teal.shade700,
+                                size: 22,
+                              ),
                           ],
                         ),
                       ),
@@ -436,7 +524,11 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
     return InputDecoration(
       labelText: labelText,
       hintText: hintText,
-      labelStyle: TextStyle(color: Colors.grey.shade700, fontSize: 13, fontWeight: FontWeight.w500),
+      labelStyle: TextStyle(
+        color: Colors.grey.shade700,
+        fontSize: 13,
+        fontWeight: FontWeight.w500,
+      ),
       prefixIcon: Padding(
         padding: const EdgeInsets.only(left: 12, right: 8),
         child: Container(
@@ -445,7 +537,11 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
             color: (iconColor ?? Colors.blue).withOpacity(0.1),
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(prefixIcon, color: iconColor ?? Colors.blue.shade700, size: 18),
+          child: Icon(
+            prefixIcon,
+            color: iconColor ?? Colors.blue.shade700,
+            size: 18,
+          ),
         ),
       ),
       prefixIconConstraints: const BoxConstraints(minWidth: 46, minHeight: 40),
@@ -508,12 +604,20 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                     children: [
                       Text(
                         label,
-                        style: TextStyle(color: Colors.grey.shade600, fontSize: 11, fontWeight: FontWeight.w500),
+                        style: TextStyle(
+                          color: Colors.grey.shade600,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         valueText,
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF1E293B),
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -526,7 +630,11 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                     color: Colors.grey.shade200,
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(Icons.unfold_more_rounded, size: 16, color: Colors.grey.shade700),
+                  child: Icon(
+                    Icons.unfold_more_rounded,
+                    size: 16,
+                    color: Colors.grey.shade700,
+                  ),
                 ),
               ],
             ),
@@ -546,24 +654,33 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final titleText = widget.expense == null ? 'Record New Expense' : 'Edit Expense Entry';
+    final titleText = widget.expense == null
+        ? 'Record New Expense'
+        : 'Edit Expense Entry';
 
     final selectedCategory = categories.firstWhere(
       (c) => int.tryParse(c['id'].toString()) == selectedCategoryId,
       orElse: () => null,
     );
-    final selectedCategoryName = selectedCategory != null ? (selectedCategory['name']?.toString() ?? 'Select Category') : 'Select Category';
+    final selectedCategoryName = selectedCategory != null
+        ? (selectedCategory['name']?.toString() ?? 'Select Category')
+        : 'Select Category';
 
     final selectedPayment = paymentMethods.firstWhere(
       (p) => int.tryParse(p['id'].toString()) == selectedPaymentMethodId,
       orElse: () => null,
     );
-    final selectedPaymentName = selectedPayment != null ? (selectedPayment['name']?.toString() ?? 'Select Account') : 'Select Account';
+    final selectedPaymentName = selectedPayment != null
+        ? (selectedPayment['name']?.toString() ?? 'Select Account')
+        : 'Select Account';
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
-        title: Text(titleText, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        title: Text(
+          titleText,
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+        ),
         centerTitle: true,
         backgroundColor: Colors.white,
         foregroundColor: const Color(0xFF1E293B),
@@ -576,7 +693,9 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
       body: isLoading
           ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
+              ),
               padding: const EdgeInsets.all(16),
               child: Form(
                 key: _formKey,
@@ -605,7 +724,10 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
-                                colors: [Colors.purple.shade700, Colors.indigo.shade800],
+                                colors: [
+                                  Colors.purple.shade700,
+                                  Colors.indigo.shade800,
+                                ],
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
                               ),
@@ -615,7 +737,8 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
                                       'EXPENSE AMOUNT',
@@ -641,19 +764,34 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                                       },
                                       borderRadius: BorderRadius.circular(20),
                                       child: Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 4,
+                                        ),
                                         decoration: BoxDecoration(
                                           color: Colors.white.withOpacity(0.2),
-                                          borderRadius: BorderRadius.circular(20),
+                                          borderRadius: BorderRadius.circular(
+                                            20,
+                                          ),
                                         ),
                                         child: Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
-                                            const Icon(Icons.calendar_today_rounded, size: 12, color: Colors.white),
+                                            const Icon(
+                                              Icons.calendar_today_rounded,
+                                              size: 12,
+                                              color: Colors.white,
+                                            ),
                                             const SizedBox(width: 6),
                                             Text(
-                                              DateFormat('dd MMM yyyy').format(selectedDate),
-                                              style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
+                                              DateFormat(
+                                                'dd MMM yyyy',
+                                              ).format(selectedDate),
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.bold,
+                                              ),
                                             ),
                                           ],
                                         ),
@@ -664,25 +802,34 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                                 const SizedBox(height: 8),
                                 TextFormField(
                                   controller: amountController,
-                                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                        decimal: true,
+                                      ),
                                   style: const TextStyle(
                                     fontSize: 28,
                                     fontWeight: FontWeight.bold,
-                                    color: Colors.white,
+                                    color: Colors.black,
                                   ),
                                   decoration: const InputDecoration(
                                     hintText: '0.00',
                                     hintStyle: TextStyle(color: Colors.white38),
                                     prefixText: '৳ ',
-                                    prefixStyle: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.amber),
+                                    prefixStyle: TextStyle(
+                                      fontSize: 28,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.amber,
+                                    ),
                                     border: InputBorder.none,
                                     enabledBorder: InputBorder.none,
                                     focusedBorder: InputBorder.none,
                                     contentPadding: EdgeInsets.zero,
                                   ),
                                   validator: (val) {
-                                    if (val == null || val.trim().isEmpty) return 'Amount is required';
-                                    if (double.tryParse(val.trim()) == null) return 'Enter a valid amount';
+                                    if (val == null || val.trim().isEmpty)
+                                      return 'Amount is required';
+                                    if (double.tryParse(val.trim()) == null)
+                                      return 'Enter a valid amount';
                                     return null;
                                   },
                                 ),
@@ -695,7 +842,9 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                           // Custom Category Selector Tile
                           FormField<int>(
                             initialValue: selectedCategoryId,
-                            validator: (val) => selectedCategoryId == null ? 'Please select a category' : null,
+                            validator: (val) => selectedCategoryId == null
+                                ? 'Please select a category'
+                                : null,
                             builder: (state) {
                               return _buildSelectorTile(
                                 label: 'Expense Category *',
@@ -713,12 +862,15 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                           // Custom Payment Account Selector Tile
                           FormField<int>(
                             initialValue: selectedPaymentMethodId,
-                            validator: (val) => selectedPaymentMethodId == null ? 'Please select a payment method' : null,
+                            validator: (val) => selectedPaymentMethodId == null
+                                ? 'Please select a payment method'
+                                : null,
                             builder: (state) {
                               return _buildSelectorTile(
                                 label: 'Payment Account (Cash/Bank/Mobile) *',
                                 valueText: selectedPaymentName,
-                                prefixIcon: Icons.account_balance_wallet_rounded,
+                                prefixIcon:
+                                    Icons.account_balance_wallet_rounded,
                                 accentColor: Colors.teal,
                                 onTap: _showPaymentMethodPicker,
                                 hasError: state.hasError,
@@ -760,7 +912,10 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                             height: 52,
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
-                                colors: [Colors.purple.shade700, Colors.indigo.shade800],
+                                colors: [
+                                  Colors.purple.shade700,
+                                  Colors.indigo.shade800,
+                                ],
                                 begin: Alignment.centerLeft,
                                 end: Alignment.centerRight,
                               ),
@@ -777,26 +932,36 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: Colors.transparent,
                                 shadowColor: Colors.transparent,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
                               ),
                               onPressed: isSaving ? null : saveExpense,
                               child: isSaving
                                   ? const SizedBox(
                                       height: 22,
                                       width: 22,
-                                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
+                                      child: CircularProgressIndicator(
+                                        color: Colors.white,
+                                        strokeWidth: 2.5,
+                                      ),
                                     )
                                   : Row(
-                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
                                       children: [
                                         Icon(
-                                          widget.expense == null ? Icons.check_circle_rounded : Icons.save_rounded,
+                                          widget.expense == null
+                                              ? Icons.check_circle_rounded
+                                              : Icons.save_rounded,
                                           color: Colors.white,
                                           size: 20,
                                         ),
                                         const SizedBox(width: 8),
                                         Text(
-                                          widget.expense == null ? 'Save Expense Entry' : 'Update Expense Entry',
+                                          widget.expense == null
+                                              ? 'Save Expense Entry'
+                                              : 'Update Expense Entry',
                                           style: const TextStyle(
                                             fontSize: 16,
                                             fontWeight: FontWeight.bold,
