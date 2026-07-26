@@ -11,6 +11,8 @@ import 'package:fl_chart/fl_chart.dart';
 import 'notifications_screen.dart';
 import 'package:badges/badges.dart' as badges;
 
+import '../theme/app_theme.dart';
+
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
 
@@ -59,7 +61,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         }
       },
       child: Scaffold(
-        backgroundColor: Colors.grey.shade50,
+        backgroundColor: AppColors.background,
         drawer: AppDrawer(),
         body: isLoading
             ? const Center(child: CircularProgressIndicator())
@@ -104,7 +106,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       floating: false,
       pinned: true,
       elevation: 0,
-      backgroundColor: const Color(0xFFC62828),
+      backgroundColor: AppColors.primary,
       iconTheme: const IconThemeData(color: Colors.white),
       actions: [
         IconButton(
@@ -121,9 +123,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ],
       flexibleSpace: FlexibleSpaceBar(
         titlePadding: const EdgeInsets.only(left: 16, bottom: 16),
-        title: Text(
+        title: const Text(
           'Dashboard',
-          style: const TextStyle(
+          style: TextStyle(
             color: Colors.white,
             fontWeight: FontWeight.bold,
             fontSize: 18,
@@ -134,17 +136,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
           children: [
             Container(
               decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Color(0xFFB71C1C), Color(0xFFE53935)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
+                gradient: AppColors.heroGradient,
               ),
             ),
             Positioned(
               right: -20,
               top: -20,
-              child: Icon(Icons.insights_rounded, size: 120, color: Colors.white.withOpacity(0.1)),
+              child: Icon(Icons.insights_rounded, size: 120, color: Colors.white.withValues(alpha: 0.1)),
             ),
           ],
         ),

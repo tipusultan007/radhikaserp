@@ -25,6 +25,8 @@ import '../screens/cashbook_screen.dart';
 import '../screens/balance_sheet_screen.dart';
 import '../screens/investments_screen.dart';
 
+import '../theme/app_theme.dart';
+
 class AppDrawer extends StatelessWidget {
   AppDrawer({super.key});
 
@@ -235,11 +237,7 @@ class AppDrawer extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       margin: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFC62828), Color(0xFF8E0000)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        gradient: AppColors.heroGradient,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Obx(() {
@@ -257,7 +255,7 @@ class AppDrawer extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFFC62828),
+                  color: AppColors.primary,
                 ),
               ),
             ),

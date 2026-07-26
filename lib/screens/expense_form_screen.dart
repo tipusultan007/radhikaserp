@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'dart:convert';
 import 'package:intl/intl.dart';
 import '../services/api_service.dart';
+import '../theme/app_theme.dart';
 
 class ExpenseFormScreen extends StatefulWidget {
   final Map<String, dynamic>? expense;
@@ -720,19 +721,12 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           // Top Amount Hero Header Banner
-                          Container(
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [
-                                  Colors.purple.shade700,
-                                  Colors.indigo.shade800,
-                                ],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
+                            Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                gradient: AppColors.heroGradient,
+                                borderRadius: BorderRadius.circular(16),
                               ),
-                              borderRadius: BorderRadius.circular(16),
-                            ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -911,18 +905,11 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                           Container(
                             height: 52,
                             decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [
-                                  Colors.purple.shade700,
-                                  Colors.indigo.shade800,
-                                ],
-                                begin: Alignment.centerLeft,
-                                end: Alignment.centerRight,
-                              ),
+                              gradient: AppColors.primaryGradient,
                               borderRadius: BorderRadius.circular(14),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.purple.withOpacity(0.3),
+                                  color: AppColors.primary.withValues(alpha: 0.3),
                                   blurRadius: 10,
                                   offset: const Offset(0, 4),
                                 ),

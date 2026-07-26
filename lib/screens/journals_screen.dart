@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../services/api_service.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
+import '../theme/app_theme.dart';
 
 class JournalsScreen extends StatefulWidget {
   const JournalsScreen({super.key});

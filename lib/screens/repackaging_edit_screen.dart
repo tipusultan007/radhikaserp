@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../services/api_service.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
+import '../theme/app_theme.dart';
 
 class RepackagingEditScreen extends StatefulWidget {
   final Map<String, dynamic> repackagingData;
@@ -172,13 +173,13 @@ class _RepackagingEditScreenState extends State<RepackagingEditScreen> {
   InputDecoration _buildCompactInputDecoration(String label, IconData icon) {
     return InputDecoration(
       labelText: label,
-      labelStyle: TextStyle(color: Colors.grey.shade700, fontSize: 12, fontWeight: FontWeight.w500),
-      prefixIcon: Icon(icon, color: Colors.blue.shade700, size: 18),
+      labelStyle: const TextStyle(color: AppColors.onSurfaceVariant, fontSize: 12, fontWeight: FontWeight.w500),
+      prefixIcon: Icon(icon, color: AppColors.primary, size: 18),
       filled: true,
       fillColor: Colors.grey.shade50,
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.grey.shade200)),
       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.grey.shade200)),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.blue.shade400, width: 1.5)),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: AppColors.primary, width: 1.5)),
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       isDense: true,
     );
@@ -474,7 +475,7 @@ class _RepackagingEditScreenState extends State<RepackagingEditScreen> {
               child: ElevatedButton(
                 onPressed: saveRepackaging,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.blue.shade700,
+                  backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   elevation: 0,

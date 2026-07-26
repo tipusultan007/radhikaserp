@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../services/api_service.dart';
 import 'package:get/get.dart';
 import 'expense_form_screen.dart';
+import '../theme/app_theme.dart';
 
 class ExpensesScreen extends StatefulWidget {
   const ExpensesScreen({super.key});
@@ -496,7 +497,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
           bool? res = await Get.to(() => const ExpenseFormScreen());
           if (res == true) fetchData();
         },
-        backgroundColor: Colors.purple.shade700,
+        backgroundColor: AppColors.primary,
         elevation: 4,
         icon: const Icon(Icons.add_rounded, color: Colors.white),
         label: const Text('Add Expense', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
