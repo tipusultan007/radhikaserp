@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import '../controllers/auth_controller.dart';
 import 'dart:convert';
 import '../services/api_service.dart';
 import '../widgets/app_drawer.dart';
+import '../widgets/exit_dialog.dart';
 import 'package:fl_chart/fl_chart.dart';
 
 import 'notifications_screen.dart';
@@ -47,38 +49,48 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.grey.shade50,
-      drawer: AppDrawer(),
-      body: isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: fetchDashboard,
-              child: CustomScrollView(
-                physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-                slivers: [
-                  _buildSliverAppBar(),
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 20.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildStatsOverview(),
-                          const SizedBox(height: 24),
-                          _buildChartSection(),
-                          const SizedBox(height: 24),
-                          _buildLowStockAlerts(),
-                          const SizedBox(height: 24),
-                          _buildRecentActivity(),
-                          const SizedBox(height: 40), // Bottom padding
-                        ],
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+        final shouldExit = await showExitConfirmationDialog(context);
+        if (shouldExit) {
+          SystemNavigator.pop();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: Colors.grey.shade50,
+        drawer: AppDrawer(),
+        body: isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : RefreshIndicator(
+                onRefresh: fetchDashboard,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                  slivers: [
+                    _buildSliverAppBar(),
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 20.0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildStatsOverview(),
+                            const SizedBox(height: 24),
+                            _buildChartSection(),
+                            const SizedBox(height: 24),
+                            _buildLowStockAlerts(),
+                            const SizedBox(height: 24),
+                            _buildRecentActivity(),
+                            const SizedBox(height: 40), // Bottom padding
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
+      ),
     );
   }
 
