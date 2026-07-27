@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'dart:convert';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
+import 'package:get/get.dart';
+import '../widgets/app_drawer.dart';
 
 class ActivityLogsScreen extends StatefulWidget {
   const ActivityLogsScreen({super.key});
@@ -38,16 +40,28 @@ class _ActivityLogsScreenState extends State<ActivityLogsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      drawer: AppDrawer(),
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Activity Logs', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-        backgroundColor: Colors.white,
-        foregroundColor: AppColors.onSurface,
+        title: const Text('Activity Logs', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(gradient: AppColors.heroGradient),
+        ),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(color: Colors.grey.shade200, height: 1),
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu_rounded, color: Colors.white),
+            onPressed: () {
+              if (Scaffold.maybeOf(context)?.hasDrawer ?? false) {
+                Scaffold.of(context).openDrawer();
+              } else {
+                Get.back();
+              }
+            },
+          ),
         ),
       ),
       body: isLoading

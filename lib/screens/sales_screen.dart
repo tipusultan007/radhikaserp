@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'sale_details_screen.dart';
 import 'sale_create_screen.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_drawer.dart';
 
 class SalesScreen extends StatefulWidget {
   const SalesScreen({super.key});
@@ -311,32 +312,67 @@ class _SalesScreenState extends State<SalesScreen> {
     }
   }
 
-  Widget _buildStatusBadge(String status) {
+  Widget _buildPaymentBadge(String? status) {
+    String s = (status ?? 'unpaid').toLowerCase();
     Color color;
-    switch (status.toLowerCase()) {
+    switch (s) {
       case 'paid':
-        color = Colors.green;
+        color = const Color(0xFF10B981); // Emerald 500
         break;
       case 'partial':
-        color = Colors.orange;
+        color = const Color(0xFFF59E0B); // Amber 500
         break;
       case 'unpaid':
       case 'due':
-        color = Colors.red;
+        color = const Color(0xFFEF4444); // Red 500
         break;
       default:
-        color = Colors.grey;
+        color = const Color(0xFF64748B); // Slate 500
     }
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withOpacity(0.5)),
+        color: color.withOpacity(0.12),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
-        status.toUpperCase(),
-        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: color),
+        s.toUpperCase(),
+        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: color, letterSpacing: 0.5),
+      ),
+    );
+  }
+
+  Widget _buildDeliveryBadge(String? status) {
+    String s = (status ?? 'pending').toLowerCase();
+    Color color;
+    switch (s) {
+      case 'delivered':
+        color = const Color(0xFF0EA5E9); // Sky 500
+        break;
+      case 'shipped':
+      case 'dispatched':
+        color = const Color(0xFF8B5CF6); // Violet 500
+        break;
+      case 'processing':
+        color = const Color(0xFFF59E0B); // Amber 500
+        break;
+      case 'returned':
+      case 'cancelled':
+        color = const Color(0xFFEF4444); // Red 500
+        break;
+      case 'pending':
+      default:
+        color = const Color(0xFFF97316); // Orange 500
+    }
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.12),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        s.toUpperCase(),
+        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: color, letterSpacing: 0.5),
       ),
     );
   }
@@ -345,23 +381,35 @@ class _SalesScreenState extends State<SalesScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
+      drawer: AppDrawer(),
       appBar: AppBar(
-        title: const Text('Sales (POS)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-        backgroundColor: Colors.white,
-        foregroundColor: AppColors.onSurface,
+        title: const Text('Sales (POS)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(gradient: AppColors.heroGradient),
+        ),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(color: Colors.grey.shade200, height: 1),
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu_rounded, color: Colors.white),
+            onPressed: () {
+              if (Scaffold.maybeOf(context)?.hasDrawer ?? false) {
+                Scaffold.of(context).openDrawer();
+              } else {
+                Get.back();
+              }
+            },
+          ),
         ),
         actions: [
           IconButton(
             icon: Icon(
               Icons.filter_list_rounded,
               color: (filterInvoiceNo != null || filterCustomerId != null || filterPaymentStatus != null || filterDeliveryStatus != null || filterStartDate != null)
-                  ? AppColors.primary
-                  : AppColors.onSurface,
+                  ? AppColors.secondaryContainer
+                  : Colors.white,
             ),
             onPressed: _showFilterBottomSheet,
           ),
@@ -382,117 +430,168 @@ class _SalesScreenState extends State<SalesScreen> {
                       );
                     }
                     final sale = sales[index];
-                    return Card(
+                    return Container(
                       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      elevation: 2,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.grey.shade300),
+                      ),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(12),
                         onTap: () => Get.to(() => SaleDetailsScreen(sale: sale)),
                         child: Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          padding: const EdgeInsets.all(16.0),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                '${sale['invoice_no'] ?? 'INV'}',
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.indigo),
-                              ),
-                              _buildStatusBadge(sale['payment_status'] ?? 'unpaid'),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
+                              // Top Section
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  // Left side
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        const Icon(Icons.person, size: 16, color: Colors.grey),
-                                        const SizedBox(width: 6),
-                                        Expanded(
-                                          child: Text(
-                                            sale['customer']?['name'] ?? 'Walk-in',
-                                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-                                            overflow: TextOverflow.ellipsis,
+                                        Text(
+                                          sale['customer']?['name'] ?? 'Walk-in Customer',
+                                          style: const TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w700,
+                                            color: Color(0xFF0F172A),
+                                          ),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          'INV: ${sale['invoice_no'] ?? 'N/A'}',
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w500,
+                                            color: Color(0xFF64748B),
                                           ),
                                         ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 6),
-                                    Row(
-                                      children: [
-                                        const Icon(Icons.calendar_today, size: 16, color: Colors.grey),
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          _formatDate(sale['created_at'] ?? sale['date']),
-                                          style: const TextStyle(fontSize: 13, color: Colors.grey),
+                                        const SizedBox(height: 6),
+                                        Row(
+                                          children: [
+                                            const Icon(Icons.calendar_today_outlined, size: 14, color: Color(0xFF64748B)),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              _formatDate(sale['created_at'] ?? sale['date']),
+                                              style: const TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w500,
+                                                color: Color(0xFF64748B),
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ],
                                     ),
-                                    if (sale['source'] != 'customer' && sale['source'] != 'customer_app' && sale['creator'] != null) ...[
-                                      const SizedBox(height: 6),
+                                  ),
+                                  // Right side (Price)
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      const Text(
+                                        'TOTAL AMOUNT',
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.bold,
+                                          color: Color(0xFF64748B),
+                                          letterSpacing: 0.5,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
                                       Row(
+                                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                                        textBaseline: TextBaseline.alphabetic,
                                         children: [
-                                          const Icon(Icons.support_agent, size: 16, color: Colors.grey),
-                                          const SizedBox(width: 6),
-                                          Expanded(
-                                            child: Text(
-                                              'By: ${sale['creator']['name']}',
-                                              style: const TextStyle(fontSize: 13, color: Colors.grey),
-                                              overflow: TextOverflow.ellipsis,
+                                          const Text(
+                                            'BDT ',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.bold,
+                                              color: Color(0xFF059669),
+                                            ),
+                                          ),
+                                          Text(
+                                            '${sale['total'] ?? sale['total_amount'] ?? '0'}',
+                                            style: const TextStyle(
+                                              fontSize: 20,
+                                              fontWeight: FontWeight.bold,
+                                              color: Color(0xFF059669),
                                             ),
                                           ),
                                         ],
                                       ),
                                     ],
-                                  ],
-                                ),
-                              ),
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Text(
-                                    '৳${sale['total'] ?? sale['total_amount'] ?? '0'}',
-                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.green),
                                   ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    '${(sale['items'] as List?)?.length ?? 0} Items',
-                                    style: const TextStyle(fontSize: 13, color: Colors.grey),
+                                ],
+                              ),
+                              
+                              const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 12),
+                                child: Divider(height: 1),
+                              ),
+                              
+                              // Bottom Row
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  // Badges
+                                  Wrap(
+                                    spacing: 8,
+                                    children: [
+                                      _buildPaymentBadge(sale['payment_status']),
+                                      _buildDeliveryBadge(sale['delivery_status']),
+                                    ],
+                                  ),
+                                  // Right actions
+                                  Row(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFE2E8F0).withOpacity(0.5),
+                                          borderRadius: BorderRadius.circular(12),
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            const Icon(Icons.shopping_bag_outlined, size: 14, color: Color(0xFF334155)),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              '${(sale['items'] as List?)?.length ?? 0} Items',
+                                              style: const TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w600,
+                                                color: Color(0xFF334155),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      IconButton(
+                                        padding: EdgeInsets.zero,
+                                        constraints: const BoxConstraints(),
+                                        icon: const Icon(Icons.delete_outline, color: Color(0xFFDC2626), size: 20),
+                                        onPressed: () => deleteSale(sale['id']),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: Color(0xFF94A3B8)),
+                                    ],
                                   ),
                                 ],
                               ),
                             ],
                           ),
-                          const Divider(height: 24),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              OutlinedButton.icon(
-                                onPressed: () => deleteSale(sale['id']),
-                                icon: const Icon(Icons.delete, size: 16, color: Colors.red),
-                                label: const Text('Delete', style: TextStyle(color: Colors.red)),
-                                style: OutlinedButton.styleFrom(
-                                  side: const BorderSide(color: Colors.red),
-                                  visualDensity: VisualDensity.compact,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ),
-                );
+                    );
               },
             ),
       floatingActionButton: FloatingActionButton(

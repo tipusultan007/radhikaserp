@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:intl/intl.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_drawer.dart';
 
 class ExpenseFormScreen extends StatefulWidget {
   final Map<String, dynamic>? expense;
@@ -676,19 +677,23 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
         : 'Select Account';
 
     return Scaffold(
+      drawer: AppDrawer(),
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
         title: Text(
           titleText,
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white),
         ),
         centerTitle: true,
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF1E293B),
+        flexibleSpace: Container(decoration: const BoxDecoration(gradient: AppColors.heroGradient)),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
         elevation: 0,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(color: Colors.grey.shade200, height: 1),
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu_rounded, color: Colors.white),
+            onPressed: () => Get.back(),
+          ),
         ),
       ),
       body: isLoading
@@ -808,7 +813,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
                                   decoration: const InputDecoration(
                                     hintText: '0.00',
                                     hintStyle: TextStyle(color: Colors.white38),
-                                    prefixText: '৳ ',
+                                    prefixText: 'BDT ',
                                     prefixStyle: TextStyle(
                                       fontSize: 28,
                                       fontWeight: FontWeight.bold,

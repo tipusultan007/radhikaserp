@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'dart:convert';
 import '../../services/api_service.dart';
+import 'package:get/get.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/app_drawer.dart';
 
 class StockReportScreen extends StatefulWidget {
   const StockReportScreen({super.key});
@@ -126,13 +129,26 @@ class _StockReportScreenState extends State<StockReportScreen> with SingleTicker
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      drawer: AppDrawer(),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Stock Summary'),
+        title: const Text('Stock Summary', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+        flexibleSpace: Container(decoration: const BoxDecoration(gradient: AppColors.heroGradient)),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        centerTitle: true,
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu_rounded, color: Colors.white),
+            onPressed: () => Get.back(),
+          ),
+        ),
         bottom: TabBar(
           controller: _tabController,
-          labelColor: Theme.of(context).primaryColor,
-          unselectedLabelColor: Colors.grey,
-          indicatorColor: Theme.of(context).primaryColor,
+          labelColor: Colors.white,
+          unselectedLabelColor: Colors.white70,
+          indicatorColor: Colors.white,
           tabs: const [
             Tab(text: 'Raw Materials'),
             Tab(text: 'Standalone'),

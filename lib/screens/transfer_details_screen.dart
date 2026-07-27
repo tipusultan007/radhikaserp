@@ -3,6 +3,8 @@ import 'dart:convert';
 import '../services/api_service.dart';
 import 'package:get/get.dart';
 import 'transfer_edit_screen.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_drawer.dart';
 
 class TransferDetailsScreen extends StatefulWidget {
   final int transferId;
@@ -61,7 +63,22 @@ class _TransferDetailsScreenState extends State<TransferDetailsScreen> {
   Widget build(BuildContext context) {
     if (isLoading || transferData == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Transfer Details')),
+      drawer: AppDrawer(),
+        backgroundColor: AppColors.background,
+        appBar: AppBar(
+          title: const Text('Transfer Details', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+          flexibleSpace: Container(decoration: const BoxDecoration(gradient: AppColors.heroGradient)),
+          backgroundColor: Colors.transparent,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          centerTitle: true,
+          leading: Builder(
+            builder: (context) => IconButton(
+              icon: const Icon(Icons.menu_rounded, color: Colors.white),
+              onPressed: () => Get.back(),
+            ),
+          ),
+        ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
@@ -70,12 +87,24 @@ class _TransferDetailsScreenState extends State<TransferDetailsScreen> {
     final status = transferData!['status'];
 
     return Scaffold(
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text('Transfer ${transferData!['transfer_no']}'),
+        title: Text('Transfer ${transferData!['transfer_no']}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+        flexibleSpace: Container(decoration: const BoxDecoration(gradient: AppColors.heroGradient)),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        centerTitle: true,
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu_rounded, color: Colors.white),
+            onPressed: () => Get.back(),
+          ),
+        ),
         actions: [
           if (transferData!['status'] == 'draft')
             IconButton(
-              icon: const Icon(Icons.edit),
+              icon: const Icon(Icons.edit, color: Colors.white),
               onPressed: () async {
                 final result = await Get.to(() => TransferEditScreen(transferData: transferData!));
                 if (result == true) {

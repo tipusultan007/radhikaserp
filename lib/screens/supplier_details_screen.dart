@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../services/api_service.dart';
 import 'import_details_screen.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_drawer.dart';
 
 class SupplierDetailsScreen extends StatefulWidget {
   final int supplierId;
@@ -274,7 +275,7 @@ class _SupplierDetailsScreenState extends State<SupplierDetailsScreen> {
                       controller: amountController,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       decoration: InputDecoration(
-                        labelText: 'Amount (৳)',
+                        labelText: 'Amount (BDT )',
                         prefixIcon: const Icon(Icons.payments_outlined),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         filled: true,
@@ -472,7 +473,7 @@ class _SupplierDetailsScreenState extends State<SupplierDetailsScreen> {
                       controller: amountController,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       decoration: InputDecoration(
-                        labelText: 'Amount (৳)',
+                        labelText: 'Amount (BDT )',
                         prefixIcon: const Icon(Icons.payments_outlined),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         filled: true,
@@ -667,7 +668,22 @@ class _SupplierDetailsScreenState extends State<SupplierDetailsScreen> {
   Widget build(BuildContext context) {
     if (isLoading || supplier == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Supplier Details')),
+      drawer: AppDrawer(),
+        backgroundColor: AppColors.background,
+        appBar: AppBar(
+          title: const Text('Supplier Details', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+          flexibleSpace: Container(decoration: const BoxDecoration(gradient: AppColors.heroGradient)),
+          backgroundColor: Colors.transparent,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          centerTitle: true,
+          leading: Builder(
+            builder: (context) => IconButton(
+              icon: const Icon(Icons.menu_rounded, color: Colors.white),
+              onPressed: () => Get.back(),
+            ),
+          ),
+        ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
@@ -677,16 +693,23 @@ class _SupplierDetailsScreenState extends State<SupplierDetailsScreen> {
       child: Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(
-          title: Text(supplier!['name'] ?? 'Supplier Details', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-          backgroundColor: Colors.white,
-          foregroundColor: AppColors.onSurface,
+          title: Text(supplier!['name'] ?? 'Supplier Details', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+          flexibleSpace: Container(decoration: const BoxDecoration(gradient: AppColors.heroGradient)),
+          backgroundColor: Colors.transparent,
+          foregroundColor: Colors.white,
           elevation: 0,
           centerTitle: true,
+          leading: Builder(
+            builder: (context) => IconButton(
+              icon: const Icon(Icons.menu_rounded, color: Colors.white),
+              onPressed: () => Get.back(),
+            ),
+          ),
           bottom: const TabBar(
             isScrollable: true,
-            labelColor: AppColors.primary,
-            unselectedLabelColor: AppColors.onSurfaceVariant,
-            indicatorColor: AppColors.primary,
+            labelColor: Colors.white,
+            unselectedLabelColor: Colors.white70,
+            indicatorColor: Colors.white,
             tabs: [
               Tab(text: 'Overview', icon: Icon(Icons.person_rounded)),
               Tab(text: 'Ledger', icon: Icon(Icons.account_balance_wallet_rounded)),
@@ -1226,10 +1249,10 @@ class _SupplierDetailsScreenState extends State<SupplierDetailsScreen> {
   }
 
   String _formatCurrency(dynamic amount) {
-    if (amount == null) return '৳0.00';
+    if (amount == null) return 'BDT 0.00';
     final parsed = double.tryParse(amount.toString()) ?? 0.0;
     final formatter = NumberFormat('#,##0.00', 'en_US');
-    return '৳${formatter.format(parsed)}';
+    return 'BDT ${formatter.format(parsed)}';
   }
 
   Widget _buildPurchasesTab() {

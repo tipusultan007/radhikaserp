@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../services/api_service.dart';
 import 'package:get/get.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_drawer.dart';
 
 class UnitsScreen extends StatefulWidget {
   const UnitsScreen({super.key});
@@ -159,16 +160,28 @@ class _UnitsScreenState extends State<UnitsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      drawer: AppDrawer(),
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Units Management', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-        backgroundColor: Colors.white,
-        foregroundColor: AppColors.onSurface,
+        title: const Text('Units Management', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(gradient: AppColors.heroGradient),
+        ),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(color: Colors.grey.shade200, height: 1),
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu_rounded, color: Colors.white),
+            onPressed: () {
+              if (Scaffold.maybeOf(context)?.hasDrawer ?? false) {
+                Scaffold.of(context).openDrawer();
+              } else {
+                Get.back();
+              }
+            },
+          ),
         ),
       ),
       body: isLoading

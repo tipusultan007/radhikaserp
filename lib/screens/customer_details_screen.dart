@@ -5,6 +5,8 @@ import 'package:intl/intl.dart';
 import '../services/api_service.dart';
 import 'sale_details_screen.dart';
 import '../theme/app_theme.dart';
+import 'customer_form_screen.dart';
+import '../widgets/app_drawer.dart';
 
 class CustomerDetailsScreen extends StatefulWidget {
   final int customerId;
@@ -209,21 +211,6 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
     }
   }
 
-  Future<void> saveCustomer(Map<String, dynamic> data) async {
-    try {
-      final response = await ApiService.put('/admin/customers/${widget.customerId}', data);
-      
-      if (response.statusCode == 200) {
-        Get.back();
-        fetchCustomerData();
-        Get.snackbar('Success', 'Customer updated successfully');
-      } else {
-        Get.snackbar('Error', 'Failed to update customer');
-      }
-    } catch (e) {
-      Get.snackbar('Error', 'Connection failed');
-    }
-  }
 
   Future<void> deleteCustomer() async {
     bool confirm = await Get.dialog(
@@ -255,159 +242,11 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
     }
   }
 
-  void showCustomerDialog() {
-    final nameController = TextEditingController(text: customer?['name']);
-    final phoneController = TextEditingController(text: customer?['phone']);
-    final emailController = TextEditingController(text: customer?['email']);
-    final passwordController = TextEditingController();
-    final addressController = TextEditingController(text: customer?['address']);
-    final creditLimitController = TextEditingController(text: customer?['credit_limit']?.toString() ?? '0');
-    final openingBalanceController = TextEditingController(text: customer?['opening_balance']?.toString() ?? '0');
-    String selectedCustomerType = customer?['customer_type'] ?? 'customer';
-
-    Get.dialog(
-      Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        child: StatefulBuilder(
-          builder: (context, setDialogState) {
-            return Container(
-              width: 480,
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: AppColors.primary.withValues(alpha: 0.1),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.edit_rounded, color: AppColors.primary, size: 20),
-                      ),
-                      const SizedBox(width: 12),
-                      const Text(
-                        'Edit Customer Details',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.onSurface),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Flexible(
-                    child: SingleChildScrollView(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _buildTextField(nameController, 'Full Name *', Icons.person_outline),
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: DropdownButtonFormField<String>(
-                                  initialValue: selectedCustomerType,
-                                  isExpanded: true,
-                                  decoration: InputDecoration(
-                                    labelText: 'Customer Type',
-                                    prefixIcon: const Icon(Icons.group_outlined, color: AppColors.primary, size: 18),
-                                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                                    filled: true,
-                                    fillColor: Colors.grey.shade50,
-                                  ),
-                                  items: const [
-                                    DropdownMenuItem(value: 'customer', child: Text('Customer', style: TextStyle(fontSize: 13))),
-                                    DropdownMenuItem(value: 'dealer', child: Text('Dealer', style: TextStyle(fontSize: 13))),
-                                    DropdownMenuItem(value: 'special_dealer', child: Text('Special Dealer', style: TextStyle(fontSize: 13))),
-                                  ],
-                                  onChanged: (value) {
-                                    if (value != null) setDialogState(() => selectedCustomerType = value);
-                                  },
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: _buildTextField(phoneController, 'Phone Number', Icons.phone_outlined, keyboardType: TextInputType.phone),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _buildTextField(emailController, 'Email Address', Icons.email_outlined, keyboardType: TextInputType.emailAddress),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: _buildTextField(passwordController, 'Password (optional)', Icons.lock_outline, obscureText: true),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _buildTextField(creditLimitController, 'Credit Limit (৳)', Icons.credit_card_outlined, keyboardType: TextInputType.number),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: _buildTextField(openingBalanceController, 'Opening Balance (Due)', Icons.account_balance_wallet_outlined, keyboardType: TextInputType.number),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          _buildTextField(addressController, 'Address', Icons.location_on_outlined, maxLines: 2),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      TextButton(
-                        onPressed: () => Get.back(),
-                        child: Text('Cancel', style: TextStyle(color: Colors.grey.shade600, fontWeight: FontWeight.w600)),
-                      ),
-                      const SizedBox(width: 10),
-                      ElevatedButton(
-                        onPressed: () {
-                          saveCustomer({
-                            'name': nameController.text,
-                            'customer_type': selectedCustomerType,
-                            'phone': phoneController.text,
-                            'email': emailController.text,
-                            'password': passwordController.text,
-                            'address': addressController.text,
-                            'credit_limit': creditLimitController.text,
-                            'opening_balance': openingBalanceController.text,
-                          });
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                          elevation: 2,
-                        ),
-                        child: const Text('Save Changes', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     if (isLoading || customer == null) {
       return Scaffold(
+      drawer: AppDrawer(),
         appBar: AppBar(title: const Text('Customer Details')),
         body: const Center(child: CircularProgressIndicator()),
       );
@@ -418,16 +257,36 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
       child: Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(
-          title: Text(customer!['name'] ?? 'Customer Details', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-          backgroundColor: Colors.white,
-          foregroundColor: AppColors.onSurface,
+          title: Text(customer!['name'] ?? 'Customer Details', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+          flexibleSpace: Container(
+            decoration: const BoxDecoration(gradient: AppColors.heroGradient),
+          ),
+          backgroundColor: Colors.transparent,
+          foregroundColor: Colors.white,
           elevation: 0,
           centerTitle: true,
+          leading: Builder(
+            builder: (context) => IconButton(
+              icon: const Icon(Icons.menu_rounded, color: Colors.white),
+              onPressed: () {
+                if (Scaffold.maybeOf(context)?.hasDrawer ?? false) {
+                  Scaffold.of(context).openDrawer();
+                } else {
+                  Get.back();
+                }
+              },
+            ),
+          ),
           actions: [
             IconButton(
-              icon: const Icon(Icons.edit_outlined, color: AppColors.primary),
+              icon: const Icon(Icons.edit_outlined, color: Colors.white),
               tooltip: 'Edit Customer',
-              onPressed: showCustomerDialog,
+              onPressed: () async {
+                final result = await Get.to(() => CustomerFormScreen(customer: customer));
+                if (result == true) {
+                  fetchCustomerData();
+                }
+              },
             ),
             PopupMenuButton<String>(
               onSelected: (value) {
@@ -450,9 +309,9 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
             ),
           ],
           bottom: const TabBar(
-            labelColor: AppColors.primary,
-            unselectedLabelColor: AppColors.onSurfaceVariant,
-            indicatorColor: AppColors.primary,
+            labelColor: Colors.white,
+            unselectedLabelColor: Colors.white70,
+            indicatorColor: Colors.white,
             tabs: [
               Tab(text: 'Overview', icon: Icon(Icons.person_rounded)),
               Tab(text: 'Ledger', icon: Icon(Icons.account_balance_wallet_rounded)),
@@ -543,7 +402,7 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
                       children: [
                         Text('Amount', style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
                         Text(
-                          '৳${(double.tryParse(amount.toString()) ?? 0.0).toStringAsFixed(2)}',
+                          'BDT ${(double.tryParse(amount.toString()) ?? 0.0).toStringAsFixed(2)}',
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 16,
@@ -557,7 +416,7 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
                       children: [
                         Text('Running Balance', style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
                         Text(
-                          '৳${(double.tryParse(balance.toString()) ?? 0.0).toStringAsFixed(2)}',
+                          'BDT ${(double.tryParse(balance.toString()) ?? 0.0).toStringAsFixed(2)}',
                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                         ),
                       ],
@@ -607,8 +466,8 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
                   ),
                   const Divider(height: 32),
                   _infoRow('Address', customer!['address'] ?? 'N/A'),
-                  _infoRow('Credit Limit', '৳${customer!['credit_limit'] ?? '0.00'}'),
-                  _infoRow('Opening Balance', '৳${customer!['opening_balance'] ?? '0.00'}'),
+                  _infoRow('Credit Limit', 'BDT ${customer!['credit_limit'] ?? '0.00'}'),
+                  _infoRow('Opening Balance', 'BDT ${customer!['opening_balance'] ?? '0.00'}'),
                 ],
               ),
             ),
@@ -617,11 +476,11 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
           Row(
             children: [
               Expanded(
-                child: _statCard('Total Due', '৳${customer!['total_due'] ?? '0.00'}', Colors.red.shade50, Colors.red.shade700),
+                child: _statCard('Total Due', 'BDT ${customer!['total_due'] ?? '0.00'}', Colors.red.shade50, Colors.red.shade700),
               ),
               const SizedBox(width: 16),
               Expanded(
-                child: _statCard('Wallet Balance', '৳${customer!['wallet_balance'] ?? '0.00'}', Colors.green.shade50, Colors.green.shade700),
+                child: _statCard('Wallet Balance', 'BDT ${customer!['wallet_balance'] ?? '0.00'}', Colors.green.shade50, Colors.green.shade700),
               ),
             ],
           ),
@@ -701,7 +560,7 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      Text('৳${sale['total']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: Color(0xFF1E293B))),
+                      Text('BDT ${sale['total']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: Color(0xFF1E293B))),
                       const SizedBox(height: 6),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -795,7 +654,7 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text('৳${payment['amount']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: Colors.green)),
+                    Text('BDT ${payment['amount']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: Colors.green)),
                     const SizedBox(height: 4),
                     const Text('Received', style: TextStyle(color: Colors.green, fontSize: 11, fontWeight: FontWeight.bold)),
                   ],
@@ -835,22 +694,4 @@ class _CustomerDetailsScreenState extends State<CustomerDetailsScreen> {
     );
   }
 
-  Widget _buildTextField(TextEditingController controller, String label, IconData icon, {bool obscureText = false, int maxLines = 1, TextInputType? keyboardType}) {
-    return TextField(
-      controller: controller,
-      obscureText: obscureText,
-      maxLines: maxLines,
-      keyboardType: keyboardType,
-      style: const TextStyle(fontSize: 13),
-      decoration: InputDecoration(
-        labelText: label,
-        labelStyle: TextStyle(fontSize: 13, color: Colors.grey.shade700),
-        prefixIcon: Icon(icon, color: AppColors.primary, size: 18),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-        filled: true,
-        fillColor: Colors.grey.shade50,
-      ),
-    );
-  }
 }

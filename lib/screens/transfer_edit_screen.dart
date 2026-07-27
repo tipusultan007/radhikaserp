@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:convert';
 import '../services/api_service.dart';
 import 'package:get/get.dart';
+import '../theme/app_theme.dart';
 
 class TransferEditScreen extends StatefulWidget {
   final Map<String, dynamic> transferData;
@@ -273,10 +274,17 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
     return Scaffold(
       backgroundColor: Colors.grey.shade100,
       appBar: AppBar(
-        title: const Text('Edit Stock Transfer Draft'),
+        title: const Text('Edit Stock Transfer Draft', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
         elevation: 0,
-        backgroundColor: Colors.orange.shade700,
+        flexibleSpace: Container(decoration: const BoxDecoration(gradient: AppColors.heroGradient)),
+        backgroundColor: Colors.transparent,
         foregroundColor: Colors.white,
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.arrow_back, color: Colors.white),
+            onPressed: () => Get.back(),
+          ),
+        ),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(60),
           child: Padding(

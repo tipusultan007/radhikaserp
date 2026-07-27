@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../services/api_service.dart';
 import 'package:get/get.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_drawer.dart';
 
 class ImportEditScreen extends StatefulWidget {
   final Map<String, dynamic> importData;
@@ -214,7 +215,22 @@ class _ImportEditScreenState extends State<ImportEditScreen> {
   Widget build(BuildContext context) {
     if (isLoading) {
       return Scaffold(
-        appBar: AppBar(title: const Text('New Purchase')),
+      drawer: AppDrawer(),
+        backgroundColor: AppColors.background,
+        appBar: AppBar(
+          title: const Text('Edit Purchase', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+          flexibleSpace: Container(decoration: const BoxDecoration(gradient: AppColors.heroGradient)),
+          backgroundColor: Colors.transparent,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          centerTitle: true,
+          leading: Builder(
+            builder: (context) => IconButton(
+              icon: const Icon(Icons.menu_rounded, color: Colors.white),
+              onPressed: () => Get.back(),
+            ),
+          ),
+        ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
@@ -222,14 +238,17 @@ class _ImportEditScreenState extends State<ImportEditScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Edit Purchase (Import)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-        backgroundColor: Colors.white,
-        foregroundColor: AppColors.onSurface,
+        title: const Text('Edit Purchase (Import)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+        flexibleSpace: Container(decoration: const BoxDecoration(gradient: AppColors.heroGradient)),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(color: Colors.grey.shade200, height: 1),
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu_rounded, color: Colors.white),
+            onPressed: () => Get.back(),
+          ),
         ),
       ),
       body: Column(
@@ -358,7 +377,7 @@ class _ImportEditScreenState extends State<ImportEditScreen> {
                             const SizedBox(height: 8),
                             Align(
                               alignment: Alignment.centerRight,
-                              child: Text('Line Total: ৳${(item['qty'] * item['unit_cost']).toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.blue)),
+                              child: Text('Line Total: BDT ${(item['qty'] * item['unit_cost']).toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.blue)),
                             ),
                           ],
                         ),
@@ -384,7 +403,7 @@ class _ImportEditScreenState extends State<ImportEditScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text('Total Amount', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                  Text('৳${subtotal.toStringAsFixed(2)}', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.blue.shade800)),
+                  Text('BDT ${subtotal.toStringAsFixed(2)}', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.blue.shade800)),
                 ],
               ),
               ElevatedButton.icon(

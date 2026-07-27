@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../services/api_service.dart';
 import 'package:get/get.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_drawer.dart';
 
 class AdjustmentCreateScreen extends StatefulWidget {
   const AdjustmentCreateScreen({super.key});
@@ -129,23 +130,39 @@ class _AdjustmentCreateScreenState extends State<AdjustmentCreateScreen> {
   Widget build(BuildContext context) {
     if (isLoading) {
       return Scaffold(
-        backgroundColor: Colors.white,
-        appBar: AppBar(title: const Text('New Stock Adjustment'), backgroundColor: Colors.white, elevation: 0),
+      drawer: AppDrawer(),
+        backgroundColor: AppColors.background,
+        appBar: AppBar(
+          title: const Text('New Stock Adjustment', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+          flexibleSpace: Container(decoration: const BoxDecoration(gradient: AppColors.heroGradient)),
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          centerTitle: true,
+          leading: Builder(
+            builder: (context) => IconButton(
+              icon: const Icon(Icons.menu_rounded, color: Colors.white),
+              onPressed: () => Get.back(),
+            ),
+          ),
+        ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('New Stock Adjustment', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF1E293B),
+        title: const Text('New Stock Adjustment', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+        flexibleSpace: Container(decoration: const BoxDecoration(gradient: AppColors.heroGradient)),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(color: Colors.grey.shade200, height: 1),
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu_rounded, color: Colors.white),
+            onPressed: () => Get.back(),
+          ),
         ),
       ),
       body: SingleChildScrollView(

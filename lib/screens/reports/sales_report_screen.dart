@@ -3,6 +3,9 @@ import 'package:fl_chart/fl_chart.dart';
 import 'dart:convert';
 import '../../services/api_service.dart';
 import 'package:intl/intl.dart';
+import 'package:get/get.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/app_drawer.dart';
 
 class SalesReportScreen extends StatefulWidget {
   const SalesReportScreen({super.key});
@@ -42,8 +45,21 @@ class _SalesReportScreenState extends State<SalesReportScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      drawer: AppDrawer(),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Sales Report'),
+        title: const Text('Sales Report', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+        flexibleSpace: Container(decoration: const BoxDecoration(gradient: AppColors.heroGradient)),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        centerTitle: true,
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu_rounded, color: Colors.white),
+            onPressed: () => Get.back(),
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () {
@@ -142,7 +158,7 @@ class _SalesReportScreenState extends State<SalesReportScreen> {
                       title: Text(title),
                       subtitle: Text('Orders: ${data['total_orders']}'),
                       trailing: Text(
-                        '৳${data['total_revenue']}',
+                        'BDT ${data['total_revenue']}',
                         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.green),
                       ),
                     );

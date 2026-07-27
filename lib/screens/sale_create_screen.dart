@@ -4,6 +4,7 @@ import 'dart:convert';
 import '../services/api_service.dart';
 import 'package:dropdown_search/dropdown_search.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_drawer.dart';
 
 class SaleCreateScreen extends StatefulWidget {
   const SaleCreateScreen({super.key});
@@ -144,7 +145,7 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
         content: TextField(
           controller: priceController,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(labelText: 'Unit Price', prefixText: '৳'),
+          decoration: const InputDecoration(labelText: 'Unit Price', prefixText: 'BDT '),
         ),
         actions: [
           TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
@@ -402,7 +403,7 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         Text(item['name'], style: const TextStyle(fontWeight: FontWeight.bold)),
-                                        Text('Unit: ৳${item['price']}', style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                                        Text('Unit: BDT ${item['price']}', style: const TextStyle(fontSize: 12, color: Colors.grey)),
                                       ],
                                     ),
                                   ),
@@ -434,7 +435,7 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
                                     child: Row(
                                       mainAxisAlignment: MainAxisAlignment.end,
                                       children: [
-                                        Flexible(child: Text('৳${item['price'] * item['qty']}', style: const TextStyle(fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis)),
+                                        Flexible(child: Text('BDT ${item['price'] * item['qty']}', style: const TextStyle(fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis)),
                                         const SizedBox(width: 2),
                                         const Icon(Icons.edit, size: 12, color: Colors.grey),
                                       ],
@@ -449,9 +450,9 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
                       const SizedBox(height: 24),
                       Row(
                         children: [
-                          Expanded(child: TextField(controller: discountController, decoration: const InputDecoration(labelText: 'Discount', prefixText: '৳', border: OutlineInputBorder()), keyboardType: TextInputType.number, onChanged: (_) => setSheetState(() {}))),
+                          Expanded(child: TextField(controller: discountController, decoration: const InputDecoration(labelText: 'Discount', prefixText: 'BDT ', border: OutlineInputBorder()), keyboardType: TextInputType.number, onChanged: (_) => setSheetState(() {}))),
                           const SizedBox(width: 12),
-                          Expanded(child: TextField(controller: deliveryChargeController, decoration: const InputDecoration(labelText: 'Delivery', prefixText: '৳', border: OutlineInputBorder()), keyboardType: TextInputType.number, onChanged: (_) => setSheetState(() {}))),
+                          Expanded(child: TextField(controller: deliveryChargeController, decoration: const InputDecoration(labelText: 'Delivery', prefixText: 'BDT ', border: OutlineInputBorder()), keyboardType: TextInputType.number, onChanged: (_) => setSheetState(() {}))),
                         ],
                       ),
                       const SizedBox(height: 12),
@@ -479,7 +480,7 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
                               enabled: !isPromotional,
                               decoration: InputDecoration(
                                 labelText: isPromotional ? 'Paid Amount (Disabled for Promo)' : 'Paid Amount', 
-                                prefixText: '৳', 
+                                prefixText: 'BDT ', 
                                 border: const OutlineInputBorder(),
                                 filled: isPromotional,
                               ), 
@@ -501,9 +502,9 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
                         decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(8)),
                         child: Column(
                           children: [
-                            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Subtotal'), Text('৳${subtotal.toStringAsFixed(2)}')]),
+                            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Subtotal'), Text('BDT ${subtotal.toStringAsFixed(2)}')]),
                             const Divider(),
-                            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Total', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)), Text('৳${total.toStringAsFixed(2)}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.blue))]),
+                            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Total', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)), Text('BDT ${total.toStringAsFixed(2)}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.blue))]),
                           ],
                         ),
                       ),
@@ -535,10 +536,21 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
     if (isLoading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
 
     return Scaffold(
+      drawer: AppDrawer(),
       backgroundColor: Colors.grey.shade100,
       appBar: AppBar(
-        title: const Text('POS'),
+        title: const Text('POS', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+        flexibleSpace: Container(decoration: const BoxDecoration(gradient: AppColors.heroGradient)),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
         elevation: 0,
+        centerTitle: true,
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu_rounded, color: Colors.white),
+            onPressed: () => Get.back(),
+          ),
+        ),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(60),
           child: Padding(
@@ -584,7 +596,7 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
                             children: [
                               Text(v['name'], style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                               const SizedBox(height: 4),
-                              Text('৳${v['price']}', style: TextStyle(color: Colors.green.shade700, fontWeight: FontWeight.bold)),
+                              Text('BDT ${v['price']}', style: TextStyle(color: Colors.green.shade700, fontWeight: FontWeight.bold)),
                             ],
                           ),
                         ),
@@ -646,7 +658,7 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('$totalItems items in cart', style: const TextStyle(color: Colors.grey, fontWeight: FontWeight.bold)),
-                    Text('৳${subtotal.toStringAsFixed(2)}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                    Text('BDT ${subtotal.toStringAsFixed(2)}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
                   ],
                 ),
               ),

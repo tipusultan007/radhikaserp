@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'dart:convert';
 import '../services/api_service.dart';
 import 'package:get/get.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_drawer.dart';
 
 class BalanceSheetScreen extends StatefulWidget {
   const BalanceSheetScreen({super.key});
@@ -41,8 +43,29 @@ class _BalanceSheetScreenState extends State<BalanceSheetScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      drawer: AppDrawer(),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Balance Sheet'),
+        title: const Text('Balance Sheet', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(gradient: AppColors.heroGradient),
+        ),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        centerTitle: true,
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu_rounded, color: Colors.white),
+            onPressed: () {
+              if (Scaffold.maybeOf(context)?.hasDrawer ?? false) {
+                Scaffold.of(context).openDrawer();
+              } else {
+                Get.back();
+              }
+            },
+          ),
+        ),
       ),
       body: isLoading
         ? const Center(child: CircularProgressIndicator())
@@ -116,7 +139,7 @@ class _BalanceSheetScreenState extends State<BalanceSheetScreen> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(name, style: const TextStyle(fontSize: 15)),
-          Text('৳$balance', style: const TextStyle(fontSize: 15)),
+          Text('BDT $balance', style: const TextStyle(fontSize: 15)),
         ],
       ),
     );
@@ -133,7 +156,7 @@ class _BalanceSheetScreenState extends State<BalanceSheetScreen> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(label, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: color)),
-          Text('৳$total', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: color)),
+          Text('BDT $total', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: color)),
         ],
       ),
     );
@@ -154,7 +177,7 @@ class _BalanceSheetScreenState extends State<BalanceSheetScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(label1, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-              Text('৳$total1', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+              Text('BDT $total1', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
             ],
           ),
           const SizedBox(height: 8),
@@ -162,7 +185,7 @@ class _BalanceSheetScreenState extends State<BalanceSheetScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(label2, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-              Text('৳$total2', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+              Text('BDT $total2', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
             ],
           ),
           if (!isBalanced)

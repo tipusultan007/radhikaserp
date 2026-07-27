@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../services/api_service.dart';
 import 'package:get/get.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_drawer.dart';
 
 class ImportCreateScreen extends StatefulWidget {
   const ImportCreateScreen({super.key});
@@ -233,20 +234,41 @@ class _ImportCreateScreenState extends State<ImportCreateScreen> {
   Widget build(BuildContext context) {
     if (isLoading) {
       return Scaffold(
-        backgroundColor: _surface,
-        appBar: AppBar(title: const Text('New Purchase'), elevation: 0, backgroundColor: Colors.white, foregroundColor: _textDark),
-        body: const Center(child: CircularProgressIndicator(color: _primary)),
+      drawer: AppDrawer(),
+        backgroundColor: AppColors.background,
+        appBar: AppBar(
+          title: const Text('New Purchase', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+          flexibleSpace: Container(decoration: const BoxDecoration(gradient: AppColors.heroGradient)),
+          backgroundColor: Colors.transparent,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          centerTitle: true,
+          leading: Builder(
+            builder: (context) => IconButton(
+              icon: const Icon(Icons.menu_rounded, color: Colors.white),
+              onPressed: () => Get.back(),
+            ),
+          ),
+        ),
+        body: const Center(child: CircularProgressIndicator()),
       );
     }
 
     return Scaffold(
-      backgroundColor: _surface,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('New Purchase (Import)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        title: const Text('New Purchase (Import)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+        flexibleSpace: Container(decoration: const BoxDecoration(gradient: AppColors.heroGradient)),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
         elevation: 0,
-        backgroundColor: Colors.white,
-        foregroundColor: _textDark,
         centerTitle: true,
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu_rounded, color: Colors.white),
+            onPressed: () => Get.back(),
+          ),
+        ),
       ),
       body: Column(
         children: [
@@ -387,7 +409,7 @@ class _ImportCreateScreenState extends State<ImportCreateScreen> {
                                     Expanded(
                                       child: TextField(
                                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                        decoration: _inputDecor('Unit Cost (৳)'),
+                                        decoration: _inputDecor('Unit Cost (BDT )'),
                                         onChanged: (val) => updateCartItem(index, 'unit_cost', val),
                                       ),
                                     ),
@@ -396,7 +418,7 @@ class _ImportCreateScreenState extends State<ImportCreateScreen> {
                                 const SizedBox(height: 12),
                                 Align(
                                   alignment: Alignment.centerRight,
-                                  child: Text('Line Total: ৳${(item['qty'] * item['unit_cost']).toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, color: _primary)),
+                                  child: Text('Line Total: BDT ${(item['qty'] * item['unit_cost']).toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, color: _primary)),
                                 ),
                               ],
                             ),
@@ -424,7 +446,7 @@ class _ImportCreateScreenState extends State<ImportCreateScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       const Text('Total Amount', style: TextStyle(fontSize: 14, color: _textMuted, fontWeight: FontWeight.bold)),
-                      Text('৳${subtotal.toStringAsFixed(2)}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: _textDark)),
+                      Text('BDT ${subtotal.toStringAsFixed(2)}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: _textDark)),
                     ],
                   ),
                   const SizedBox(height: 16),

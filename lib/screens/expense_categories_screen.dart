@@ -4,6 +4,7 @@ import '../services/api_service.dart';
 import 'package:get/get.dart';
 import 'expense_category_form_screen.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_drawer.dart';
 
 class ExpenseCategoriesScreen extends StatefulWidget {
   const ExpenseCategoriesScreen({super.key});
@@ -125,13 +126,29 @@ class _ExpenseCategoriesScreenState extends State<ExpenseCategoriesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      drawer: AppDrawer(),
       backgroundColor: Colors.grey.shade50,
       appBar: AppBar(
-        title: const Text('Expense Categories', style: TextStyle(fontWeight: FontWeight.w600)),
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black87,
+        title: const Text('Expense Categories', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(gradient: AppColors.heroGradient),
+        ),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu_rounded, color: Colors.white),
+            onPressed: () {
+              if (Scaffold.maybeOf(context)?.hasDrawer ?? false) {
+                Scaffold.of(context).openDrawer();
+              } else {
+                Get.back();
+              }
+            },
+          ),
+        ),
       ),
       body: isLoading
           ? const Center(child: CircularProgressIndicator())

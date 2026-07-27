@@ -171,17 +171,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
         const SizedBox(height: 16),
         Row(
           children: [
-            Expanded(child: _buildMiniStatCard('Today Sales', '৳$todaySales', Icons.trending_up_rounded, Colors.blue)),
+            Expanded(child: _buildMiniStatCard('Today Sales', 'BDT $todaySales', Icons.trending_up_rounded, Colors.blue)),
             const SizedBox(width: 12),
-            Expanded(child: _buildMiniStatCard('Today Expense', '৳$todayExpenses', Icons.account_balance_wallet_rounded, Colors.red)),
+            Expanded(child: _buildMiniStatCard('Today Expense', 'BDT $todayExpenses', Icons.account_balance_wallet_rounded, Colors.red)),
           ],
         ),
         const SizedBox(height: 12),
         Row(
           children: [
-            Expanded(child: _buildMiniStatCard('Today Payments', '৳$todayPayments', Icons.payments_rounded, Colors.green)),
+            Expanded(child: _buildMiniStatCard('Today Payments', 'BDT $todayPayments', Icons.payments_rounded, Colors.green)),
             const SizedBox(width: 12),
-            Expanded(child: _buildMiniStatCard('Today Dues', '৳$todayDues', Icons.money_off_csred_rounded, Colors.orange)),
+            Expanded(child: _buildMiniStatCard('Today Dues', 'BDT $todayDues', Icons.money_off_csred_rounded, Colors.orange)),
           ],
         ),
         
@@ -194,9 +194,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
         const SizedBox(height: 16),
         Row(
           children: [
-            Expanded(child: _buildMiniStatCard('Total Sales', '৳$totalSales', Icons.analytics_rounded, Colors.indigo)),
+            Expanded(child: _buildMiniStatCard('Total Sales', 'BDT $totalSales', Icons.analytics_rounded, Colors.indigo)),
             const SizedBox(width: 12),
-            Expanded(child: _buildMiniStatCard('Total Expenses', '৳$totalExpenses', Icons.account_balance_wallet_rounded, Colors.redAccent)),
+            Expanded(child: _buildMiniStatCard('Total Expenses', 'BDT $totalExpenses', Icons.account_balance_wallet_rounded, Colors.redAccent)),
           ],
         ),
         const SizedBox(height: 12),

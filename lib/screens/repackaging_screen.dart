@@ -5,6 +5,8 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'repackaging_create_screen.dart';
 import 'repackaging_details_screen.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_drawer.dart';
 
 class RepackagingScreen extends StatefulWidget {
   const RepackagingScreen({super.key});
@@ -95,7 +97,30 @@ class _RepackagingScreenState extends State<RepackagingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Repackaging Orders')),
+      drawer: AppDrawer(),
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: const Text('Repackaging Orders', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(gradient: AppColors.heroGradient),
+        ),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        centerTitle: true,
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu_rounded, color: Colors.white),
+            onPressed: () {
+              if (Scaffold.maybeOf(context)?.hasDrawer ?? false) {
+                Scaffold.of(context).openDrawer();
+              } else {
+                Get.back();
+              }
+            },
+          ),
+        ),
+      ),
       body: Column(
         children: [
           Container(

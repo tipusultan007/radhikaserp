@@ -5,6 +5,7 @@ import '../services/api_service.dart';
 import 'package:get/get.dart';
 import 'import_edit_screen.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_drawer.dart';
 
 class ImportDetailsScreen extends StatefulWidget {
   final int importId;
@@ -57,20 +58,31 @@ class _ImportDetailsScreenState extends State<ImportDetailsScreen> {
   }
 
   String _formatCurrency(dynamic amount) {
-    if (amount == null) return '৳0.00';
+    if (amount == null) return 'BDT 0.00';
     final parsed = double.tryParse(amount.toString()) ?? 0.0;
     final formatter = NumberFormat('#,##0.00', 'en_US');
-    return '৳${formatter.format(parsed)}';
+    return 'BDT ${formatter.format(parsed)}';
   }
 
   @override
   Widget build(BuildContext context) {
     if (isLoading || importData == null) {
       return Scaffold(
+      drawer: AppDrawer(),
+        backgroundColor: AppColors.background,
         appBar: AppBar(
-          title: const Text('Purchase Details'),
-          centerTitle: true,
+          title: const Text('Purchase Details', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+          flexibleSpace: Container(decoration: const BoxDecoration(gradient: AppColors.heroGradient)),
+          backgroundColor: Colors.transparent,
+          foregroundColor: Colors.white,
           elevation: 0,
+          centerTitle: true,
+          leading: Builder(
+            builder: (context) => IconButton(
+              icon: const Icon(Icons.menu_rounded, color: Colors.white),
+              onPressed: () => Get.back(),
+            ),
+          ),
         ),
         body: const Center(child: CircularProgressIndicator()),
       );
@@ -92,25 +104,21 @@ class _ImportDetailsScreenState extends State<ImportDetailsScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(importNo, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-        backgroundColor: Colors.white,
-        foregroundColor: AppColors.onSurface,
+        title: Text(importNo, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+        flexibleSpace: Container(decoration: const BoxDecoration(gradient: AppColors.heroGradient)),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(color: Colors.grey.shade200, height: 1),
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu_rounded, color: Colors.white),
+            onPressed: () => Get.back(),
+          ),
         ),
         actions: [
           IconButton(
-            icon: Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Icon(Icons.edit_outlined, color: AppColors.primary, size: 20),
-            ),
+            icon: const Icon(Icons.edit_outlined, color: Colors.white, size: 20),
             tooltip: 'Edit Purchase',
             onPressed: () async {
               final result = await Get.to(() => ImportEditScreen(importData: importData!));

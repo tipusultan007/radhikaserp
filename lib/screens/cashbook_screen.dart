@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'dart:convert';
 import '../services/api_service.dart';
 import 'package:get/get.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_drawer.dart';
 
 class CashbookScreen extends StatefulWidget {
   const CashbookScreen({super.key});
@@ -49,8 +51,29 @@ class _CashbookScreenState extends State<CashbookScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      drawer: AppDrawer(),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Cashbook'),
+        title: const Text('Cashbook', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(gradient: AppColors.heroGradient),
+        ),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        centerTitle: true,
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu_rounded, color: Colors.white),
+            onPressed: () {
+              if (Scaffold.maybeOf(context)?.hasDrawer ?? false) {
+                Scaffold.of(context).openDrawer();
+              } else {
+                Get.back();
+              }
+            },
+          ),
+        ),
       ),
       body: isLoading
         ? const Center(child: CircularProgressIndicator())
@@ -85,14 +108,14 @@ class _CashbookScreenState extends State<CashbookScreen> {
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
                                 Text(
-                                  '${isDebit ? '+' : '-'}৳${entry['amount']}',
+                                  '${isDebit ? '+' : '-'}BDT ${entry['amount']}',
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
                                     color: isDebit ? Colors.green : Colors.red,
                                   ),
                                 ),
                                 Text(
-                                  'Bal: ৳${entry['balance']}',
+                                  'Bal: BDT ${entry['balance']}',
                                   style: const TextStyle(fontSize: 11, color: Colors.grey),
                                 ),
                               ],
@@ -115,8 +138,8 @@ class _CashbookScreenState extends State<CashbookScreen> {
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
           _buildSummaryBox('Account', accountInfo['name'] ?? 'Cash'),
-          _buildSummaryBox('Opening', '৳${accountInfo['opening_balance']}'),
-          _buildSummaryBox('Closing', '৳${accountInfo['current_balance']}', isHighlight: true),
+          _buildSummaryBox('Opening', 'BDT ${accountInfo['opening_balance']}'),
+          _buildSummaryBox('Closing', 'BDT ${accountInfo['current_balance']}', isHighlight: true),
         ],
       ),
     );

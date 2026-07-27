@@ -3,6 +3,8 @@ import 'package:intl/intl.dart';
 import 'dart:convert';
 import 'package:get/get.dart';
 import '../services/api_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_drawer.dart';
 
 class InvestmentFormScreen extends StatefulWidget {
   final Map<String, dynamic>? investment;
@@ -122,7 +124,25 @@ class _InvestmentFormScreenState extends State<InvestmentFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.investment == null ? 'Add Transaction' : 'Edit Transaction')),
+      drawer: AppDrawer(),
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: Text(
+          widget.investment == null ? 'Add Transaction' : 'Edit Transaction',
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white),
+        ),
+        flexibleSpace: Container(decoration: const BoxDecoration(gradient: AppColors.heroGradient)),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        centerTitle: true,
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu_rounded, color: Colors.white),
+            onPressed: () => Get.back(),
+          ),
+        ),
+      ),
       body: isLoading
           ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(
@@ -160,7 +180,7 @@ class _InvestmentFormScreenState extends State<InvestmentFormScreen> {
                             TextFormField(
                               controller: amountController,
                               keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(labelText: 'Amount', border: OutlineInputBorder(), prefixText: '৳ '),
+                              decoration: const InputDecoration(labelText: 'Amount', border: OutlineInputBorder(), prefixText: 'BDT '),
                               validator: (val) => val!.isEmpty ? 'Required' : null,
                             ),
                             const SizedBox(height: 16),

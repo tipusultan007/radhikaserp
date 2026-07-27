@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'dart:convert';
 import '../../services/api_service.dart';
 import 'package:intl/intl.dart';
+import 'package:get/get.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/app_drawer.dart';
 
 class CashbookScreen extends StatefulWidget {
   const CashbookScreen({super.key});
@@ -66,10 +69,21 @@ class _CashbookScreenState extends State<CashbookScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey.shade100,
+      drawer: AppDrawer(),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Cashbook Summary'),
+        title: const Text('Cashbook Summary', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+        flexibleSpace: Container(decoration: const BoxDecoration(gradient: AppColors.heroGradient)),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
         elevation: 0,
+        centerTitle: true,
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu_rounded, color: Colors.white),
+            onPressed: () => Get.back(),
+          ),
+        ),
       ),
       body: Column(
         children: [
@@ -146,7 +160,7 @@ class _CashbookScreenState extends State<CashbookScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
                                   Text(
-                                    '${isDebit ? '+' : '-'} ৳${double.tryParse(entry['amount'].toString())?.toStringAsFixed(2) ?? '0.00'}',
+                                    '${isDebit ? '+' : '-'} BDT ${double.tryParse(entry['amount'].toString())?.toStringAsFixed(2) ?? '0.00'}',
                                     style: TextStyle(
                                       fontWeight: FontWeight.bold,
                                       fontSize: 16,
@@ -221,7 +235,7 @@ class _CashbookScreenState extends State<CashbookScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 const Text('Closing Balance', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w500)),
-                Text('৳${closingBalance.toStringAsFixed(2)}', style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold)),
+                Text('BDT ${closingBalance.toStringAsFixed(2)}', style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold)),
               ],
             ),
           ),
@@ -246,7 +260,7 @@ class _CashbookScreenState extends State<CashbookScreen> {
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
-              '৳${amount.toStringAsFixed(2)}',
+              'BDT ${amount.toStringAsFixed(2)}',
               style: TextStyle(color: textColor, fontSize: 15, fontWeight: FontWeight.bold),
             ),
           ),

@@ -4,6 +4,7 @@ import '../services/api_service.dart';
 import 'package:get/get.dart';
 import 'supplier_details_screen.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_drawer.dart';
 
 class SuppliersScreen extends StatefulWidget {
   const SuppliersScreen({super.key});
@@ -208,10 +209,28 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      drawer: AppDrawer(),
       appBar: AppBar(
-        title: const Text('Suppliers', style: TextStyle(fontWeight: FontWeight.bold)),
-        centerTitle: true,
+        title: const Text('Suppliers', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(gradient: AppColors.heroGradient),
+        ),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
         elevation: 0,
+        centerTitle: true,
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu_rounded, color: Colors.white),
+            onPressed: () {
+              if (Scaffold.maybeOf(context)?.hasDrawer ?? false) {
+                Scaffold.of(context).openDrawer();
+              } else {
+                Get.back();
+              }
+            },
+          ),
+        ),
       ),
       body: isLoading
         ? const Center(child: CircularProgressIndicator())
@@ -411,8 +430,8 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
                                       const SizedBox(width: 6),
                                       Text(
                                         hasPayable
-                                            ? 'Payable: ৳${payable.toStringAsFixed(2)}'
-                                            : 'Settled (৳0.00)',
+                                            ? 'Payable: BDT ${payable.toStringAsFixed(2)}'
+                                            : 'Settled (BDT 0.00)',
                                         style: TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.bold,

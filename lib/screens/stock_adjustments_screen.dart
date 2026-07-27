@@ -4,6 +4,8 @@ import '../services/api_service.dart';
 import 'package:get/get.dart';
 import 'adjustment_create_screen.dart';
 import 'adjustment_edit_screen.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_drawer.dart';
 
 class StockAdjustmentsScreen extends StatefulWidget {
   const StockAdjustmentsScreen({super.key});
@@ -112,7 +114,30 @@ class _StockAdjustmentsScreenState extends State<StockAdjustmentsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Stock Adjustments')),
+      drawer: AppDrawer(),
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: const Text('Stock Adjustments', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(gradient: AppColors.heroGradient),
+        ),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        centerTitle: true,
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu_rounded, color: Colors.white),
+            onPressed: () {
+              if (Scaffold.maybeOf(context)?.hasDrawer ?? false) {
+                Scaffold.of(context).openDrawer();
+              } else {
+                Get.back();
+              }
+            },
+          ),
+        ),
+      ),
       body: Column(
         children: [
           Container(

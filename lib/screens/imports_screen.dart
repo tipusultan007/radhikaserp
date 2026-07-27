@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'import_create_screen.dart';
 import 'import_details_screen.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_drawer.dart';
 
 class ImportsScreen extends StatefulWidget {
   const ImportsScreen({super.key});
@@ -125,13 +126,29 @@ class _ImportsScreenState extends State<ImportsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      drawer: AppDrawer(),
       backgroundColor: _surface,
       appBar: AppBar(
-        title: const Text('Purchases (Imports)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-        centerTitle: true,
+        title: const Text('Purchases (Imports)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(gradient: AppColors.heroGradient),
+        ),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
         elevation: 0,
-        backgroundColor: Colors.white,
-        foregroundColor: _textDark,
+        centerTitle: true,
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu_rounded, color: Colors.white),
+            onPressed: () {
+              if (Scaffold.maybeOf(context)?.hasDrawer ?? false) {
+                Scaffold.of(context).openDrawer();
+              } else {
+                Get.back();
+              }
+            },
+          ),
+        ),
       ),
       body: isLoading
         ? const Center(child: CircularProgressIndicator(color: _primary))
@@ -203,7 +220,7 @@ class _ImportsScreenState extends State<ImportsScreen> {
                               children: [
                                 const Text('Total Purchases', style: TextStyle(fontSize: 12, color: _textMuted, fontWeight: FontWeight.w500)),
                                 const SizedBox(height: 4),
-                                Text('৳${totalSpent.toStringAsFixed(2)}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: _primary)),
+                                Text('BDT ${totalSpent.toStringAsFixed(2)}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: _primary)),
                               ],
                             ),
                           ),
@@ -289,7 +306,7 @@ class _ImportsScreenState extends State<ImportsScreen> {
                                                   ),
                                                   const Spacer(),
                                                   Text(
-                                                    '৳${cost.toStringAsFixed(2)}',
+                                                    'BDT ${cost.toStringAsFixed(2)}',
                                                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: _primary),
                                                   ),
                                                 ],

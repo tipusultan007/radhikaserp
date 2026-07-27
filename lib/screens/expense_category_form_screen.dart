@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'dart:convert';
 import '../services/api_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_drawer.dart';
+import 'package:dropdown_search/dropdown_search.dart';
 
 class ExpenseCategoryFormScreen extends StatefulWidget {
   final Map<String, dynamic>? category;
@@ -102,13 +105,24 @@ class _ExpenseCategoryFormScreenState extends State<ExpenseCategoryFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      drawer: AppDrawer(),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(widget.category == null ? 'Add Category' : 'Edit Category', style: const TextStyle(fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black87,
+        title: Text(
+          widget.category == null ? 'Add Category' : 'Edit Category',
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white),
+        ),
+        flexibleSpace: Container(decoration: const BoxDecoration(gradient: AppColors.heroGradient)),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu_rounded, color: Colors.white),
+            onPressed: () => Get.back(),
+          ),
+        ),
       ),
       body: isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -150,30 +164,100 @@ class _ExpenseCategoryFormScreenState extends State<ExpenseCategoryFormScreen> {
                       icon: Icons.account_tree_outlined,
                       color: Colors.purple,
                       children: [
-                        DropdownButtonFormField<int>(
-                          value: selectedParentId,
-                          decoration: InputDecoration(
-                            labelText: 'Parent Category',
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                        DropdownSearch<dynamic>(
+                          popupProps: PopupProps.menu(
+                            showSearchBox: true,
+                            fit: FlexFit.loose,
+                            searchFieldProps: TextFieldProps(
+                              decoration: InputDecoration(
+                                hintText: 'Search...',
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                              ),
+                            ),
+                            menuProps: MenuProps(
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              elevation: 4,
+                            ),
                           ),
-                          items: [
-                            const DropdownMenuItem<int>(value: null, child: Text('-- None --')),
-                            ...parentCategories.map((c) => DropdownMenuItem<int>(value: c['id'], child: Text(c['name'])))
+                          items: (filter, loadProps) => [
+                            {'id': null, 'name': '-- None --'},
+                            ...parentCategories
                           ],
-                          onChanged: (val) => setState(() => selectedParentId = val),
+                          itemAsString: (item) => item['name']?.toString() ?? '',
+                          compareFn: (item1, item2) => item1['id']?.toString() == item2['id']?.toString(),
+                          selectedItem: selectedParentId == null
+                              ? {'id': null, 'name': '-- None --'}
+                              : parentCategories.firstWhere((c) => c['id']?.toString() == selectedParentId?.toString(), orElse: () => {'id': null, 'name': '-- None --'}),
+                          decoratorProps: DropDownDecoratorProps(
+                            decoration: InputDecoration(
+                              labelText: 'Parent Category',
+                              labelStyle: TextStyle(fontSize: 14, color: Colors.grey.shade700),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                              filled: true,
+                              fillColor: Colors.grey.shade50,
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                            ),
+                          ),
+                          onSelected: (item) {
+                            if (item != null) {
+                              setState(() {
+                                if (item['id'] == null) {
+                                  selectedParentId = null;
+                                } else {
+                                  selectedParentId = int.tryParse(item['id'].toString()) ?? item['id'];
+                                }
+                              });
+                            }
+                          },
                         ),
                         const SizedBox(height: 16),
-                        DropdownButtonFormField<int>(
-                          value: selectedCoaId,
-                          decoration: InputDecoration(
-                            labelText: 'Map to Account (COA)',
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                        DropdownSearch<dynamic>(
+                          popupProps: PopupProps.menu(
+                            showSearchBox: true,
+                            fit: FlexFit.loose,
+                            searchFieldProps: TextFieldProps(
+                              decoration: InputDecoration(
+                                hintText: 'Search COA...',
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                              ),
+                            ),
+                            menuProps: MenuProps(
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              elevation: 4,
+                            ),
                           ),
-                          items: [
-                            const DropdownMenuItem<int>(value: null, child: Text('-- None --')),
-                            ...chartOfAccounts.map((c) => DropdownMenuItem<int>(value: c['id'], child: Text('${c['name']} (${c['code']})')))
+                          items: (filter, loadProps) => [
+                            {'id': null, 'name': '-- None --', 'code': ''},
+                            ...chartOfAccounts
                           ],
-                          onChanged: (val) => setState(() => selectedCoaId = val),
+                          itemAsString: (item) => item['name']?.toString() ?? '',
+                          compareFn: (item1, item2) => item1['id']?.toString() == item2['id']?.toString(),
+                          selectedItem: selectedCoaId == null
+                              ? {'id': null, 'name': '-- None --', 'code': ''}
+                              : chartOfAccounts.firstWhere((c) => c['id']?.toString() == selectedCoaId?.toString(), orElse: () => {'id': null, 'name': '-- None --', 'code': ''}),
+                          decoratorProps: DropDownDecoratorProps(
+                            decoration: InputDecoration(
+                              labelText: 'Map to Account (COA)',
+                              labelStyle: TextStyle(fontSize: 14, color: Colors.grey.shade700),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                              filled: true,
+                              fillColor: Colors.grey.shade50,
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                            ),
+                          ),
+                          onSelected: (item) {
+                            if (item != null) {
+                              setState(() {
+                                if (item['id'] == null) {
+                                  selectedCoaId = null;
+                                } else {
+                                  selectedCoaId = int.tryParse(item['id'].toString()) ?? item['id'];
+                                }
+                              });
+                            }
+                          },
                         ),
                       ],
                     ),

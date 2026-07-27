@@ -1,7 +1,9 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'dart:convert';
 import '../services/api_service.dart';
 import 'package:get/get.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_drawer.dart';
 
 class SettlementsScreen extends StatefulWidget {
   const SettlementsScreen({super.key});
@@ -290,7 +292,7 @@ class _SettlementsScreenState extends State<SettlementsScreen> with SingleTicker
                         const SizedBox(width: 14),
                         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           const Text('Outstanding Balance', style: TextStyle(color: _danger, fontSize: 12, fontWeight: FontWeight.w600)),
-                          Text('T' + dueAmount.toString(), style: const TextStyle(fontWeight: FontWeight.bold, color: _danger, fontSize: 18)),
+                          Text('BDT ' + dueAmount.toString(), style: const TextStyle(fontWeight: FontWeight.bold, color: _danger, fontSize: 18)),
                         ])),
                       ]),
                     ),
@@ -400,33 +402,42 @@ class _SettlementsScreenState extends State<SettlementsScreen> with SingleTicker
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _surface,
+      drawer: AppDrawer(),
       appBar: AppBar(
-        title: const Text('Due Management', style: TextStyle(fontWeight: FontWeight.w700)),
-        backgroundColor: Colors.white,
-        foregroundColor: _textDark,
+        title: const Text('Due Management', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(gradient: AppColors.heroGradient),
+        ),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu_rounded, color: Colors.white),
+            onPressed: () {
+              if (Scaffold.maybeOf(context)?.hasDrawer ?? false) {
+                Scaffold.of(context).openDrawer();
+              } else {
+                Get.back();
+              }
+            },
+          ),
+        ),
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(56),
-          child: Container(
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              border: Border(bottom: BorderSide(color: _border)),
-            ),
-            child: TabBar(
-              controller: _tabController,
-              labelColor: _primary,
-              unselectedLabelColor: _textMuted,
-              labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-              indicatorColor: _primary,
-              indicatorWeight: 3,
-              indicatorSize: TabBarIndicatorSize.tab,
-              tabs: const [
-                Tab(text: 'Customer Dues'),
-                Tab(text: 'Supplier Payables'),
-              ],
-            ),
+          preferredSize: const Size.fromHeight(48),
+          child: TabBar(
+            controller: _tabController,
+            labelColor: Colors.white,
+            unselectedLabelColor: Colors.white70,
+            labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+            indicatorColor: Colors.white,
+            indicatorWeight: 3,
+            indicatorSize: TabBarIndicatorSize.tab,
+            tabs: const [
+              Tab(text: 'Customer Dues'),
+              Tab(text: 'Supplier Payables'),
+            ],
           ),
         ),
       ),
@@ -544,7 +555,7 @@ class _SettlementsScreenState extends State<SettlementsScreen> with SingleTicker
                 Row(children: [
                   Text(isCustomer ? 'Due:' : 'Payable:', style: const TextStyle(fontSize: 12, color: _textMuted, fontWeight: FontWeight.w500)),
                   const SizedBox(width: 6),
-                  Text('T' + amount.toString(), style: TextStyle(fontWeight: FontWeight.w800, color: _danger, fontSize: 15)),
+                  Text('BDT ' + amount.toString(), style: TextStyle(fontWeight: FontWeight.w800, color: _danger, fontSize: 15)),
                 ]),
               ])),
               Column(children: [

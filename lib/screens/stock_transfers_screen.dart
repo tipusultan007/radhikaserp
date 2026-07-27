@@ -4,6 +4,8 @@ import '../services/api_service.dart';
 import 'package:get/get.dart';
 import 'transfer_create_screen.dart';
 import 'transfer_details_screen.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_drawer.dart';
 
 class StockTransfersScreen extends StatefulWidget {
   const StockTransfersScreen({super.key});
@@ -126,7 +128,29 @@ class _StockTransfersScreenState extends State<StockTransfersScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Stock Transfers')),
+      drawer: AppDrawer(),
+      appBar: AppBar(
+        title: const Text('Stock Transfers', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(gradient: AppColors.heroGradient),
+        ),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        centerTitle: true,
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu_rounded, color: Colors.white),
+            onPressed: () {
+              if (Scaffold.maybeOf(context)?.hasDrawer ?? false) {
+                Scaffold.of(context).openDrawer();
+              } else {
+                Get.back();
+              }
+            },
+          ),
+        ),
+      ),
       body: Column(
         children: [
           Container(

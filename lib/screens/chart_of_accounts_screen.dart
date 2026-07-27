@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'dart:convert';
 import '../services/api_service.dart';
 import 'package:get/get.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_drawer.dart';
 
 class ChartOfAccountsScreen extends StatefulWidget {
   const ChartOfAccountsScreen({super.key});
@@ -52,8 +54,29 @@ class _ChartOfAccountsScreenState extends State<ChartOfAccountsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      drawer: AppDrawer(),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Chart of Accounts'),
+        title: const Text('Chart of Accounts', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(gradient: AppColors.heroGradient),
+        ),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        centerTitle: true,
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu_rounded, color: Colors.white),
+            onPressed: () {
+              if (Scaffold.maybeOf(context)?.hasDrawer ?? false) {
+                Scaffold.of(context).openDrawer();
+              } else {
+                Get.back();
+              }
+            },
+          ),
+        ),
       ),
       body: isLoading
         ? const Center(child: CircularProgressIndicator())
@@ -84,7 +107,7 @@ class _ChartOfAccountsScreenState extends State<ChartOfAccountsScreen> {
                       children: [
                         const Text('Balance', style: TextStyle(fontSize: 10, color: Colors.grey)),
                         Text(
-                          '৳${acc['current_balance']}',
+                          'BDT ${acc['current_balance']}',
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 14,

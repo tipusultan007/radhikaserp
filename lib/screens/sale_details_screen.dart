@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import '../services/api_service.dart';
 import 'sale_edit_screen.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_drawer.dart';
 
 class SaleDetailsScreen extends StatefulWidget {
   final Map<String, dynamic> sale;
@@ -218,20 +219,29 @@ class _SaleDetailsScreenState extends State<SaleDetailsScreen> {
     final currentStatus = _statusInfo(sale['delivery_status']);
 
     return Scaffold(
+      drawer: AppDrawer(),
       backgroundColor: Colors.grey.shade50,
       appBar: AppBar(
-        title: const Text('Invoice Details'),
+        title: const Text('Invoice Details', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+        flexibleSpace: Container(decoration: const BoxDecoration(gradient: AppColors.heroGradient)),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
         elevation: 0,
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black87,
+        centerTitle: true,
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu_rounded, color: Colors.white),
+            onPressed: () => Get.back(),
+          ),
+        ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.share, color: Colors.green),
+            icon: const Icon(Icons.share, color: Colors.white),
             onPressed: _shareInvoice,
             tooltip: 'Share / Download Invoice',
           ),
           IconButton(
-            icon: const Icon(Icons.edit, color: Colors.indigo),
+            icon: const Icon(Icons.edit, color: Colors.white),
             onPressed: () {
               Get.to(() => SaleEditScreen(sale: sale))?.then((updated) {
                 if (updated == true) Get.back();
@@ -433,10 +443,10 @@ class _SaleDetailsScreenState extends State<SaleDetailsScreen> {
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                 const SizedBox(height: 6),
-                Text('T' + (item['unit_price']?.toString() ?? '0') + '  x  ' + (item['qty']?.toString() ?? '0'),
+                Text('BDT ' + (item['unit_price']?.toString() ?? '0') + '  x  ' + (item['qty']?.toString() ?? '0'),
                     style: TextStyle(color: Colors.grey.shade700, fontSize: 14, fontWeight: FontWeight.w500)),
               ])),
-              Text('T' + (item['total_price']?.toString() ?? '0'),
+              Text('BDT ' + (item['total_price']?.toString() ?? '0'),
                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             ]),
           );
@@ -463,7 +473,7 @@ class _SaleDetailsScreenState extends State<SaleDetailsScreen> {
             decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(12)),
             child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               const Text('Paid Amount', style: TextStyle(fontWeight: FontWeight.w700, color: Colors.green, fontSize: 15)),
-              Text('T' + (sale['paid_amount']?.toString() ?? '0'), style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green, fontSize: 16)),
+              Text('BDT ' + (sale['paid_amount']?.toString() ?? '0'), style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green, fontSize: 16)),
             ]),
           ),
           if (double.tryParse(sale['due_amount']?.toString() ?? '0') != null &&
@@ -474,7 +484,7 @@ class _SaleDetailsScreenState extends State<SaleDetailsScreen> {
               decoration: BoxDecoration(color: Colors.red.shade50, borderRadius: BorderRadius.circular(12)),
               child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                 const Text('Due Amount', style: TextStyle(fontWeight: FontWeight.w700, color: Colors.red, fontSize: 15)),
-                Text('T' + (sale['due_amount']?.toString() ?? '0'), style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.red, fontSize: 16)),
+                Text('BDT ' + (sale['due_amount']?.toString() ?? '0'), style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.red, fontSize: 16)),
               ]),
             ),
           ],
@@ -489,7 +499,7 @@ class _SaleDetailsScreenState extends State<SaleDetailsScreen> {
       child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
         Text(label, style: TextStyle(color: isTotal ? Colors.black : Colors.grey.shade700,
             fontSize: isTotal ? 16 : 14, fontWeight: isTotal ? FontWeight.w800 : FontWeight.w500)),
-        Text('T' + value.toString(), style: TextStyle(color: Colors.black,
+        Text('BDT ' + value.toString(), style: TextStyle(color: Colors.black,
             fontSize: isTotal ? 20 : 15, fontWeight: isTotal ? FontWeight.w900 : FontWeight.w600)),
       ]),
     );

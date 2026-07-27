@@ -4,6 +4,8 @@ import '../services/api_service.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'repackaging_edit_screen.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_drawer.dart';
 
 class RepackagingDetailsScreen extends StatefulWidget {
   final int orderId;
@@ -43,7 +45,22 @@ class _RepackagingDetailsScreenState extends State<RepackagingDetailsScreen> {
   Widget build(BuildContext context) {
     if (isLoading || orderData == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Repackaging Details')),
+      drawer: AppDrawer(),
+        backgroundColor: AppColors.background,
+        appBar: AppBar(
+          title: const Text('Repackaging Details', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+          flexibleSpace: Container(decoration: const BoxDecoration(gradient: AppColors.heroGradient)),
+          backgroundColor: Colors.transparent,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          centerTitle: true,
+          leading: Builder(
+            builder: (context) => IconButton(
+              icon: const Icon(Icons.menu_rounded, color: Colors.white),
+              onPressed: () => Get.back(),
+            ),
+          ),
+        ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
@@ -58,15 +75,23 @@ class _RepackagingDetailsScreenState extends State<RepackagingDetailsScreen> {
     } catch (_) {}
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Repackaging Details'),
+        title: const Text('Repackaging Details', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+        flexibleSpace: Container(decoration: const BoxDecoration(gradient: AppColors.heroGradient)),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
         elevation: 0,
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black87,
+        centerTitle: true,
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu_rounded, color: Colors.white),
+            onPressed: () => Get.back(),
+          ),
+        ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.edit_outlined, color: Colors.blue),
+            icon: const Icon(Icons.edit_outlined, color: Colors.white),
             onPressed: () async {
               final result = await Get.to(() => RepackagingEditScreen(repackagingData: orderData!));
               if (result == true) {
@@ -295,7 +320,7 @@ class _RepackagingDetailsScreenState extends State<RepackagingDetailsScreen> {
                         children: [
                           Text('${pv['name'] ?? 'Unknown Variant'}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
                           const SizedBox(height: 4),
-                          Text('Unit Cost: ৳${item['unit_cost']}', style: TextStyle(color: Colors.grey.shade500, fontSize: 12)),
+                          Text('Unit Cost: BDT ${item['unit_cost']}', style: TextStyle(color: Colors.grey.shade500, fontSize: 12)),
                         ],
                       ),
                     ),

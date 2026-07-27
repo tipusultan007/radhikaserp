@@ -4,6 +4,7 @@ import '../services/api_service.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_drawer.dart';
 
 class JournalsScreen extends StatefulWidget {
   const JournalsScreen({super.key});
@@ -129,20 +130,32 @@ class _JournalsScreenState extends State<JournalsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      drawer: AppDrawer(),
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
-        title: const Text('General Journal', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF1E293B),
+        title: const Text('General Journal', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(gradient: AppColors.heroGradient),
+        ),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(color: Colors.grey.shade200, height: 1),
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu_rounded, color: Colors.white),
+            onPressed: () {
+              if (Scaffold.maybeOf(context)?.hasDrawer ?? false) {
+                Scaffold.of(context).openDrawer();
+              } else {
+                Get.back();
+              }
+            },
+          ),
         ),
         actions: [
           IconButton(
-            icon: Icon(Icons.refresh_rounded, color: Colors.grey.shade700),
+            icon: const Icon(Icons.refresh_rounded, color: Colors.white),
             tooltip: 'Refresh',
             onPressed: fetchJournals,
           )
@@ -288,7 +301,7 @@ class _JournalsScreenState extends State<JournalsScreen> {
                                                 const Text('Dr: ', style: TextStyle(color: Colors.grey, fontSize: 12, fontWeight: FontWeight.w500)),
                                                 Flexible(
                                                   child: Text(
-                                                    '৳${totalDebit.toStringAsFixed(2)}',
+                                                    'BDT ${totalDebit.toStringAsFixed(2)}',
                                                     style: TextStyle(color: Colors.green.shade700, fontWeight: FontWeight.bold, fontSize: 13),
                                                     maxLines: 1,
                                                     overflow: TextOverflow.ellipsis,
@@ -302,7 +315,7 @@ class _JournalsScreenState extends State<JournalsScreen> {
                                                 const Text('Cr: ', style: TextStyle(color: Colors.grey, fontSize: 12, fontWeight: FontWeight.w500)),
                                                 Flexible(
                                                   child: Text(
-                                                    '৳${totalCredit.toStringAsFixed(2)}',
+                                                    'BDT ${totalCredit.toStringAsFixed(2)}',
                                                     style: TextStyle(color: Colors.red.shade700, fontWeight: FontWeight.bold, fontSize: 13),
                                                     maxLines: 1,
                                                     overflow: TextOverflow.ellipsis,
@@ -356,7 +369,7 @@ class _JournalsScreenState extends State<JournalsScreen> {
                                               ),
                                             ),
                                             Text(
-                                              '৳${entry['amount']}',
+                                              'BDT ${entry['amount']}',
                                               style: TextStyle(
                                                 fontWeight: FontWeight.bold,
                                                 color: isDebit ? Colors.green.shade700 : Colors.red.shade700,

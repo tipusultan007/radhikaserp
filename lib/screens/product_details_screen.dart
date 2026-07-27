@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'dart:convert';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_drawer.dart';
 
 class ProductDetailsScreen extends StatefulWidget {
   final Map<String, dynamic> product;
@@ -319,7 +320,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                   TextField(controller: priceCtrl,
                     decoration: _fieldDecor('Selling Price', hint: '0.00',
                         prefix: const Padding(padding: EdgeInsets.symmetric(horizontal: 14),
-                            child: Text('T', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: _textMuted)))),
+                            child: Text('BDT ', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: _textMuted)))),
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   ),
                   const SizedBox(height: 24),
@@ -414,17 +415,26 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
     final isRaw = product['type'] == 'raw';
 
     return Scaffold(
+      drawer: AppDrawer(),
       backgroundColor: const Color(0xFFF1F5F9),
       appBar: AppBar(
-        title: const Text('Product Details', style: TextStyle(fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.white,
-        foregroundColor: _textDark,
+        title: const Text('Product Details', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+        flexibleSpace: Container(decoration: const BoxDecoration(gradient: AppColors.heroGradient)),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
         elevation: 0,
+        centerTitle: true,
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu_rounded, color: Colors.white),
+            onPressed: () => Get.back(),
+          ),
+        ),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: IconButton(
-              icon: const Icon(Icons.refresh_rounded),
+              icon: const Icon(Icons.refresh_rounded, color: Colors.white),
               onPressed: fetchProduct,
               tooltip: 'Refresh',
             ),
@@ -584,7 +594,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                           Padding(
                             padding: const EdgeInsets.all(16),
                             child: Row(children: [
-                              Expanded(child: _variantStat('Price', 'T' + (variant['price']?.toString() ?? '0'))),
+                              Expanded(child: _variantStat('Price', 'BDT ' + (variant['price']?.toString() ?? '0'))),
                               _vDivider(),
                               Expanded(child: _variantStat('SKU', variant['sku'] ?? 'N/A')),
                               _vDivider(),
