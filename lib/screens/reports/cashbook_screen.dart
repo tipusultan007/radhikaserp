@@ -120,36 +120,45 @@ class _CashbookScreenState extends State<CashbookScreen> {
                           child: Row(
                             children: [
                               Container(
-                                padding: const EdgeInsets.all(12),
+                                padding: const EdgeInsets.all(8),
                                 decoration: BoxDecoration(
                                   color: isDebit ? Colors.green.shade50 : Colors.red.shade50,
-                                  borderRadius: BorderRadius.circular(12),
+                                  borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Icon(
                                   isDebit ? Icons.arrow_downward : Icons.arrow_upward,
                                   color: isDebit ? Colors.green : Colors.red,
+                                  size: 18,
                                 ),
                               ),
-                              const SizedBox(width: 16),
+                              const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
                                       entry['journal']?['notes'] ?? entry['journal']?['journal_no'] ?? 'Transaction',
-                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.black87),
+                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.black87),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                     ),
                                     const SizedBox(height: 4),
                                     Row(
                                       children: [
-                                        Icon(Icons.account_balance_wallet, size: 14, color: Colors.grey.shade600),
+                                        Icon(Icons.account_balance_wallet, size: 12, color: Colors.grey.shade600),
                                         const SizedBox(width: 4),
-                                        Text(accountName, style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
+                                        Flexible(
+                                          child: Text(
+                                            accountName,
+                                            style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
                                         if (formattedTime.isNotEmpty) ...[
                                           const SizedBox(width: 8),
-                                          Icon(Icons.access_time, size: 14, color: Colors.grey.shade400),
+                                          Icon(Icons.access_time, size: 12, color: Colors.grey.shade400),
                                           const SizedBox(width: 2),
-                                          Text(formattedTime, style: TextStyle(color: Colors.grey.shade500, fontSize: 12)),
+                                          Text(formattedTime, style: TextStyle(color: Colors.grey.shade500, fontSize: 11)),
                                         ]
                                       ],
                                     ),
