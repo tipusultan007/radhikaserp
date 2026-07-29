@@ -72,6 +72,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
     
     DateTime? pickedDate;
     String shippingAddress = '';
+    String deliveryMethod = 'manual';
+    int deliveryType = 1;
     bool isConfirmed = false;
 
     await Get.defaultDialog(
@@ -148,7 +150,47 @@ class _ProductsScreenState extends State<ProductsScreen> {
                   ),
                 ),
                 maxLines: 2,
-              )
+              ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String>(
+                decoration: InputDecoration(
+                  labelText: 'Delivery Method'.tr,
+                  prefixIcon: const Icon(Icons.local_shipping_outlined),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                value: deliveryMethod,
+                items: [
+                  DropdownMenuItem(value: 'manual', child: Text('Manual / Standard'.tr)),
+                  DropdownMenuItem(value: 'pickup', child: Text('Pickup'.tr)),
+                  DropdownMenuItem(value: 'own_delivery', child: Text('Own Delivery'.tr)),
+                  DropdownMenuItem(value: 'steadfast', child: Text('Steadfast Courier'.tr)),
+                ],
+                onChanged: (val) {
+                  if (val != null) {
+                    setDialogState(() => deliveryMethod = val);
+                  }
+                },
+              ),
+              if (deliveryMethod == 'steadfast') ...[
+                const SizedBox(height: 16),
+                DropdownButtonFormField<int>(
+                  decoration: InputDecoration(
+                    labelText: 'Delivery Type'.tr,
+                    prefixIcon: const Icon(Icons.map_outlined),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  value: deliveryType,
+                  items: [
+                    DropdownMenuItem(value: 1, child: Text('Point Delivery (Default)'.tr)),
+                    DropdownMenuItem(value: 0, child: Text('Home Delivery'.tr)),
+                  ],
+                  onChanged: (val) {
+                    if (val != null) {
+                      setDialogState(() => deliveryType = val);
+                    }
+                  },
+                ),
+              ],
             ],
           );
         }
@@ -180,6 +222,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
 
     final payload = {
       'items': items,
+      'delivery_method': deliveryMethod,
+      'delivery_type': deliveryType,
       if (pickedDate != null) 'estimate_delivery_date': pickedDate!.toIso8601String().split('T')[0],
       if (shippingAddress.isNotEmpty) 'shipping_address': shippingAddress,
     };
