@@ -165,13 +165,13 @@ class _SaleEditScreenState extends State<SaleEditScreen> {
     setState(() {
       final existing = cart.firstWhereOrNull((item) => item['id'] == variant['id']);
       if (existing != null) {
-        existing['qty']++;
+        existing['qty'] += 1.0;
       } else {
         cart.add({
           'id': variant['id'],
           'name': variant['name'],
           'price': _getVariantPrice(variant),
-          'qty': 1,
+          'qty': 1.0,
         });
       }
     });
@@ -182,7 +182,7 @@ class _SaleEditScreenState extends State<SaleEditScreen> {
       final index = cart.indexWhere((item) => item['id'] == variant['id']);
       if (index != -1) {
         if (cart[index]['qty'] > 1) {
-          cart[index]['qty']--;
+          cart[index]['qty'] -= 1.0;
         } else {
           cart.removeAt(index);
         }
@@ -218,13 +218,46 @@ class _SaleEditScreenState extends State<SaleEditScreen> {
     );
   }
 
-  int getQtyInCart(int variantId) {
-    final existing = cart.firstWhereOrNull((item) => item['id'] == variantId);
-    return existing != null ? existing['qty'] : 0;
+  void editQty(Map<String, dynamic> item, int index, Function setSheetState) {
+    final qtyController = TextEditingController(text: item['qty'].toString());
+    Get.dialog(
+      AlertDialog(
+        title: Text('Edit Quantity - ${item['name']}'),
+        content: TextField(
+          controller: qtyController,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: const InputDecoration(labelText: 'Quantity', border: OutlineInputBorder()),
+          autofocus: true,
+        ),
+        actions: [
+          TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () {
+              final newQty = double.tryParse(qtyController.text);
+              if (newQty != null && newQty > 0) {
+                setState(() => cart[index]['qty'] = newQty);
+                setSheetState(() {});
+                Get.back();
+              } else if (newQty == 0) {
+                setState(() => cart.removeAt(index));
+                setSheetState(() {});
+                Get.back();
+              }
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
   }
 
-  double get subtotal => cart.fold(0.0, (sum, item) => sum + (item['price'] * item['qty']));
-  int get totalItems => cart.fold(0, (sum, item) => sum + (item['qty'] as int));
+  double getQtyInCart(int variantId) {
+    final existing = cart.firstWhereOrNull((item) => item['id'] == variantId);
+    return existing != null ? (existing['qty'] as num).toDouble() : 0.0;
+  }
+
+  double get subtotal => cart.fold(0.0, (sum, item) => sum + (item['price'] * (item['qty'] as num).toDouble()));
+  double get totalItems => cart.fold(0.0, (sum, item) => sum + (item['qty'] as num).toDouble());
   
   double get total {
     double delivery = double.tryParse(deliveryChargeController.text) ?? 0.0;
@@ -458,16 +491,19 @@ class _SaleEditScreenState extends State<SaleEditScreen> {
                                       InkWell(
                                         onTap: () {
                                           setState(() {
-                                            if (item['qty'] > 1) item['qty']--; else cart.removeAt(index);
+                                            if (item['qty'] > 1) item['qty'] -= 1.0; else cart.removeAt(index);
                                           });
                                           setSheetState(() {});
                                         },
                                         child: Container(decoration: BoxDecoration(color: Colors.red.shade100, borderRadius: BorderRadius.circular(4)), padding: const EdgeInsets.all(4), child: const Icon(Icons.remove, size: 16, color: Colors.red)),
                                       ),
-                                      Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Text('${item['qty']}', style: const TextStyle(fontWeight: FontWeight.bold))),
+                                      InkWell(
+                                        onTap: () => editQty(item, index, setSheetState),
+                                        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Text(item['qty'].toStringAsFixed(3).replaceAll(RegExp(r"([.]*0+)(?!.*\d)"), ""), style: const TextStyle(fontWeight: FontWeight.bold))),
+                                      ),
                                       InkWell(
                                         onTap: () {
-                                          setState(() => item['qty']++);
+                                          setState(() => item['qty'] += 1.0);
                                           setSheetState(() {});
                                         },
                                         child: Container(decoration: BoxDecoration(color: Colors.green.shade100, borderRadius: BorderRadius.circular(4)), padding: const EdgeInsets.all(4), child: const Icon(Icons.add, size: 16, color: Colors.green)),
@@ -480,7 +516,7 @@ class _SaleEditScreenState extends State<SaleEditScreen> {
                                     child: Row(
                                       mainAxisAlignment: MainAxisAlignment.end,
                                       children: [
-                                        Flexible(child: Text('BDT ${item['price'] * item['qty']}', style: const TextStyle(fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis)),
+                                        Flexible(child: Text('BDT ${(item['price'] * (item['qty'] as num).toDouble()).toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis)),
                                         const SizedBox(width: 2),
                                         const Icon(Icons.edit, size: 12, color: Colors.grey),
                                       ],
@@ -495,9 +531,9 @@ class _SaleEditScreenState extends State<SaleEditScreen> {
                       const SizedBox(height: 24),
                       Row(
                         children: [
-                          Expanded(child: TextField(controller: discountController, decoration: const InputDecoration(labelText: 'Discount', prefixText: 'BDT ', border: OutlineInputBorder()), keyboardType: TextInputType.number, onChanged: (_) => setSheetState(() {}))),
+                          Expanded(child: TextField(controller: discountController, decoration: const InputDecoration(labelText: 'Discount', prefixText: 'BDT ', border: OutlineInputBorder()), keyboardType: const TextInputType.numberWithOptions(decimal: true), onChanged: (_) => setSheetState(() {}))),
                           const SizedBox(width: 12),
-                          Expanded(child: TextField(controller: deliveryChargeController, decoration: const InputDecoration(labelText: 'Delivery', prefixText: 'BDT ', border: OutlineInputBorder()), keyboardType: TextInputType.number, onChanged: (_) => setSheetState(() {}))),
+                          Expanded(child: TextField(controller: deliveryChargeController, decoration: const InputDecoration(labelText: 'Delivery', prefixText: 'BDT ', border: OutlineInputBorder()), keyboardType: const TextInputType.numberWithOptions(decimal: true), onChanged: (_) => setSheetState(() {}))),
                         ],
                       ),
                       const SizedBox(height: 16),

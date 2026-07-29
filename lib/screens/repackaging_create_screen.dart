@@ -16,12 +16,12 @@ class RepackagingCreateScreen extends StatefulWidget {
 class _RepackagingCreateScreenState extends State<RepackagingCreateScreen> {
   bool isLoading = true;
   List<dynamic> warehouses = [];
-  List<dynamic> rawProducts = [];
+  List<dynamic> inputProducts = [];
   List<dynamic> variants = [];
 
   int? selectedWarehouseId;
   DateTime selectedDate = DateTime.now();
-  int? inputProductId;
+  String? inputItem;
   List<Map<String, dynamic>> outputs = [
     {'variant_id': null, 'qtyCtrl': TextEditingController()}
   ];
@@ -49,7 +49,7 @@ class _RepackagingCreateScreenState extends State<RepackagingCreateScreen> {
         final d = jsonDecode(res.body);
         setState(() {
           warehouses = d['warehouses'] ?? [];
-          rawProducts = d['raw_products'] ?? [];
+          inputProducts = d['input_products'] ?? [];
           variants = d['variants'] ?? [];
         });
       }
@@ -61,7 +61,7 @@ class _RepackagingCreateScreenState extends State<RepackagingCreateScreen> {
   }
 
   void _calculateYield() {
-    if (inputProductId == null || inputQtyCtrl.text.isEmpty) {
+    if (inputItem == null || inputQtyCtrl.text.isEmpty) {
       setState(() {
         _inputUnitDisplay = '';
         _outputWeightDisplay = '';
@@ -70,9 +70,24 @@ class _RepackagingCreateScreenState extends State<RepackagingCreateScreen> {
       return;
     }
 
-    final inputProduct = rawProducts.firstWhere((p) => p['id'] == inputProductId, orElse: () => {});
-    final inputUnit = inputProduct['unit']?['short_name']?.toString() ?? '';
+    final parts = inputItem!.split('_');
+    final inputType = parts[0];
+    final inputId = int.tryParse(parts[1]);
+
+    Map<String, dynamic> inputProduct = {};
+    double inputUnitQty = 1.0;
+
+    if (inputType == 'product') {
+      inputProduct = inputProducts.firstWhere((p) => p['id'] == inputId, orElse: () => <String, dynamic>{});
+    } else {
+      final variant = variants.firstWhere((v) => v['id'] == inputId, orElse: () => <String, dynamic>{});
+      inputProduct = (variant['product'] as Map<String, dynamic>?) ?? <String, dynamic>{};
+      inputUnitQty = double.tryParse(variant['unit_qty']?.toString() ?? '1') ?? 1.0;
+    }
+
+    final inputBaseUnit = inputProduct['unit']?['short_name']?.toString() ?? '';
     final inputQty = double.tryParse(inputQtyCtrl.text) ?? 0.0;
+    final inputRawWeight = inputQty * inputUnitQty;
     
     double totalOutputWeight = 0;
     for (var output in outputs) {
@@ -85,18 +100,18 @@ class _RepackagingCreateScreenState extends State<RepackagingCreateScreen> {
     }
 
     setState(() {
-      _inputUnitDisplay = inputUnit;
-      _outputWeightDisplay = '${totalOutputWeight.toStringAsFixed(2)} $inputUnit';
+      _inputUnitDisplay = inputType == 'variant' ? 'Pkg' : inputBaseUnit;
+      _outputWeightDisplay = '${totalOutputWeight.toStringAsFixed(2)} $inputBaseUnit';
 
       if (inputQty > 0 && totalOutputWeight > 0) {
-        if (inputUnit == 'kg' || inputUnit == 'ltr') {
-          final diff = totalOutputWeight - inputQty;
+        if (inputBaseUnit == 'kg' || inputBaseUnit == 'ltr') {
+          final diff = totalOutputWeight - inputRawWeight;
           if (diff > 0) {
-            _yieldSummary = 'Yield Gain of ${diff.toStringAsFixed(2)} $inputUnit detected. Output weight is greater than input.';
+            _yieldSummary = 'Yield Gain of ${diff.toStringAsFixed(2)} $inputBaseUnit detected. Output weight is greater than input.';
             _yieldColor = Colors.amber.shade900;
             _yieldIcon = Icons.warning_amber_rounded;
           } else if (diff < 0) {
-            _yieldSummary = 'Yield Loss of ${diff.abs().toStringAsFixed(2)} $inputUnit detected. Output weight is less than input.';
+            _yieldSummary = 'Yield Loss of ${diff.abs().toStringAsFixed(2)} $inputBaseUnit detected. Output weight is less than input.';
             _yieldColor = Colors.red.shade700;
             _yieldIcon = Icons.trending_down_rounded;
           } else {
@@ -105,7 +120,7 @@ class _RepackagingCreateScreenState extends State<RepackagingCreateScreen> {
             _yieldIcon = Icons.check_circle_rounded;
           }
         } else {
-           _yieldSummary = 'Yield comparison not applicable for base unit "$inputUnit".';
+           _yieldSummary = 'Yield comparison not applicable for base unit "$inputBaseUnit".';
            _yieldColor = Colors.grey.shade700;
            _yieldIcon = Icons.info_outline;
         }
@@ -118,7 +133,7 @@ class _RepackagingCreateScreenState extends State<RepackagingCreateScreen> {
   Future<void> saveRepackaging() async {
     final validOutputs = outputs.where((o) => o['variant_id'] != null && o['qtyCtrl'].text.isNotEmpty).toList();
 
-    if (selectedWarehouseId == null || inputProductId == null || inputQtyCtrl.text.isEmpty || validOutputs.isEmpty) {
+    if (selectedWarehouseId == null || inputItem == null || inputQtyCtrl.text.isEmpty || validOutputs.isEmpty) {
       Get.snackbar('Error', 'Please fill all required fields and at least one output', backgroundColor: Colors.red.shade50, colorText: Colors.red.shade900);
       return;
     }
@@ -131,7 +146,7 @@ class _RepackagingCreateScreenState extends State<RepackagingCreateScreen> {
     final data = {
       'warehouse_id': selectedWarehouseId,
       'date': DateFormat('yyyy-MM-dd').format(selectedDate),
-      'input_product_id': inputProductId,
+      'input_item': inputItem,
       'input_qty': inputQtyCtrl.text,
       'outputs': outputsPayload,
       'expenses': expensesCtrl.text.isEmpty ? '0' : expensesCtrl.text,
@@ -285,16 +300,27 @@ class _RepackagingCreateScreenState extends State<RepackagingCreateScreen> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  DropdownButtonFormField<int>(
-                    initialValue: inputProductId,
-                    decoration: _buildCompactInputDecoration('Raw Material to Consume *', Icons.inventory_2_outlined),
-                    items: rawProducts.map((p) => DropdownMenuItem<int>(
-                      value: p['id'],
-                      child: Text('${p['name']} (${p['unit']?['short_name'] ?? ''})', style: const TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis),
-                    )).toList(),
+                  DropdownButtonFormField<String>(
+                    initialValue: inputItem,
+                    decoration: _buildCompactInputDecoration('Material to Consume *', Icons.inventory_2_outlined),
+                    items: [
+                      ...inputProducts.map((p) => DropdownMenuItem<String>(
+                        value: 'product_${p['id']}',
+                        child: Text('${p['name']} (${p['unit']?['short_name'] ?? ''})', style: const TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis),
+                      )),
+                      ...variants.map((v) {
+                        String pName = v['product']?['name'] ?? '';
+                        String vName = v['name'] ?? '';
+                        final name = (vName == pName || vName == 'Default') ? pName : '$pName - $vName';
+                        return DropdownMenuItem<String>(
+                          value: 'variant_${v['id']}',
+                          child: Text('$name (Packaged)', style: const TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis),
+                        );
+                      }),
+                    ],
                     onChanged: (val) {
                       setState(() {
-                        inputProductId = val;
+                        inputItem = val;
                         _calculateYield();
                       });
                     },
