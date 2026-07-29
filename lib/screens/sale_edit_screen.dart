@@ -119,6 +119,8 @@ class _SaleEditScreenState extends State<SaleEditScreen> {
               'id': v['id'],
               'name': '$baseName (${v['unit_qty']} $unitName)',
               'price': double.tryParse(v['price'].toString()) ?? 0.0,
+              'dealer_price': double.tryParse(v['dealer_price']?.toString() ?? '') ?? 0.0,
+              'special_dealer_price': double.tryParse(v['special_dealer_price']?.toString() ?? '') ?? 0.0,
             });
           }
         }
@@ -146,6 +148,18 @@ class _SaleEditScreenState extends State<SaleEditScreen> {
     });
   }
 
+  double _getVariantPrice(dynamic variant) {
+    if (widget.sale['customer'] == null) return variant['price'];
+    final customerType = widget.sale['customer']['customer_type'] ?? 'customer';
+
+    if (customerType == 'dealer' && variant['dealer_price'] > 0) {
+      return variant['dealer_price'];
+    } else if (customerType == 'special_dealer' && variant['special_dealer_price'] > 0) {
+      return variant['special_dealer_price'];
+    }
+    return variant['price'];
+  }
+
   void addToCart(dynamic variant) {
     setState(() {
       final existing = cart.firstWhereOrNull((item) => item['id'] == variant['id']);
@@ -155,7 +169,7 @@ class _SaleEditScreenState extends State<SaleEditScreen> {
         cart.add({
           'id': variant['id'],
           'name': variant['name'],
-          'price': variant['price'],
+          'price': _getVariantPrice(variant),
           'qty': 1,
         });
       }

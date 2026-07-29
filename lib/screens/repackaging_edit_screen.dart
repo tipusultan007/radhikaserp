@@ -24,10 +24,9 @@ class _RepackagingEditScreenState extends State<RepackagingEditScreen> {
   int? selectedWarehouseId;
   DateTime selectedDate = DateTime.now();
   int? inputProductId;
-  int? outputVariantId;
+  List<Map<String, dynamic>> outputs = [];
   
   TextEditingController inputQtyCtrl = TextEditingController();
-  TextEditingController outputQtyCtrl = TextEditingController();
   TextEditingController expensesCtrl = TextEditingController();
   TextEditingController notesCtrl = TextEditingController();
 
@@ -64,8 +63,14 @@ class _RepackagingEditScreenState extends State<RepackagingEditScreen> {
           }
 
           if ((widget.repackagingData['outputs'] as List?)?.isNotEmpty ?? false) {
-            outputVariantId = widget.repackagingData['outputs'][0]['product_variant_id'];
-            outputQtyCtrl.text = widget.repackagingData['outputs'].fold(0.0, (sum, item) => sum + (double.tryParse(item['qty_produced'].toString()) ?? 0.0)).toString();
+            outputs = (widget.repackagingData['outputs'] as List).map((outputData) {
+              return {
+                'variant_id': outputData['product_variant_id'],
+                'qtyCtrl': TextEditingController(text: double.tryParse(outputData['qty_produced'].toString())?.toString() ?? ''),
+              };
+            }).toList();
+          } else {
+            outputs = [{'variant_id': null, 'qtyCtrl': TextEditingController()}];
           }
 
           if ((widget.repackagingData['adjustments'] as List?)?.isNotEmpty ?? false) {
@@ -84,7 +89,7 @@ class _RepackagingEditScreenState extends State<RepackagingEditScreen> {
   }
 
   void _calculateYield() {
-    if (inputProductId == null || outputVariantId == null || inputQtyCtrl.text.isEmpty || outputQtyCtrl.text.isEmpty) {
+    if (inputProductId == null || inputQtyCtrl.text.isEmpty) {
       setState(() {
         _inputUnitDisplay = '';
         _outputWeightDisplay = '';
@@ -94,21 +99,24 @@ class _RepackagingEditScreenState extends State<RepackagingEditScreen> {
     }
 
     final inputProduct = rawProducts.firstWhere((p) => p['id'] == inputProductId, orElse: () => {});
-    final outputVariant = variants.firstWhere((v) => v['id'] == outputVariantId, orElse: () => {});
-    
     final inputUnit = inputProduct['unit']?['short_name']?.toString() ?? '';
-    final unitQty = double.tryParse(outputVariant['unit_qty']?.toString() ?? '1') ?? 1.0;
-    
     final inputQty = double.tryParse(inputQtyCtrl.text) ?? 0.0;
-    final outputQty = double.tryParse(outputQtyCtrl.text) ?? 0.0;
     
-    final totalOutputWeight = outputQty * unitQty;
+    double totalOutputWeight = 0;
+    for (var output in outputs) {
+      if (output['variant_id'] != null && output['qtyCtrl'].text.isNotEmpty) {
+        final variant = variants.firstWhere((v) => v['id'] == output['variant_id'], orElse: () => {});
+        final unitQty = double.tryParse(variant['unit_qty']?.toString() ?? '1') ?? 1.0;
+        final qty = double.tryParse(output['qtyCtrl'].text) ?? 0.0;
+        totalOutputWeight += (qty * unitQty);
+      }
+    }
 
     setState(() {
       _inputUnitDisplay = inputUnit;
       _outputWeightDisplay = '${totalOutputWeight.toStringAsFixed(2)} $inputUnit';
 
-      if (inputQty > 0 && outputQty > 0) {
+      if (inputQty > 0 && totalOutputWeight > 0) {
         if (inputUnit == 'kg' || inputUnit == 'ltr') {
           final diff = totalOutputWeight - inputQty;
           if (diff > 0) {
@@ -136,18 +144,24 @@ class _RepackagingEditScreenState extends State<RepackagingEditScreen> {
   }
 
   Future<void> saveRepackaging() async {
-    if (selectedWarehouseId == null || inputProductId == null || outputVariantId == null || inputQtyCtrl.text.isEmpty || outputQtyCtrl.text.isEmpty) {
-      Get.snackbar('Error', 'Please fill all required fields', backgroundColor: Colors.red.shade50, colorText: Colors.red.shade900);
+    final validOutputs = outputs.where((o) => o['variant_id'] != null && o['qtyCtrl'].text.isNotEmpty).toList();
+
+    if (selectedWarehouseId == null || inputProductId == null || inputQtyCtrl.text.isEmpty || validOutputs.isEmpty) {
+      Get.snackbar('Error', 'Please fill all required fields and at least one output', backgroundColor: Colors.red.shade50, colorText: Colors.red.shade900);
       return;
     }
+
+    final outputsPayload = validOutputs.map((o) => {
+      'variant_id': o['variant_id'],
+      'qty': o['qtyCtrl'].text,
+    }).toList();
 
     final data = {
       'warehouse_id': selectedWarehouseId,
       'date': DateFormat('yyyy-MM-dd').format(selectedDate),
       'input_product_id': inputProductId,
       'input_qty': inputQtyCtrl.text,
-      'output_variant_id': outputVariantId,
-      'output_qty': outputQtyCtrl.text,
+      'outputs': outputsPayload,
       'expenses': expensesCtrl.text.isEmpty ? '0' : expensesCtrl.text,
       'notes': notesCtrl.text,
     };
@@ -365,48 +379,101 @@ class _RepackagingEditScreenState extends State<RepackagingEditScreen> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  DropdownButtonFormField<int>(
-                    initialValue: outputVariantId,
-                    decoration: _buildCompactInputDecoration('Finished Product Variant *', Icons.check_circle_outline_rounded),
-                    items: variants.map((v) {
-                      String pName = v['product']?['name'] ?? '';
-                      String vName = v['name'] ?? '';
-                      final name = (vName == pName || vName == 'Default') ? pName : '$pName - $vName';
-                      return DropdownMenuItem<int>(
-                        value: v['id'],
-                        child: Text(name, style: const TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis),
-                      );
-                    }).toList(),
-                    onChanged: (val) {
-                      setState(() {
-                        outputVariantId = val;
-                        _calculateYield();
-                      });
-                    },
-                    isExpanded: true,
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: outputQtyCtrl,
-                          decoration: _buildCompactInputDecoration('Qty Produced (Packs) *', Icons.inventory_rounded),
-                          style: const TextStyle(fontSize: 13),
-                          keyboardType: TextInputType.number,
-                          onChanged: (_) => _calculateYield(),
+                  ...outputs.asMap().entries.map((entry) {
+                    int idx = entry.key;
+                    var output = entry.value;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12.0),
+                      child: Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade50,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Colors.grey.shade200),
+                        ),
+                        child: Column(
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: DropdownButtonFormField<int>(
+                                    value: output['variant_id'],
+                                    decoration: _buildCompactInputDecoration('Finished Product Variant *', Icons.check_circle_outline_rounded),
+                                    items: variants.map((v) {
+                                      String pName = v['product']?['name'] ?? '';
+                                      String vName = v['name'] ?? '';
+                                      final name = (vName == pName || vName == 'Default') ? pName : '$pName - $vName';
+                                      return DropdownMenuItem<int>(
+                                        value: v['id'],
+                                        child: Text(name, style: const TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis),
+                                      );
+                                    }).toList(),
+                                    onChanged: (val) {
+                                      setState(() {
+                                        output['variant_id'] = val;
+                                        _calculateYield();
+                                      });
+                                    },
+                                    isExpanded: true,
+                                  ),
+                                ),
+                                if (outputs.length > 1)
+                                  IconButton(
+                                    icon: const Icon(Icons.remove_circle_outline, color: Colors.red),
+                                    onPressed: () {
+                                      setState(() {
+                                        outputs.removeAt(idx);
+                                        _calculateYield();
+                                      });
+                                    },
+                                  )
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: TextField(
+                                    controller: output['qtyCtrl'],
+                                    decoration: _buildCompactInputDecoration('Qty Produced (Packs) *', Icons.inventory_rounded),
+                                    style: const TextStyle(fontSize: 13),
+                                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                    onChanged: (_) => _calculateYield(),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
                       ),
-                      if (_outputWeightDisplay.isNotEmpty && outputQtyCtrl.text.isNotEmpty) ...[
-                        const SizedBox(width: 10),
+                    );
+                  }),
+                  Center(
+                    child: TextButton.icon(
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('Add Another Output'),
+                      onPressed: () {
+                        setState(() {
+                          outputs.add({'variant_id': null, 'qtyCtrl': TextEditingController()});
+                        });
+                      },
+                      style: TextButton.styleFrom(foregroundColor: Colors.green.shade700),
+                    ),
+                  ),
+                  if (_outputWeightDisplay.isNotEmpty) ...[
+                    const Divider(height: 20),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Text('Total Output Weight: ', style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                           decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(8)),
-                          child: Text(_outputWeightDisplay, style: TextStyle(color: Colors.green.shade700, fontWeight: FontWeight.bold, fontSize: 12)),
+                          child: Text(_outputWeightDisplay, style: TextStyle(color: Colors.green.shade700, fontWeight: FontWeight.bold, fontSize: 13)),
                         ),
                       ],
-                    ],
-                  ),
+                    ),
+                  ],
                 ],
               ),
             ),

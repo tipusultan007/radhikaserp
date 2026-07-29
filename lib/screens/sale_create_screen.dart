@@ -80,6 +80,8 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
               'id': v['id'],
               'name': '$baseName (${v['unit_qty']} $unitName)',
               'price': double.tryParse(v['price'].toString()) ?? 0.0,
+              'dealer_price': double.tryParse(v['dealer_price']?.toString() ?? '') ?? 0.0,
+              'special_dealer_price': double.tryParse(v['special_dealer_price']?.toString() ?? '') ?? 0.0,
             });
           }
         }
@@ -108,6 +110,30 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
     });
   }
 
+  double _getVariantPrice(dynamic variant) {
+    if (selectedCustomerId == null) return variant['price'];
+    final customer = customers.firstWhereOrNull((c) => c['id'] == selectedCustomerId);
+    final customerType = customer?['customer_type'] ?? 'customer';
+
+    if (customerType == 'dealer' && variant['dealer_price'] > 0) {
+      return variant['dealer_price'];
+    } else if (customerType == 'special_dealer' && variant['special_dealer_price'] > 0) {
+      return variant['special_dealer_price'];
+    }
+    return variant['price'];
+  }
+
+  void _updateCartPrices() {
+    setState(() {
+      for (var item in cart) {
+        final variant = allVariants.firstWhereOrNull((v) => v['id'] == item['id']);
+        if (variant != null) {
+          item['price'] = _getVariantPrice(variant);
+        }
+      }
+    });
+  }
+
   void addToCart(dynamic variant) {
     setState(() {
       final existing = cart.firstWhereOrNull((item) => item['id'] == variant['id']);
@@ -117,7 +143,7 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
         cart.add({
           'id': variant['id'],
           'name': variant['name'],
-          'price': variant['price'],
+          'price': _getVariantPrice(variant),
           'qty': 1,
         });
       }
@@ -361,6 +387,7 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
                         onSelected: (dynamic c) {
                           if (c != null) {
                             setState(() => selectedCustomerId = c['id']);
+                            _updateCartPrices();
                             setSheetState(() {});
                           }
                         },
