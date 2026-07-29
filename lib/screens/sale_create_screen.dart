@@ -30,6 +30,7 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
   DateTime? estimateDeliveryDate;
   String deliveryStatus = 'pending';
   String deliveryMethod = 'manual';
+  int deliveryType = 1; // 1 = Point, 0 = Home
   bool isPromotional = false;
 
   List<Map<String, dynamic>> cart = [];
@@ -200,8 +201,21 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
   int get totalItems => cart.fold(0, (sum, item) => sum + (item['qty'] as int));
   
   double get total {
+    double delivery = double.tryParse(deliveryChargeController.text) ?? 0.0;
+    
+    // Auto-calculate Steadfast Point Delivery Charge
+    if (deliveryMethod == 'steadfast' && deliveryType == 1) {
+      double totalWeight = 0;
+      for (var item in cart) {
+        final variant = allVariants.firstWhereOrNull((v) => v['id'] == item['id']);
+        final unitQty = variant != null && variant['unit_qty'] != null ? (variant['unit_qty'] as num).toDouble() : 1.0;
+        totalWeight += (item['qty'] as num).toDouble() * unitQty;
+      }
+      delivery = (totalWeight <= 0 ? 1 : totalWeight.ceil()) * 20.0;
+      deliveryChargeController.text = delivery.toStringAsFixed(0);
+    }
+
     final discount = double.tryParse(discountController.text) ?? 0.0;
-    final delivery = double.tryParse(deliveryChargeController.text) ?? 0.0;
     return (subtotal + delivery - discount) > 0 ? (subtotal + delivery - discount) : 0;
   }
 
@@ -229,6 +243,7 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
       'estimate_delivery_date': estimateDeliveryDate?.toIso8601String().split('T')[0],
       'delivery_status': deliveryStatus,
       'delivery_method': deliveryMethod,
+      'delivery_type': deliveryType,
       'items': cart.map((c) => {
         'product_variant_id': c['id'],
         'qty': c['qty'],
@@ -344,7 +359,7 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
                       DropdownButtonFormField<String>(
                         decoration: const InputDecoration(labelText: 'Delivery Method', border: OutlineInputBorder()),
                         value: deliveryMethod,
-                        items: ['manual', 'pickup', 'steadfast']
+                        items: ['manual', 'pickup', 'own_delivery', 'steadfast']
                             .map((m) => DropdownMenuItem(value: m, child: Text(m.toUpperCase())))
                             .toList(),
                         onChanged: (val) {
@@ -352,6 +367,21 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
                           setSheetState(() {});
                         },
                       ),
+                      if (deliveryMethod == 'steadfast') ...[
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<int>(
+                          decoration: const InputDecoration(labelText: 'Delivery Type', border: OutlineInputBorder()),
+                          value: deliveryType,
+                          items: const [
+                            DropdownMenuItem(value: 1, child: Text('Point Delivery')),
+                            DropdownMenuItem(value: 0, child: Text('Home Delivery')),
+                          ],
+                          onChanged: (val) {
+                            if (val != null) setState(() => deliveryType = val);
+                            setSheetState(() {});
+                          },
+                        ),
+                      ],
                       const SizedBox(height: 12),
                       DropdownButtonFormField<int>(
                         decoration: const InputDecoration(labelText: 'Warehouse', border: OutlineInputBorder()),

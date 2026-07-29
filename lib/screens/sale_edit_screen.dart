@@ -30,6 +30,7 @@ class _SaleEditScreenState extends State<SaleEditScreen> {
   DateTime? estimateDeliveryDate;
   String? deliveryStatus;
   String deliveryMethod = 'manual';
+  int deliveryType = 1;
 
   List<Map<String, dynamic>> cart = [];
 
@@ -68,9 +69,8 @@ class _SaleEditScreenState extends State<SaleEditScreen> {
     }
     
     deliveryStatus = widget.sale['delivery_status'];
-    if (widget.sale['delivery_method'] != null) {
-      deliveryMethod = widget.sale['delivery_method'];
-    }
+    deliveryMethod = widget.sale['delivery_method'] ?? 'manual';
+    deliveryType = widget.sale['delivery_type'] ?? 1;
 
     // Populate cart
     final items = widget.sale['items'] as List<dynamic>? ?? [];
@@ -121,6 +121,7 @@ class _SaleEditScreenState extends State<SaleEditScreen> {
               'price': double.tryParse(v['price'].toString()) ?? 0.0,
               'dealer_price': double.tryParse(v['dealer_price']?.toString() ?? '') ?? 0.0,
               'special_dealer_price': double.tryParse(v['special_dealer_price']?.toString() ?? '') ?? 0.0,
+              'unit_qty': v['unit_qty'] ?? 1,
             });
           }
         }
@@ -226,8 +227,21 @@ class _SaleEditScreenState extends State<SaleEditScreen> {
   int get totalItems => cart.fold(0, (sum, item) => sum + (item['qty'] as int));
   
   double get total {
+    double delivery = double.tryParse(deliveryChargeController.text) ?? 0.0;
+    
+    // Auto-calculate Steadfast Point Delivery Charge
+    if (deliveryMethod == 'steadfast' && deliveryType == 1) {
+      double totalWeight = 0;
+      for (var item in cart) {
+        final variant = allVariants.firstWhereOrNull((v) => v['id'] == item['id']);
+        final unitQty = variant != null && variant['unit_qty'] != null ? (variant['unit_qty'] as num).toDouble() : 1.0;
+        totalWeight += (item['qty'] as num).toDouble() * unitQty;
+      }
+      delivery = (totalWeight <= 0 ? 1 : totalWeight.ceil()) * 20.0;
+      // We don't update controller text directly here to avoid infinite loops during build
+    }
+
     final discount = double.tryParse(discountController.text) ?? 0.0;
-    final delivery = double.tryParse(deliveryChargeController.text) ?? 0.0;
     return (subtotal + delivery - discount) > 0 ? (subtotal + delivery - discount) : 0;
   }
 
@@ -253,6 +267,9 @@ class _SaleEditScreenState extends State<SaleEditScreen> {
       'estimate_delivery_date': estimateDeliveryDate?.toIso8601String().split('T')[0],
       'delivery_status': deliveryStatus,
       'delivery_method': deliveryMethod,
+      'delivery_type': deliveryType,
+      'dispatched_at': widget.sale['dispatched_at'],
+      'dispatched_by': widget.sale['dispatched_by'],
       'items': cart.map((c) => {
         'product_variant_id': c['id'],
         'qty': c['qty'],
@@ -371,7 +388,7 @@ class _SaleEditScreenState extends State<SaleEditScreen> {
                       DropdownButtonFormField<String>(
                         decoration: const InputDecoration(labelText: 'Delivery Method', border: OutlineInputBorder()),
                         value: deliveryMethod,
-                        items: ['manual', 'pickup', 'steadfast']
+                        items: ['manual', 'pickup', 'own_delivery', 'steadfast']
                             .map((m) => DropdownMenuItem(value: m, child: Text(m.toUpperCase())))
                             .toList(),
                         onChanged: (val) {
@@ -379,6 +396,21 @@ class _SaleEditScreenState extends State<SaleEditScreen> {
                           setSheetState(() {});
                         },
                       ),
+                      if (deliveryMethod == 'steadfast') ...[
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<int>(
+                          decoration: const InputDecoration(labelText: 'Delivery Type', border: OutlineInputBorder()),
+                          value: deliveryType,
+                          items: const [
+                            DropdownMenuItem(value: 1, child: Text('Point Delivery')),
+                            DropdownMenuItem(value: 0, child: Text('Home Delivery')),
+                          ],
+                          onChanged: (val) {
+                            if (val != null) setState(() => deliveryType = val);
+                            setSheetState(() {});
+                          },
+                        ),
+                      ],
                       const SizedBox(height: 12),
                       SwitchListTile(
                         title: const Text('Promotional Sale'),
