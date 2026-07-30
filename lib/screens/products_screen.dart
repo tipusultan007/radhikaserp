@@ -15,7 +15,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
   bool isLoading = true;
   List<dynamic> products = [];
   String searchQuery = '';
-  Map<int, int> cart = {}; // variantId -> qty
+  Map<int, double> cart = {}; // variantId -> qty
   Map<int, dynamic> cartDetails = {}; // variantId -> detail map
 
   @override
@@ -43,9 +43,9 @@ class _ProductsScreenState extends State<ProductsScreen> {
     setState(() {
       int id = variant['id'];
       if (cart.containsKey(id)) {
-        cart[id] = cart[id]! + 1;
+        cart[id] = cart[id]! + 1.0;
       } else {
-        cart[id] = 1;
+        cart[id] = 1.0;
         cartDetails[id] = {
           'variant': variant,
           'product': product,
@@ -58,13 +58,53 @@ class _ProductsScreenState extends State<ProductsScreen> {
     setState(() {
       if (cart.containsKey(id)) {
         if (cart[id]! > 1) {
-          cart[id] = cart[id]! - 1;
+          cart[id] = cart[id]! - 1.0;
         } else {
           cart.remove(id);
           cartDetails.remove(id);
         }
       }
     });
+  }
+
+  void _showQtyDialog(dynamic variant, dynamic product) {
+    int id = variant['id'];
+    double currentQty = cart[id] ?? 0.0;
+    TextEditingController qtyController = TextEditingController(text: currentQty > 0 ? currentQty.toStringAsFixed(2).replaceAll(RegExp(r"([.]*0+)(?!.*\d)"), "") : '');
+
+    Get.defaultDialog(
+      title: 'Enter Quantity',
+      content: TextField(
+        controller: qtyController,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        decoration: const InputDecoration(
+          labelText: 'Quantity',
+          border: OutlineInputBorder(),
+        ),
+        autofocus: true,
+      ),
+      textConfirm: 'Save',
+      textCancel: 'Cancel',
+      confirmTextColor: Colors.white,
+      onConfirm: () {
+        double? newQty = double.tryParse(qtyController.text);
+        if (newQty != null && newQty > 0) {
+          setState(() {
+            cart[id] = newQty;
+            cartDetails[id] = {
+              'variant': variant,
+              'product': product,
+            };
+          });
+        } else if (newQty == 0) {
+          setState(() {
+            cart.remove(id);
+            cartDetails.remove(id);
+          });
+        }
+        Get.back();
+      },
+    );
   }
 
   Future<void> placeOrder() async {
@@ -322,7 +362,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                                   ...variants.asMap().entries.map((entry) {
                                     int idx = entry.key;
                                     dynamic v = entry.value;
-                                    int qty = cart[v['id']] ?? 0;
+                                    double qty = cart[v['id']] ?? 0.0;
                                     return Column(
                                       children: [
                                         ListTile(
@@ -336,7 +376,17 @@ class _ProductsScreenState extends State<ProductsScreen> {
                                                 icon: const Icon(Icons.remove_circle_outline, color: Colors.red),
                                                 onPressed: () => removeFromCart(v['id']),
                                               ),
-                                              if (qty > 0) Text('$qty', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                                              if (qty > 0) InkWell(
+                                                onTap: () => _showQtyDialog(v, product),
+                                                child: Container(
+                                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                                                  decoration: BoxDecoration(
+                                                    border: Border.all(color: Colors.grey.shade400),
+                                                    borderRadius: BorderRadius.circular(4)
+                                                  ),
+                                                  child: Text(qty.toStringAsFixed(3).replaceAll(RegExp(r"([.]*0+)(?!.*\d)"), ""), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                                                ),
+                                              ),
                                               IconButton(
                                                 icon: const Icon(Icons.add_circle_outline, color: Colors.green),
                                                 onPressed: () => addToCart(v, product),
