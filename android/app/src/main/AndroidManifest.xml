@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
-        android:label="radhikas_admin_app"
+        android:label="Radhikas Admin App"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
