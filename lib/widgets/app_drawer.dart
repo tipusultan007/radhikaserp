@@ -9,7 +9,7 @@ import '../screens/units_screen.dart';
 import '../screens/sales_screen.dart';
 import '../screens/customers_screen.dart';
 import '../screens/suppliers_screen.dart';
-import '../screens/imports_screen.dart';
+import '../screens/purchases_screen.dart';
 import '../screens/expenses_screen.dart';
 import '../screens/expense_categories_screen.dart';
 import '../screens/warehouses_screen.dart';
@@ -104,7 +104,7 @@ class AppDrawer extends StatelessWidget {
                     title: 'Purchases',
                     onTap: () {
                       Get.back();
-                      Get.to(() => const ImportsScreen());
+                      Get.to(() => const PurchasesScreen());
                     },
                   ),
                   _buildSectionDivider('Operations'),
