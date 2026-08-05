@@ -694,9 +694,17 @@ class _SaleEditScreenState extends State<SaleEditScreen> {
                                   child: const Icon(Icons.remove, size: 20, color: Colors.red),
                                 ),
                               ),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 16),
-                                child: Text('$qty', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+                              InkWell(
+                                onTap: () {
+                                  final cartIndex = cart.indexWhere((item) => item['id'] == v['id']);
+                                  if (cartIndex != -1) {
+                                    editQty(cart[cartIndex], cartIndex, () {});
+                                  }
+                                },
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                                  child: Text('$qty', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.blue, decoration: TextDecoration.underline)),
+                                ),
                               ),
                               InkWell(
                                 onTap: () => addToCart(v),
