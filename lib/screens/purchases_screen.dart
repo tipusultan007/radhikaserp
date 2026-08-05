@@ -375,26 +375,7 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
                                             ),
                                           ],
                                         ),
-                                        Material(
-                                          color: Colors.transparent,
-                                          child: InkWell(
-                                            borderRadius: BorderRadius.circular(8),
-                                            onTap: () => deletePurchase(purchaseData['id']),
-                                            child: Padding(
-                                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                              child: Row(
-                                                children: [
-                                                  Icon(Icons.delete_outline, color: _danger.withValues(alpha: 0.8), size: 16),
-                                                  const SizedBox(width: 4),
-                                                  Text(
-                                                    'Reverse',
-                                                    style: TextStyle(color: _danger.withValues(alpha: 0.8), fontSize: 12, fontWeight: FontWeight.w600),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                        ),
+
                                       ],
                                     ),
                                   ],
