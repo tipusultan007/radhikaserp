@@ -4,6 +4,7 @@ import '../services/api_service.dart';
 import 'package:get/get.dart';
 import 'reports/sales_report_screen.dart';
 import 'reports/stock_report_screen.dart';
+import 'reports/warehouse_stocks_screen.dart';
 import 'reports/cashbook_screen.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_drawer.dart';
@@ -104,6 +105,13 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     Icons.inventory_2_rounded,
                     AppColors.secondary,
                     () => Get.to(() => const StockReportScreen()),
+                  ),
+                  _buildDashboardGridItem(
+                    context,
+                    'Warehouse Stocks',
+                    Icons.warehouse_rounded,
+                    AppColors.secondary,
+                    () => Get.to(() => const WarehouseStocksScreen()),
                   ),
                   _buildDashboardGridItem(
                     context,
