@@ -209,6 +209,8 @@ class _SaleEditScreenState extends State<SaleEditScreen> {
                 setState(() => cart[index]['price'] = newPrice);
                 setSheetState(() {});
                 Get.back();
+              } else {
+                Get.snackbar('Error', 'Please enter a valid price', snackPosition: SnackPosition.BOTTOM, backgroundColor: Colors.red, colorText: Colors.white);
               }
             },
             child: const Text('Save'),
@@ -234,14 +236,16 @@ class _SaleEditScreenState extends State<SaleEditScreen> {
           ElevatedButton(
             onPressed: () {
               final newQty = double.tryParse(qtyController.text);
-              if (newQty != null && newQty > 0) {
-                setState(() => cart[index]['qty'] = newQty);
+              if (newQty != null) {
+                if (newQty > 0) {
+                  setState(() => cart[index]['qty'] = newQty);
+                } else {
+                  setState(() => cart.removeAt(index));
+                }
                 setSheetState(() {});
                 Get.back();
-              } else if (newQty == 0) {
-                setState(() => cart.removeAt(index));
-                setSheetState(() {});
-                Get.back();
+              } else {
+                Get.snackbar('Error', 'Please enter a valid quantity', snackPosition: SnackPosition.BOTTOM, backgroundColor: Colors.red, colorText: Colors.white);
               }
             },
             child: const Text('Save'),
@@ -665,9 +669,9 @@ class _SaleEditScreenState extends State<SaleEditScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(v['name'], style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                              const SizedBox(height: 4),
-                              Text('BDT ${v['price']}', style: TextStyle(color: Colors.green.shade700, fontWeight: FontWeight.bold)),
+                              Text(v['name'], style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                              const SizedBox(height: 2),
+                              Text('BDT ${v['price']}', style: TextStyle(color: Colors.green.shade700, fontWeight: FontWeight.bold, fontSize: 12)),
                             ],
                           ),
                         ),
@@ -698,12 +702,12 @@ class _SaleEditScreenState extends State<SaleEditScreen> {
                                 onTap: () {
                                   final cartIndex = cart.indexWhere((item) => item['id'] == v['id']);
                                   if (cartIndex != -1) {
-                                    editQty(cart[cartIndex], cartIndex, () {});
+                                    editQty(cart[cartIndex], cartIndex, (fn) {});
                                   }
                                 },
                                 child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                                  child: Text('$qty', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.blue, decoration: TextDecoration.underline)),
+                                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                                  child: Text('$qty', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.blue, decoration: TextDecoration.underline)),
                                 ),
                               ),
                               InkWell(

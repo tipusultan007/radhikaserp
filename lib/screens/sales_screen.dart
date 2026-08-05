@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'dart:convert';
+import 'package:dropdown_search/dropdown_search.dart';
 import '../services/api_service.dart';
 import 'package:get/get.dart';
 import 'sale_details_screen.dart';
@@ -52,9 +53,10 @@ class _SalesScreenState extends State<SalesScreen> {
 
   Future<void> fetchCustomers() async {
     try {
-      final res = await ApiService.get('/admin/customers');
+      final res = await ApiService.get('/admin/customers?all=1');
       if (res.statusCode == 200) {
-        setState(() => customers = jsonDecode(res.body)['customers'] ?? []);
+        final cBody = jsonDecode(res.body)['customers'];
+        setState(() => customers = cBody is List ? cBody : (cBody['data'] ?? []));
       }
     } catch (e) {}
   }
@@ -178,16 +180,34 @@ class _SalesScreenState extends State<SalesScreen> {
                       decoration: const InputDecoration(labelText: 'Invoice ID', border: OutlineInputBorder()),
                     ),
                     const SizedBox(height: 16),
-                    DropdownMenu<int?>(
-                      expandedInsets: EdgeInsets.zero,
-                      initialSelection: tempCustomerId,
-                      enableFilter: true,
-                      label: const Text('Customer'),
-                      onSelected: (val) => setModalState(() => tempCustomerId = val),
-                      dropdownMenuEntries: [
-                        const DropdownMenuEntry<int?>(value: null, label: 'All Customers'),
-                        ...customers.map((c) => DropdownMenuEntry<int?>(value: c['id'] as int, label: c['name'].toString()))
-                      ],
+                    DropdownSearch<dynamic>(
+                      popupProps: const PopupProps.menu(
+                        showSearchBox: true,
+                        searchFieldProps: TextFieldProps(
+                          decoration: InputDecoration(
+                            hintText: "Search customer",
+                            prefixIcon: Icon(Icons.search),
+                            border: OutlineInputBorder(),
+                          ),
+                        ),
+                      ),
+                      items: (filter, props) => [{'id': null, 'name': 'All Customers'}, ...customers].where((c) => c['name'].toString().toLowerCase().contains(filter.toLowerCase())).toList(),
+                      itemAsString: (item) => item['name']?.toString() ?? '',
+                      compareFn: (item1, item2) => item1['id'] == item2['id'],
+                      selectedItem: tempCustomerId == null 
+                        ? {'id': null, 'name': 'All Customers'}
+                        : customers.firstWhere((c) => c['id'] == tempCustomerId, orElse: () => {'id': null, 'name': 'All Customers'}),
+                      onSelected: (val) {
+                        if (val != null) {
+                          setModalState(() => tempCustomerId = val['id'] as int?);
+                        }
+                      },
+                      decoratorProps: const DropDownDecoratorProps(
+                        decoration: InputDecoration(
+                          labelText: "Customer",
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
                     ),
                     const SizedBox(height: 16),
                     DropdownButtonFormField<String>(
