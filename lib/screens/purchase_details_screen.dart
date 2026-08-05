@@ -58,21 +58,30 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen> {
   }
 
   String _formatCurrency(dynamic amount) {
-    if (amount == null) return 'BDT 0.00';
+    if (amount == null) return '0.00';
     final parsed = double.tryParse(amount.toString()) ?? 0.0;
     final formatter = NumberFormat('#,##0.00', 'en_US');
-    return 'BDT ${formatter.format(parsed)}';
+    return '${formatter.format(parsed)}';
   }
 
   @override
   Widget build(BuildContext context) {
     if (isLoading || purchaseData == null) {
       return Scaffold(
-      drawer: AppDrawer(),
+        drawer: AppDrawer(),
         backgroundColor: AppColors.background,
         appBar: AppBar(
-          title: const Text('Purchase Details', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
-          flexibleSpace: Container(decoration: const BoxDecoration(gradient: AppColors.heroGradient)),
+          title: const Text(
+            'Purchase Details',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 18,
+              color: Colors.white,
+            ),
+          ),
+          flexibleSpace: Container(
+            decoration: const BoxDecoration(gradient: AppColors.heroGradient),
+          ),
           backgroundColor: Colors.transparent,
           foregroundColor: Colors.white,
           elevation: 0,
@@ -89,7 +98,8 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen> {
     }
 
     final items = purchaseData!['items'] as List<dynamic>? ?? [];
-    final purchaseNo = purchaseData!['purchase_no'] ?? 'PUR-#${purchaseData!['id']}';
+    final purchaseNo =
+        purchaseData!['purchase_no'] ?? 'PUR-#${purchaseData!['id']}';
     final supplierName = purchaseData!['supplier']?['name'] ?? 'N/A';
     final supplierPhone = purchaseData!['supplier']?['phone'];
     final warehouseName = purchaseData!['warehouse']?['name'] ?? 'N/A';
@@ -105,8 +115,17 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(purchaseNo, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
-        flexibleSpace: Container(decoration: const BoxDecoration(gradient: AppColors.heroGradient)),
+        title: Text(
+          purchaseNo,
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 18,
+            color: Colors.white,
+          ),
+        ),
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(gradient: AppColors.heroGradient),
+        ),
         backgroundColor: Colors.transparent,
         foregroundColor: Colors.white,
         elevation: 0,
@@ -119,10 +138,16 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.edit_outlined, color: Colors.white, size: 20),
+            icon: const Icon(
+              Icons.edit_outlined,
+              color: Colors.white,
+              size: 20,
+            ),
             tooltip: 'Edit Purchase',
             onPressed: () async {
-              final result = await Get.to(() => PurchaseEditScreen(purchaseData: purchaseData!));
+              final result = await Get.to(
+                () => PurchaseEditScreen(purchaseData: purchaseData!),
+              );
               if (result == true) {
                 fetchPurchaseDetails();
               }
@@ -134,7 +159,9 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen> {
       body: RefreshIndicator(
         onRefresh: fetchPurchaseDetails,
         child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
+          ),
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -171,18 +198,26 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen> {
                                   padding: const EdgeInsets.all(10),
                                   decoration: BoxDecoration(
                                     gradient: LinearGradient(
-                                      colors: [Colors.blue.shade500, Colors.indigo.shade600],
+                                      colors: [
+                                        Colors.blue.shade500,
+                                        Colors.indigo.shade600,
+                                      ],
                                       begin: Alignment.topLeft,
                                       end: Alignment.bottomRight,
                                     ),
                                     borderRadius: BorderRadius.circular(12),
                                   ),
-                                  child: const Icon(Icons.inventory_2_rounded, color: Colors.white, size: 22),
+                                  child: const Icon(
+                                    Icons.inventory_2_rounded,
+                                    color: Colors.white,
+                                    size: 22,
+                                  ),
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         purchaseNo,
@@ -197,12 +232,19 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen> {
                                       const SizedBox(height: 2),
                                       Row(
                                         children: [
-                                          Icon(Icons.calendar_today_rounded, size: 12, color: Colors.grey.shade400),
+                                          Icon(
+                                            Icons.calendar_today_rounded,
+                                            size: 12,
+                                            color: Colors.grey.shade400,
+                                          ),
                                           const SizedBox(width: 4),
                                           Expanded(
                                             child: Text(
                                               formattedDate,
-                                              style: TextStyle(color: Colors.grey.shade300, fontSize: 12),
+                                              style: TextStyle(
+                                                color: Colors.grey.shade300,
+                                                fontSize: 12,
+                                              ),
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                             ),
@@ -220,15 +262,26 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen> {
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
                                 decoration: BoxDecoration(
                                   color: Colors.green.withValues(alpha: 0.2),
                                   borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: Colors.green.shade400.withValues(alpha: 0.3)),
+                                  border: Border.all(
+                                    color: Colors.green.shade400.withValues(
+                                      alpha: 0.3,
+                                    ),
+                                  ),
                                 ),
                                 child: Row(
                                   children: [
-                                    Icon(Icons.check_circle_rounded, size: 12, color: Colors.green.shade400),
+                                    Icon(
+                                      Icons.check_circle_rounded,
+                                      size: 12,
+                                      color: Colors.green.shade400,
+                                    ),
                                     const SizedBox(width: 4),
                                     Text(
                                       'COMPLETED',
@@ -244,7 +297,10 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen> {
                               ),
                               const SizedBox(height: 6),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
                                 decoration: BoxDecoration(
                                   color: purchaseType == 'imported'
                                       ? Colors.blue.withValues(alpha: 0.2)
@@ -252,14 +308,22 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen> {
                                   borderRadius: BorderRadius.circular(10),
                                   border: Border.all(
                                     color: purchaseType == 'imported'
-                                        ? Colors.blue.shade400.withValues(alpha: 0.3)
-                                        : Colors.amber.shade400.withValues(alpha: 0.3),
+                                        ? Colors.blue.shade400.withValues(
+                                            alpha: 0.3,
+                                          )
+                                        : Colors.amber.shade400.withValues(
+                                            alpha: 0.3,
+                                          ),
                                   ),
                                 ),
                                 child: Text(
-                                  purchaseType == 'imported' ? 'IMPORTED' : 'LOCAL',
+                                  purchaseType == 'imported'
+                                      ? 'IMPORTED'
+                                      : 'LOCAL',
                                   style: TextStyle(
-                                    color: purchaseType == 'imported' ? Colors.blue.shade300 : Colors.amber.shade300,
+                                    color: purchaseType == 'imported'
+                                        ? Colors.blue.shade300
+                                        : Colors.amber.shade300,
                                     fontWeight: FontWeight.bold,
                                     fontSize: 11,
                                     letterSpacing: 0.5,
@@ -284,20 +348,33 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen> {
                               children: [
                                 Text(
                                   'SUPPLIER',
-                                  style: TextStyle(fontSize: 11, color: Colors.grey.shade400, fontWeight: FontWeight.w600, letterSpacing: 0.5),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: Colors.grey.shade400,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: 0.5,
+                                  ),
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
                                   supplierName,
-                                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
-                                if (supplierPhone != null && supplierPhone.toString().isNotEmpty) ...[
+                                if (supplierPhone != null &&
+                                    supplierPhone.toString().isNotEmpty) ...[
                                   const SizedBox(height: 2),
                                   Text(
                                     supplierPhone.toString(),
-                                    style: TextStyle(fontSize: 13, color: Colors.blue.shade300),
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: Colors.blue.shade300,
+                                    ),
                                   ),
                                 ],
                               ],
@@ -310,17 +387,30 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen> {
                               children: [
                                 Text(
                                   'WAREHOUSE',
-                                  style: TextStyle(fontSize: 11, color: Colors.grey.shade400, fontWeight: FontWeight.w600, letterSpacing: 0.5),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: Colors.grey.shade400,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: 0.5,
+                                  ),
                                 ),
                                 const SizedBox(height: 4),
                                 Row(
                                   children: [
-                                    Icon(Icons.storefront_rounded, size: 16, color: Colors.amber.shade400),
+                                    Icon(
+                                      Icons.storefront_rounded,
+                                      size: 16,
+                                      color: Colors.amber.shade400,
+                                    ),
                                     const SizedBox(width: 6),
                                     Expanded(
                                       child: Text(
                                         warehouseName,
-                                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
+                                        style: const TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.white,
+                                        ),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                       ),
@@ -365,7 +455,11 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen> {
                               color: Colors.blue.shade50,
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: Icon(Icons.category_rounded, color: Colors.blue.shade700, size: 20),
+                            child: Icon(
+                              Icons.category_rounded,
+                              color: Colors.blue.shade700,
+                              size: 20,
+                            ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -374,12 +468,20 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen> {
                               children: [
                                 Text(
                                   'Total Items',
-                                  style: TextStyle(fontSize: 10, color: Colors.grey.shade500, fontWeight: FontWeight.w500),
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    color: Colors.grey.shade500,
+                                    fontWeight: FontWeight.w500,
+                                  ),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  '${items.length} Products',
-                                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+                                  '${items.length}',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF1E293B),
+                                  ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ],
@@ -413,7 +515,11 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen> {
                               color: Colors.amber.shade50,
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: Icon(Icons.numbers_rounded, color: Colors.amber.shade800, size: 20),
+                            child: Icon(
+                              Icons.numbers_rounded,
+                              color: Colors.amber.shade800,
+                              size: 20,
+                            ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -421,13 +527,23 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Total Quantity',
-                                  style: TextStyle(fontSize: 10, color: Colors.grey.shade500, fontWeight: FontWeight.w500),
+                                  'Total Qty',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    color: Colors.grey.shade500,
+                                    fontWeight: FontWeight.w500,
+                                  ),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  totalQty % 1 == 0 ? '${totalQty.toInt()} Units' : '${totalQty.toStringAsFixed(2)} Units',
-                                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+                                  totalQty % 1 == 0
+                                      ? '${totalQty.toInt()}'
+                                      : '${totalQty.toStringAsFixed(2)}',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF1E293B),
+                                  ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ],
@@ -447,17 +563,28 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen> {
                 children: [
                   const Text(
                     'Purchased Items Summary',
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF1E293B),
+                    ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.blue.shade50,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
                       '${items.length} Line Items',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.blue.shade700),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.blue.shade700,
+                      ),
                     ),
                   ),
                 ],
@@ -482,13 +609,23 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen> {
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: items.length,
-                  separatorBuilder: (c, i) => Divider(height: 1, color: Colors.grey.shade100),
+                  separatorBuilder: (c, i) =>
+                      Divider(height: 1, color: Colors.grey.shade100),
                   itemBuilder: (context, index) {
                     final item = items[index];
-                    final productName = item['product']?['name'] ?? 'Unknown Product';
-                    final qty = double.tryParse(item['qty']?.toString() ?? '0') ?? 0.0;
-                    final unitCost = double.tryParse(item['unit_cost']?.toString() ?? '0') ?? 0.0;
-                    final subtotal = double.tryParse(item['total_cost']?.toString() ?? (qty * unitCost).toString()) ?? (qty * unitCost);
+                    final productName =
+                        item['product']?['name'] ?? 'Unknown Product';
+                    final qty =
+                        double.tryParse(item['qty']?.toString() ?? '0') ?? 0.0;
+                    final unitCost =
+                        double.tryParse(item['unit_cost']?.toString() ?? '0') ??
+                        0.0;
+                    final subtotal =
+                        double.tryParse(
+                          item['total_cost']?.toString() ??
+                              (qty * unitCost).toString(),
+                        ) ??
+                        (qty * unitCost);
 
                     return Padding(
                       padding: const EdgeInsets.all(16),
@@ -533,11 +670,18 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen> {
                                   children: [
                                     Text(
                                       'Qty: ${qty % 1 == 0 ? qty.toInt() : qty.toStringAsFixed(2)}',
-                                      style: TextStyle(fontSize: 13, color: Colors.grey.shade600, fontWeight: FontWeight.w500),
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.grey.shade600,
+                                        fontWeight: FontWeight.w500,
+                                      ),
                                     ),
                                     Text(
                                       'x ${_formatCurrency(unitCost)}',
-                                      style: TextStyle(fontSize: 13, color: Colors.grey.shade500),
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.grey.shade500,
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -550,14 +694,18 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen> {
                             children: [
                               Text(
                                 'Subtotal',
-                                style: TextStyle(fontSize: 11, color: Colors.grey.shade500, fontWeight: FontWeight.w500),
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.grey.shade500,
+                                  fontWeight: FontWeight.w500,
+                                ),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 _formatCurrency(subtotal),
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
-                                  fontSize: 15,
+                                  fontSize: 13,
                                   color: Colors.blue.shade800,
                                 ),
                               ),
@@ -598,14 +746,21 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen> {
                         children: [
                           Text(
                             'Grand Total Cost',
-                            style: TextStyle(color: Colors.white70, fontSize: 14, fontWeight: FontWeight.w600),
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                           SizedBox(height: 4),
                           Text(
                             'Total Purchase Invoice Amount',
-                            style: TextStyle(color: Colors.white54, fontSize: 12),
+                            style: TextStyle(
+                              color: Colors.white54,
+                              fontSize: 12,
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
