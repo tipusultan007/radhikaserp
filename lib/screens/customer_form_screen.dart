@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'dart:convert';
 import 'package:dropdown_search/dropdown_search.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
@@ -19,11 +20,15 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
   late TextEditingController emailController;
   late TextEditingController passwordController;
   late TextEditingController addressController;
+  late TextEditingController companyController;
   late TextEditingController creditLimitController;
   late TextEditingController openingBalanceController;
-  
+
   String selectedCustomerType = 'customer';
+  String? selectedDistrict;
+  List<String> districts = [];
   bool isLoading = false;
+  bool isLoadingDistricts = true;
 
   final List<Map<String, String>> customerTypes = [
     {'value': 'customer', 'label': 'Customer'},
@@ -39,9 +44,28 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
     emailController = TextEditingController(text: widget.customer?['email']);
     passwordController = TextEditingController();
     addressController = TextEditingController(text: widget.customer?['address']);
+    companyController = TextEditingController(text: widget.customer?['company']);
     creditLimitController = TextEditingController(text: widget.customer?['credit_limit']?.toString() ?? '0');
     openingBalanceController = TextEditingController(text: widget.customer?['opening_balance']?.toString() ?? '0');
     selectedCustomerType = widget.customer?['customer_type'] ?? 'customer';
+    selectedDistrict = widget.customer?['district'];
+    _loadDistricts();
+  }
+
+  Future<void> _loadDistricts() async {
+    try {
+      final response = await ApiService.get('/admin/districts');
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final list = (data['districts'] as List).map<String>((d) => d['name'].toString()).toList();
+        setState(() {
+          districts = list;
+          isLoadingDistricts = false;
+        });
+      }
+    } catch (e) {
+      setState(() => isLoadingDistricts = false);
+    }
   }
 
   @override
@@ -51,6 +75,7 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
     emailController.dispose();
     passwordController.dispose();
     addressController.dispose();
+    companyController.dispose();
     creditLimitController.dispose();
     openingBalanceController.dispose();
     super.dispose();
@@ -71,6 +96,8 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
       'email': emailController.text.trim(),
       if (passwordController.text.isNotEmpty) 'password': passwordController.text,
       'address': addressController.text.trim(),
+      'district': selectedDistrict ?? '',
+      'company': companyController.text.trim(),
       'credit_limit': creditLimitController.text.trim(),
       'opening_balance': openingBalanceController.text.trim(),
     };
@@ -79,11 +106,11 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
       final response = widget.customer == null
           ? await ApiService.post('/admin/customers', data)
           : await ApiService.put('/admin/customers/${widget.customer!['id']}', data);
-      
+
       if (response.statusCode == 201 || response.statusCode == 200) {
         Get.back(result: true);
         Get.snackbar(
-          'Success', 
+          'Success',
           widget.customer == null ? 'Customer created successfully' : 'Customer updated successfully',
           backgroundColor: Colors.green.shade50,
           colorText: Colors.green.shade900,
@@ -120,6 +147,7 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // ── Basic Information ──────────────────────────────────────────
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
@@ -136,6 +164,7 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
                     const SizedBox(height: 16),
                     _buildTextField(nameController, 'Full Name *', Icons.person_outline),
                     const SizedBox(height: 16),
+                    // Customer Type Dropdown
                     DropdownSearch<Map<String, String>>(
                       popupProps: PopupProps.menu(
                         showSearchBox: false,
@@ -176,6 +205,8 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
                 ),
               ),
               const SizedBox(height: 20),
+
+              // ── Financial & Address ────────────────────────────────────────
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
@@ -193,7 +224,7 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
                     Row(
                       children: [
                         Expanded(
-                          child: _buildTextField(creditLimitController, 'Credit Limit (BDT )', Icons.credit_card_outlined, keyboardType: TextInputType.number),
+                          child: _buildTextField(creditLimitController, 'Credit Limit (BDT)', Icons.credit_card_outlined, keyboardType: TextInputType.number),
                         ),
                         const SizedBox(width: 16),
                         Expanded(
@@ -201,6 +232,54 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 16),
+                    // District Dropdown with search
+                    isLoadingDistricts
+                        ? Container(
+                            height: 56,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(12),
+                              color: Colors.grey.shade50,
+                              border: Border.all(color: Colors.grey.shade300),
+                            ),
+                            child: const Center(child: SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))),
+                          )
+                        : DropdownSearch<String>(
+                            popupProps: PopupProps.menu(
+                              showSearchBox: true,
+                              fit: FlexFit.loose,
+                              searchFieldProps: TextFieldProps(
+                                decoration: InputDecoration(
+                                  hintText: 'Search district...',
+                                  prefixIcon: const Icon(Icons.search, size: 18),
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                ),
+                              ),
+                              menuProps: MenuProps(
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                elevation: 4,
+                              ),
+                            ),
+                            items: (filter, loadProps) => districts,
+                            selectedItem: selectedDistrict,
+                            decoratorProps: DropDownDecoratorProps(
+                              decoration: InputDecoration(
+                                labelText: 'District',
+                                labelStyle: TextStyle(fontSize: 14, color: Colors.grey.shade700),
+                                prefixIcon: const Icon(Icons.map_outlined, color: AppColors.primary, size: 20),
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                                filled: true,
+                                fillColor: Colors.grey.shade50,
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                              ),
+                            ),
+                            onSelected: (value) {
+                              setState(() => selectedDistrict = value);
+                            },
+                          ),
+                    const SizedBox(height: 16),
+                    _buildTextField(companyController, 'Company', Icons.business_outlined),
                     const SizedBox(height: 16),
                     _buildTextField(addressController, 'Address', Icons.location_on_outlined, maxLines: 3),
                   ],

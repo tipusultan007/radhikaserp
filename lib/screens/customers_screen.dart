@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:async';
 import '../services/api_service.dart';
 import 'package:get/get.dart';
+import 'package:dropdown_search/dropdown_search.dart';
 import 'customer_details_screen.dart';
 import 'customer_form_screen.dart';
 import '../theme/app_theme.dart';
@@ -18,17 +19,21 @@ class CustomersScreen extends StatefulWidget {
 class _CustomersScreenState extends State<CustomersScreen> {
   bool isLoading = true;
   bool isFetchingMore = false;
+  bool isLoadingDistricts = true;
   List<dynamic> customers = [];
+  List<String> districts = [];
   TextEditingController searchController = TextEditingController();
   ScrollController scrollController = ScrollController();
   int currentPage = 1;
   int lastPage = 1;
   String searchQuery = '';
+  String? selectedDistrict;
   Timer? _debounce;
 
   @override
   void initState() {
     super.initState();
+    _loadDistricts();
     fetchCustomers();
     scrollController.addListener(() {
       if (scrollController.position.pixels >= scrollController.position.maxScrollExtent - 200 && !isFetchingMore && currentPage < lastPage) {
@@ -45,11 +50,28 @@ class _CustomersScreenState extends State<CustomersScreen> {
     super.dispose();
   }
 
+  Future<void> _loadDistricts() async {
+    try {
+      final response = await ApiService.get('/admin/districts');
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final list = (data['districts'] as List).map<String>((d) => d['name'].toString()).toList();
+        setState(() {
+          districts = list;
+          isLoadingDistricts = false;
+        });
+      }
+    } catch (e) {
+      setState(() => isLoadingDistricts = false);
+    }
+  }
+
   Future<void> fetchCustomers() async {
     setState(() => isLoading = true);
     currentPage = 1;
+    final districtParam = selectedDistrict != null ? Uri.encodeComponent(selectedDistrict!) : '';
     try {
-      final response = await ApiService.get('/admin/customers?page=$currentPage&search=$searchQuery');
+      final response = await ApiService.get('/admin/customers?page=$currentPage&search=$searchQuery&district=$districtParam');
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body)['customers'];
         setState(() {
@@ -68,8 +90,9 @@ class _CustomersScreenState extends State<CustomersScreen> {
   Future<void> fetchMoreCustomers() async {
     setState(() => isFetchingMore = true);
     currentPage++;
+    final districtParam = selectedDistrict != null ? Uri.encodeComponent(selectedDistrict!) : '';
     try {
-      final response = await ApiService.get('/admin/customers?page=$currentPage&search=$searchQuery');
+      final response = await ApiService.get('/admin/customers?page=$currentPage&search=$searchQuery&district=$districtParam');
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body)['customers'];
         setState(() {
@@ -82,8 +105,6 @@ class _CustomersScreenState extends State<CustomersScreen> {
       setState(() => isFetchingMore = false);
     }
   }
-
-
 
   Future<void> deleteCustomer(int id) async {
     bool confirm = await Get.dialog(
@@ -115,8 +136,6 @@ class _CustomersScreenState extends State<CustomersScreen> {
     }
   }
 
-
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -146,8 +165,9 @@ class _CustomersScreenState extends State<CustomersScreen> {
       ),
       body: Column(
         children: [
+          // ── Search bar ──────────────────────────────────────────────────
           Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
             child: TextField(
               controller: searchController,
               decoration: InputDecoration(
@@ -169,6 +189,66 @@ class _CustomersScreenState extends State<CustomersScreen> {
                 });
               },
             ),
+          ),
+          // ── District dropdown filter ─────────────────────────────────────
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+            child: isLoadingDistricts
+                ? Container(
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Center(child: SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))),
+                  )
+                : DropdownSearch<String>(
+                    popupProps: PopupProps.menu(
+                      showSearchBox: true,
+                      fit: FlexFit.loose,
+                      searchFieldProps: TextFieldProps(
+                        decoration: InputDecoration(
+                          hintText: 'Search district...',
+                          prefixIcon: const Icon(Icons.search, size: 18),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        ),
+                      ),
+                      menuProps: MenuProps(
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        elevation: 4,
+                      ),
+                    ),
+                    items: (filter, loadProps) => districts,
+                    selectedItem: selectedDistrict,
+                    decoratorProps: DropDownDecoratorProps(
+                      decoration: InputDecoration(
+                        hintText: 'Filter by district...',
+                        hintStyle: TextStyle(color: Colors.grey.shade500, fontSize: 14),
+                        prefixIcon: const Icon(Icons.map_outlined, size: 20),
+                        suffixIcon: selectedDistrict != null
+                            ? IconButton(
+                                icon: const Icon(Icons.clear, size: 18),
+                                onPressed: () {
+                                  setState(() => selectedDistrict = null);
+                                  fetchCustomers();
+                                },
+                              )
+                            : null,
+                        filled: true,
+                        fillColor: Colors.white,
+                        contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 4),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                    ),
+                    onChanged: (value) {
+                      setState(() => selectedDistrict = value);
+                      fetchCustomers();
+                    },
+                  ),
           ),
           Expanded(
             child: isLoading
@@ -205,8 +285,8 @@ class _CustomersScreenState extends State<CustomersScreen> {
                                       radius: 24,
                                       backgroundColor: const Color(0xFFC62828).withOpacity(0.1),
                                       child: Text(
-                                        (customer['name'] ?? 'U')[0].toUpperCase(), 
-                                        style: const TextStyle(color: Color(0xFFC62828), fontWeight: FontWeight.bold, fontSize: 18)
+                                        (customer['name'] ?? 'U')[0].toUpperCase(),
+                                        style: const TextStyle(color: Color(0xFFC62828), fontWeight: FontWeight.bold, fontSize: 18),
                                       ),
                                     ),
                                     const SizedBox(width: 16),
@@ -235,7 +315,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                                                       style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.bold),
                                                     ),
                                                   );
-                                                }
+                                                },
                                               ),
                                             ],
                                           ),
@@ -245,6 +325,12 @@ class _CustomersScreenState extends State<CustomersScreen> {
                                               const Icon(Icons.phone, size: 14, color: Colors.grey),
                                               const SizedBox(width: 4),
                                               Text('${customer['phone'] ?? 'N/A'}', style: const TextStyle(color: Colors.grey)),
+                                              if ((customer['district'] ?? '').isNotEmpty) ...[
+                                                const SizedBox(width: 12),
+                                                const Icon(Icons.map_outlined, size: 14, color: Colors.grey),
+                                                const SizedBox(width: 4),
+                                                Text(customer['district'], style: const TextStyle(color: Colors.grey, fontSize: 13)),
+                                              ],
                                             ],
                                           ),
                                           const SizedBox(height: 4),
@@ -304,5 +390,4 @@ class _CustomersScreenState extends State<CustomersScreen> {
       ),
     );
   }
-
 }
