@@ -286,20 +286,25 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
   double get total {
     double delivery = double.tryParse(deliveryChargeController.text) ?? 0.0;
 
-    // Auto-calculate Steadfast Point Delivery Charge
-    if (deliveryMethod == 'steadfast' && deliveryType == 1) {
-      double totalWeight = 0;
-      for (var item in cart) {
-        final variant = allVariants.firstWhereOrNull(
-          (v) => v['id'] == item['id'],
-        );
-        final unitQty = variant != null && variant['unit_qty'] != null
-            ? (variant['unit_qty'] as num).toDouble()
-            : 1.0;
-        totalWeight += (item['qty'] as num).toDouble() * unitQty;
+    // Auto-calculate Steadfast Delivery Charge
+    if (deliveryMethod == 'steadfast') {
+      if (deliveryType == 1) { // Point Delivery
+        delivery = 0.0;
+        deliveryChargeController.text = '0';
+      } else if (deliveryType == 0) { // Home Delivery
+        double totalWeight = 0;
+        for (var item in cart) {
+          final variant = allVariants.firstWhereOrNull(
+            (v) => v['id'] == item['id'],
+          );
+          final unitQty = variant != null && variant['unit_qty'] != null
+              ? (variant['unit_qty'] as num).toDouble()
+              : 1.0;
+          totalWeight += (item['qty'] as num).toDouble() * unitQty;
+        }
+        delivery = (totalWeight <= 0 ? 1 : totalWeight.ceil()) * 20.0;
+        deliveryChargeController.text = delivery.toStringAsFixed(0);
       }
-      delivery = (totalWeight <= 0 ? 1 : totalWeight.ceil()) * 20.0;
-      deliveryChargeController.text = delivery.toStringAsFixed(0);
     }
 
     final discount = double.tryParse(discountController.text) ?? 0.0;
