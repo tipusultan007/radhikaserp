@@ -231,6 +231,72 @@ class _ProductsScreenState extends State<ProductsScreen> {
                   },
                 ),
               ],
+              const SizedBox(height: 16),
+              Builder(builder: (context) {
+                double totalCartValue = 0;
+                double totalWeight = 0;
+                cart.forEach((id, qty) {
+                  final price = cartDetails[id]['variant']['price'] ?? 0.0;
+                  final unitQty = cartDetails[id]['variant']['unit_qty'] ?? 1.0;
+                  final multiplier = cartDetails[id]['variant']['unit'] != null ? (cartDetails[id]['variant']['unit']['multiplier'] ?? 1.0) : 1.0;
+                  final baseQty = double.parse(unitQty.toString()) * double.parse(multiplier.toString());
+                  
+                  totalCartValue += double.parse(price.toString()) * qty;
+                  totalWeight += baseQty * qty;
+                });
+
+                double deliveryCharge = 0;
+                if (deliveryMethod == 'steadfast') {
+                  if (deliveryType == 0) {
+                    double weightToUse = totalWeight > 0 ? totalWeight.ceilToDouble() : 1.0;
+                    deliveryCharge = weightToUse * 20.0;
+                  }
+                }
+                
+                double totalAmount = totalCartValue + deliveryCharge;
+
+                return Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.blue.shade50,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.blue.shade100),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text('Order Summary'.tr, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                      const SizedBox(height: 12),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text('Subtotal'.tr, style: TextStyle(color: Colors.grey.shade700)),
+                          Text('৳${totalCartValue.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text('Delivery Charge'.tr, style: TextStyle(color: Colors.grey.shade700)),
+                          Text('৳${deliveryCharge.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                        ],
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 8),
+                        child: Divider(),
+                      ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text('Total'.tr, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+                          Text('৳${totalAmount.toStringAsFixed(2)}', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.blue.shade800)),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
+              }),
             ],
           );
         }
@@ -351,56 +417,94 @@ class _ProductsScreenState extends State<ProductsScreen> {
                           if (variants.isEmpty) return const SizedBox.shrink();
 
                           return Card(
-                            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                            child: Padding(
-                              padding: const EdgeInsets.all(16.0),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(product['name'] ?? 'Unknown'.tr, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                                  const SizedBox(height: 8),
-                                  ...variants.asMap().entries.map((entry) {
-                                    int idx = entry.key;
-                                    dynamic v = entry.value;
-                                    double qty = cart[v['id']] ?? 0.0;
-                                    return Column(
-                                      children: [
-                                        ListTile(
-                                          contentPadding: EdgeInsets.zero,
-                                          title: Text(v['name'] ?? 'Default Variant'.tr),
-                                          subtitle: Text('৳${v['price'] ?? '0.00'}'),
-                                          trailing: Row(
+                            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                            elevation: 2,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            clipBehavior: Clip.antiAlias,
+                            child: ExpansionTile(
+                              backgroundColor: Colors.grey.shade50,
+                              collapsedBackgroundColor: Colors.white,
+                              leading: Container(
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: Colors.blue.shade50,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Icon(Icons.inventory_2_outlined, color: Colors.blue.shade700),
+                              ),
+                              title: Text(
+                                product['name'] ?? 'Unknown'.tr,
+                                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                              ),
+                              subtitle: Text(
+                                '${variants.length} ${variants.length == 1 ? "variant" : "variants"} available',
+                                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                              ),
+                              childrenPadding: const EdgeInsets.only(left: 16, right: 16, bottom: 8),
+                              children: variants.asMap().entries.map((entry) {
+                                int idx = entry.key;
+                                dynamic v = entry.value;
+                                double qty = cart[v['id']] ?? 0.0;
+                                return Column(
+                                  children: [
+                                    if (idx > 0) Divider(height: 1, color: Colors.grey.shade200),
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(vertical: 8.0),
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Text(v['name'] ?? 'Default Variant'.tr, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                                                const SizedBox(height: 4),
+                                                Text('৳${v['price'] ?? '0.00'}', style: TextStyle(fontSize: 13, color: Colors.green.shade700, fontWeight: FontWeight.bold)),
+                                              ],
+                                            ),
+                                          ),
+                                          Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              if (qty > 0) IconButton(
-                                                icon: const Icon(Icons.remove_circle_outline, color: Colors.red),
-                                                onPressed: () => removeFromCart(v['id']),
+                                              if (qty > 0) InkWell(
+                                                onTap: () => removeFromCart(v['id']),
+                                                child: Container(
+                                                  decoration: BoxDecoration(color: Colors.red.shade50, borderRadius: BorderRadius.circular(6)),
+                                                  padding: const EdgeInsets.all(6),
+                                                  child: const Icon(Icons.remove, size: 20, color: Colors.red),
+                                                ),
                                               ),
                                               if (qty > 0) InkWell(
                                                 onTap: () => _showQtyDialog(v, product),
                                                 child: Container(
-                                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                                                  margin: const EdgeInsets.symmetric(horizontal: 8),
+                                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                                                   decoration: BoxDecoration(
-                                                    border: Border.all(color: Colors.grey.shade400),
-                                                    borderRadius: BorderRadius.circular(4)
+                                                    color: Colors.white,
+                                                    border: Border.all(color: Colors.blue.shade200, width: 1.5),
+                                                    borderRadius: BorderRadius.circular(6),
                                                   ),
-                                                  child: Text(qty.toStringAsFixed(3).replaceAll(RegExp(r"([.]*0+)(?!.*\d)"), ""), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                                                  child: Text(
+                                                    qty.toStringAsFixed(3).replaceAll(RegExp(r"([.]*0+)(?!.*\d)"), ""),
+                                                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.blue),
+                                                  ),
                                                 ),
                                               ),
-                                              IconButton(
-                                                icon: const Icon(Icons.add_circle_outline, color: Colors.green),
-                                                onPressed: () => addToCart(v, product),
+                                              InkWell(
+                                                onTap: () => addToCart(v, product),
+                                                child: Container(
+                                                  decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(6)),
+                                                  padding: const EdgeInsets.all(6),
+                                                  child: const Icon(Icons.add, size: 20, color: Colors.green),
+                                                ),
                                               ),
                                             ],
                                           ),
-                                        ),
-                                        if (idx < variants.length - 1)
-                                          Divider(height: 1, color: Colors.grey.shade300),
-                                      ],
-                                    );
-                                  }).toList()
-                                ],
-                              ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              }).toList(),
                             ),
                           );
                         },
