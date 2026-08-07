@@ -4,6 +4,7 @@ import '../services/api_service.dart';
 import 'package:get/get.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_drawer.dart';
+import 'package:dropdown_search/dropdown_search.dart';
 
 class AdjustmentCreateScreen extends StatefulWidget {
   const AdjustmentCreateScreen({super.key});
@@ -126,6 +127,17 @@ class _AdjustmentCreateScreenState extends State<AdjustmentCreateScreen> {
     );
   }
 
+  String _getBatchDisplayName(dynamic b) {
+    if (b == null) return '';
+    String productDetails = 'Unknown Product';
+    if (b['product'] != null && b['product_variant'] != null) {
+      productDetails = '${b['product']['name']} - ${b['product_variant']['name']}';
+    } else if (b['product_variant'] != null) {
+      productDetails = b['product_variant']['name'];
+    }
+    return '${b['batch_no']} - $productDetails (${b['remaining_qty']} avail)';
+  }
+
   @override
   Widget build(BuildContext context) {
     if (isLoading) {
@@ -208,28 +220,38 @@ class _AdjustmentCreateScreenState extends State<AdjustmentCreateScreen> {
                     isExpanded: true,
                   ),
                   const SizedBox(height: 10),
-                  DropdownButtonFormField<int>(
-                    initialValue: selectedBatchId,
-                    decoration: _buildCompactInputDecoration('Select Stock Batch *', Icons.inventory_2_outlined),
-                    items: filteredBatches.map((b) {
-                      String productDetails = 'Unknown Product';
-                      if (b['product'] != null && b['product_variant'] != null) {
-                        productDetails = '${b['product']['name']} - ${b['product_variant']['name']}';
-                      } else if (b['product_variant'] != null) {
-                        productDetails = b['product_variant']['name'];
-                      }
-                      
-                      return DropdownMenuItem<int>(
-                        value: b['id'],
-                        child: Text(
-                          '${b['batch_no']} - $productDetails (${b['remaining_qty']} avail)',
-                          style: const TextStyle(fontSize: 13),
-                          overflow: TextOverflow.ellipsis,
+                  DropdownSearch<dynamic>(
+                    popupProps: PopupProps.menu(
+                      showSearchBox: true,
+                      searchFieldProps: TextFieldProps(
+                        decoration: InputDecoration(
+                          hintText: 'Search batch or product...',
+                          prefixIcon: const Icon(Icons.search, size: 18),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         ),
-                      );
-                    }).toList(),
-                    onChanged: (val) => setState(() => selectedBatchId = val),
-                    isExpanded: true,
+                      ),
+                      menuProps: MenuProps(
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        elevation: 4,
+                      ),
+                      itemBuilder: (context, item, isDisabled, isSelected) {
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                          child: Text(_getBatchDisplayName(item), style: const TextStyle(fontSize: 13)),
+                        );
+                      },
+                    ),
+                    items: (filter, loadProps) => filteredBatches,
+                    selectedItem: filteredBatches.firstWhereOrNull((b) => b['id'] == selectedBatchId),
+                    itemAsString: (item) => _getBatchDisplayName(item),
+                    compareFn: (item1, item2) => item1['id'] == item2['id'],
+                    onSelected: (val) {
+                      setState(() => selectedBatchId = val?['id']);
+                    },
+                    decoratorProps: DropDownDecoratorProps(
+                      decoration: _buildCompactInputDecoration('Select Stock Batch *', Icons.inventory_2_outlined),
+                    ),
                   ),
                 ],
               ),

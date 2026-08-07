@@ -5,6 +5,9 @@ import 'package:get/get.dart';
 import 'product_details_screen.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_drawer.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'dart:io';
 
 class ProductsScreen extends StatefulWidget {
   const ProductsScreen({super.key});
@@ -50,11 +53,11 @@ class _ProductsScreenState extends State<ProductsScreen> {
     }
   }
 
-  Future<void> saveProduct(Map<String, dynamic> data, {int? id}) async {
+  Future<void> saveProduct(Map<String, String> data, {int? id, String? imagePath}) async {
     try {
       final response = id == null
-          ? await ApiService.post('/admin/products', data)
-          : await ApiService.put('/admin/products/$id', data);
+          ? await ApiService.postMultipart('/admin/products', data, fileField: 'image', filePath: imagePath)
+          : await ApiService.postMultipart('/admin/products/$id', {...data, '_method': 'PUT'}, fileField: 'image', filePath: imagePath);
       if (response.statusCode == 201 || response.statusCode == 200) {
         Navigator.of(context).pop();
         fetchProducts();
@@ -173,6 +176,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
     final vPriceCtrl = TextEditingController(text: '0.00');
     int? vUnit = selUnit;
     bool isSaving = false;
+    File? selectedImage;
+    final picker = ImagePicker();
 
     showModalBottomSheet(
       context: context,
@@ -226,6 +231,30 @@ class _ProductsScreenState extends State<ProductsScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   _sectionLabel('Product Information', Icons.inventory_2_outlined),
                   const SizedBox(height: 12),
+                  Center(
+                    child: GestureDetector(
+                      onTap: () async {
+                        final picked = await picker.pickImage(source: ImageSource.gallery);
+                        if (picked != null) {
+                          ss(() => selectedImage = File(picked.path));
+                        }
+                      },
+                      child: Container(
+                        width: 100, height: 100,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade100,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: Colors.grey.shade300),
+                        ),
+                        child: selectedImage != null
+                            ? ClipRRect(borderRadius: BorderRadius.circular(16), child: Image.file(selectedImage!, fit: BoxFit.cover))
+                            : (product?['image_url'] != null
+                                ? ClipRRect(borderRadius: BorderRadius.circular(16), child: CachedNetworkImage(imageUrl: product!['image_url'], fit: BoxFit.cover))
+                                : Icon(Icons.add_a_photo, color: Colors.grey.shade400, size: 32)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
                   TextField(controller: nameCtrl, decoration: _fieldDecor('Product Name', hint: 'e.g. Vegi Soya'), style: const TextStyle(fontSize: 15)),
                   const SizedBox(height: 14),
 
@@ -328,18 +357,16 @@ class _ProductsScreenState extends State<ProductsScreen> {
                     final payload = {
                       'name': nameCtrl.text.trim(),
                       'type': selType,
-                      'unit_id': selUnit,
-                      'status': statusVal ? 1 : 0,
+                      'unit_id': selUnit.toString(),
+                      'status': statusVal ? '1' : '0',
                     };
                     if (product == null) {
-                      payload['variants'] = [{
-                        'name': vNameCtrl.text.trim().isNotEmpty ? vNameCtrl.text.trim() : 'Default',
-                        'unit_qty': vQtyCtrl.text,
-                        'unit_id': vUnit ?? selUnit,
-                        'price': vPriceCtrl.text,
-                      }];
+                      payload['variants[0][name]'] = vNameCtrl.text.trim().isNotEmpty ? vNameCtrl.text.trim() : 'Default';
+                      payload['variants[0][unit_qty]'] = vQtyCtrl.text;
+                      payload['variants[0][unit_id]'] = (vUnit ?? selUnit).toString();
+                      payload['variants[0][price]'] = vPriceCtrl.text;
                     }
-                    saveProduct(payload, id: product?['id']).then((_) {
+                    saveProduct(payload, id: product?['id'], imagePath: selectedImage?.path).then((_) {
                       if (mounted) ss(() => isSaving = false);
                     });
                   },
@@ -449,16 +476,19 @@ class _ProductsScreenState extends State<ProductsScreen> {
                           padding: const EdgeInsets.all(14),
                           child: Row(children: [
                             Container(
-                              padding: const EdgeInsets.all(10),
+                              padding: product['image_url'] != null ? EdgeInsets.zero : const EdgeInsets.all(10),
+                              width: 50, height: 50,
                               decoration: BoxDecoration(
                                 color: (isRaw ? AppColors.secondary : AppColors.primary).withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(12),
                               ),
-                              child: Icon(
-                                isRaw ? Icons.raw_on_rounded : Icons.inventory_2_rounded,
-                                color: isRaw ? AppColors.secondary : AppColors.primary,
-                                size: 24,
-                              ),
+                              child: product['image_url'] != null
+                                  ? ClipRRect(borderRadius: BorderRadius.circular(12), child: CachedNetworkImage(imageUrl: product['image_url'], fit: BoxFit.cover))
+                                  : Icon(
+                                      isRaw ? Icons.raw_on_rounded : Icons.inventory_2_rounded,
+                                      color: isRaw ? AppColors.secondary : AppColors.primary,
+                                      size: 24,
+                                    ),
                             ),
                             const SizedBox(width: 14),
                             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

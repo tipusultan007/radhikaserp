@@ -19,11 +19,11 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
   bool isFetchingMore = false;
   List<dynamic> expenses = [];
   ScrollController scrollController = ScrollController();
-  
+
   int currentPage = 1;
   int lastPage = 1;
   List<dynamic> categories = [];
-  
+
   // Filters
   DateTime? startDate;
   DateTime? endDate;
@@ -35,7 +35,8 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
     fetchFormData();
     fetchData();
     scrollController.addListener(() {
-      if (scrollController.position.pixels >= scrollController.position.maxScrollExtent - 200 &&
+      if (scrollController.position.pixels >=
+              scrollController.position.maxScrollExtent - 200 &&
           !isFetchingMore &&
           currentPage < lastPage) {
         fetchMoreData();
@@ -119,8 +120,13 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
     bool confirm = await Get.dialog(
       AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Confirm Delete', style: TextStyle(fontWeight: FontWeight.bold)),
-        content: const Text('Are you sure you want to delete this expense record? This action will revert the accounting journal entries.'),
+        title: const Text(
+          'Confirm Delete',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        content: const Text(
+          'Are you sure you want to delete this expense record? This action will revert the accounting journal entries.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Get.back(result: false),
@@ -130,7 +136,9 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red.shade600,
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
             onPressed: () => Get.back(result: true),
             child: const Text('Delete'),
@@ -152,10 +160,18 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
             colorText: Colors.green.shade700,
           );
         } else {
-          Get.snackbar('Error', 'Failed to delete expense', backgroundColor: Colors.red.shade50);
+          Get.snackbar(
+            'Error',
+            'Failed to delete expense',
+            backgroundColor: Colors.red.shade50,
+          );
         }
       } catch (e) {
-        Get.snackbar('Error', 'Connection failed', backgroundColor: Colors.red.shade50);
+        Get.snackbar(
+          'Error',
+          'Connection failed',
+          backgroundColor: Colors.red.shade50,
+        );
       }
     }
   }
@@ -195,10 +211,10 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
   }
 
   String _formatCurrency(dynamic amount) {
-    if (amount == null) return 'BDT 0.00';
+    if (amount == null) return '0';
     final parsed = double.tryParse(amount.toString()) ?? 0.0;
-    final formatter = NumberFormat('#,##0.00', 'en_US');
-    return 'BDT ${formatter.format(parsed)}';
+    final formatter = NumberFormat('#,##0', 'en_US');
+    return '${formatter.format(parsed)}';
   }
 
   @override
@@ -207,7 +223,14 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
       drawer: AppDrawer(),
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
-        title: const Text('Expenses Directory', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+        title: const Text(
+          'Expenses Directory',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 18,
+            color: Colors.white,
+          ),
+        ),
         flexibleSpace: Container(
           decoration: const BoxDecoration(gradient: AppColors.heroGradient),
         ),
@@ -232,7 +255,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
             icon: const Icon(Icons.refresh_rounded, color: Colors.white),
             tooltip: 'Refresh',
             onPressed: fetchData,
-          )
+          ),
         ],
       ),
       body: Column(
@@ -242,266 +265,351 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
             child: isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : expenses.isEmpty
-                    ? Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                color: Colors.purple.shade50,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(Icons.receipt_long_outlined, size: 48, color: Colors.purple.shade400),
-                            ),
-                            const SizedBox(height: 16),
-                            const Text(
-                              'No Expenses Found',
-                              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Tap "+ Add Expense" to record a new transaction',
-                              style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
-                            ),
-                          ],
+                ? Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: Colors.purple.shade50,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.receipt_long_outlined,
+                            size: 48,
+                            color: Colors.purple.shade400,
+                          ),
                         ),
-                      )
-                    : RefreshIndicator(
-                        onRefresh: fetchData,
-                        child: ListView.builder(
-                          controller: scrollController,
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                          physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-                          itemCount: expenses.length + (isFetchingMore ? 1 : 0),
-                          itemBuilder: (context, index) {
-                            if (index == expenses.length) {
-                              return const Padding(
-                                padding: EdgeInsets.all(16.0),
-                                child: Center(child: CircularProgressIndicator()),
-                              );
-                            }
-                            final expense = expenses[index];
-                            final catName = expense['category']?['name'] ?? 'General Expense';
-                            final payMethod = expense['payment_method']?['name'] ?? 'Payment Account';
-                            final amount = expense['amount'];
-                            final formattedDate = _formatHumanDate(expense['date']);
-                            final reference = expense['reference'];
-                            final notes = expense['notes'];
+                        const SizedBox(height: 16),
+                        const Text(
+                          'No Expenses Found',
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF1E293B),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Tap "+ Add Expense" to record a new transaction',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Colors.grey.shade600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : RefreshIndicator(
+                    onRefresh: fetchData,
+                    child: ListView.builder(
+                      controller: scrollController,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      physics: const AlwaysScrollableScrollPhysics(
+                        parent: BouncingScrollPhysics(),
+                      ),
+                      itemCount: expenses.length + (isFetchingMore ? 1 : 0),
+                      itemBuilder: (context, index) {
+                        if (index == expenses.length) {
+                          return const Padding(
+                            padding: EdgeInsets.all(16.0),
+                            child: Center(child: CircularProgressIndicator()),
+                          );
+                        }
+                        final expense = expenses[index];
+                        final catName =
+                            expense['category']?['name'] ?? 'General Expense';
+                        final payMethod =
+                            expense['payment_method']?['name'] ??
+                            'Payment Account';
+                        final amount = expense['amount'];
+                        final formattedDate = _formatHumanDate(expense['date']);
+                        final reference = expense['reference'];
+                        final notes = expense['notes'];
 
-                            return Container(
-                              margin: const EdgeInsets.only(bottom: 12),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(color: Colors.grey.shade200),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withOpacity(0.02),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: Colors.grey.shade200),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.02),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
                               ),
-                              child: Padding(
-                                padding: const EdgeInsets.all(16),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                            ],
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                // Top Row: Category Avatar + Category Name + Amount
+                                Row(
                                   children: [
-                                    // Top Row: Category Avatar + Category Name + Amount
-                                    Row(
-                                      children: [
-                                        Container(
-                                          padding: const EdgeInsets.all(10),
-                                          decoration: BoxDecoration(
-                                            gradient: LinearGradient(
-                                              colors: [Colors.purple.shade600, Colors.indigo.shade700],
-                                              begin: Alignment.topLeft,
-                                              end: Alignment.bottomRight,
-                                            ),
-                                            borderRadius: BorderRadius.circular(12),
-                                          ),
-                                          child: const Icon(Icons.receipt_long_rounded, color: Colors.white, size: 20),
+                                    Container(
+                                      padding: const EdgeInsets.all(10),
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          colors: [
+                                            Colors.purple.shade600,
+                                            Colors.indigo.shade700,
+                                          ],
+                                          begin: Alignment.topLeft,
+                                          end: Alignment.bottomRight,
                                         ),
-                                        const SizedBox(width: 12),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: const Icon(
+                                        Icons.receipt_long_rounded,
+                                        color: Colors.white,
+                                        size: 20,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            catName,
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 13,
+                                              color: Color(0xFF1E293B),
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Row(
                                             children: [
+                                              Icon(
+                                                Icons.calendar_today_rounded,
+                                                size: 12,
+                                                color: Colors.grey.shade500,
+                                              ),
+                                              const SizedBox(width: 4),
                                               Text(
-                                                catName,
-                                                style: const TextStyle(
+                                                formattedDate,
+                                                style: TextStyle(
+                                                  color: Colors.grey.shade600,
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w500,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Text(
+                                      _formatCurrency(amount),
+                                      style: TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.red.shade700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+
+                                const Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 12),
+                                  child: Divider(
+                                    height: 1,
+                                    color: Color(0xFFF1F5F9),
+                                  ),
+                                ),
+
+                                // Bottom Row: Payment Account Pill + Reference Badge + Action Buttons
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Expanded(
+                                      child: Wrap(
+                                        spacing: 6,
+                                        runSpacing: 6,
+                                        crossAxisAlignment:
+                                            WrapCrossAlignment.center,
+                                        children: [
+                                          // Payment Method Badge
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 4,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: Colors.teal.shade50,
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  payMethod
+                                                          .toLowerCase()
+                                                          .contains('cash')
+                                                      ? Icons.payments_outlined
+                                                      : payMethod
+                                                            .toLowerCase()
+                                                            .contains('bank')
+                                                      ? Icons
+                                                            .account_balance_outlined
+                                                      : Icons
+                                                            .mobile_friendly_rounded,
+                                                  size: 13,
+                                                  color: Colors.teal.shade700,
+                                                ),
+                                                const SizedBox(width: 4),
+                                                Flexible(
+                                                  child: Text(
+                                                    payMethod,
+                                                    style: TextStyle(
+                                                      fontSize: 11,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      color:
+                                                          Colors.teal.shade800,
+                                                    ),
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+
+                                          // Reference Tag
+                                          if (reference != null &&
+                                              reference.toString().isNotEmpty)
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 8,
+                                                    vertical: 4,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: Colors.amber.shade50,
+                                                borderRadius:
+                                                    BorderRadius.circular(8),
+                                              ),
+                                              child: Text(
+                                                'Ref: $reference',
+                                                style: TextStyle(
+                                                  fontSize: 11,
                                                   fontWeight: FontWeight.bold,
-                                                  fontSize: 16,
-                                                  color: Color(0xFF1E293B),
+                                                  color: Colors.amber.shade900,
                                                 ),
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
                                               ),
-                                              const SizedBox(height: 2),
-                                              Row(
-                                                children: [
-                                                  Icon(Icons.calendar_today_rounded, size: 12, color: Colors.grey.shade500),
-                                                  const SizedBox(width: 4),
-                                                  Text(
-                                                    formattedDate,
-                                                    style: TextStyle(color: Colors.grey.shade600, fontSize: 12, fontWeight: FontWeight.w500),
-                                                  ),
-                                                ],
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                        const SizedBox(width: 12),
-                                        Text(
-                                          _formatCurrency(amount),
-                                          style: TextStyle(
-                                            fontSize: 17,
-                                            fontWeight: FontWeight.bold,
-                                            color: Colors.red.shade700,
-                                          ),
-                                        ),
-                                      ],
+                                            ),
+                                        ],
+                                      ),
                                     ),
+                                    const SizedBox(width: 8),
 
-                                    const Padding(
-                                      padding: EdgeInsets.symmetric(vertical: 12),
-                                      child: Divider(height: 1, color: Color(0xFFF1F5F9)),
-                                    ),
-
-                                    // Bottom Row: Payment Account Pill + Reference Badge + Action Buttons
+                                    // Action Buttons (Edit / Delete)
                                     Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        Expanded(
-                                          child: Wrap(
-                                            spacing: 6,
-                                            runSpacing: 6,
-                                            crossAxisAlignment: WrapCrossAlignment.center,
-                                            children: [
-                                              // Payment Method Badge
-                                              Container(
-                                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                                decoration: BoxDecoration(
-                                                  color: Colors.teal.shade50,
-                                                  borderRadius: BorderRadius.circular(8),
-                                                ),
-                                                child: Row(
-                                                  mainAxisSize: MainAxisSize.min,
-                                                  children: [
-                                                    Icon(
-                                                      payMethod.toLowerCase().contains('cash')
-                                                          ? Icons.payments_outlined
-                                                          : payMethod.toLowerCase().contains('bank')
-                                                              ? Icons.account_balance_outlined
-                                                              : Icons.mobile_friendly_rounded,
-                                                      size: 13,
-                                                      color: Colors.teal.shade700,
-                                                    ),
-                                                    const SizedBox(width: 4),
-                                                    Flexible(
-                                                      child: Text(
-                                                        payMethod,
-                                                        style: TextStyle(
-                                                          fontSize: 11,
-                                                          fontWeight: FontWeight.bold,
-                                                          color: Colors.teal.shade800,
-                                                        ),
-                                                        maxLines: 1,
-                                                        overflow: TextOverflow.ellipsis,
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
+                                        InkWell(
+                                          onTap: () async {
+                                            bool? res = await Get.to(
+                                              () => ExpenseFormScreen(
+                                                expense: expense,
                                               ),
-
-                                              // Reference Tag
-                                              if (reference != null && reference.toString().isNotEmpty)
-                                                Container(
-                                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                                  decoration: BoxDecoration(
-                                                    color: Colors.amber.shade50,
-                                                    borderRadius: BorderRadius.circular(8),
-                                                  ),
-                                                  child: Text(
-                                                    'Ref: $reference',
-                                                    style: TextStyle(
-                                                      fontSize: 11,
-                                                      fontWeight: FontWeight.bold,
-                                                      color: Colors.amber.shade900,
-                                                    ),
-                                                    maxLines: 1,
-                                                    overflow: TextOverflow.ellipsis,
-                                                  ),
-                                                ),
-                                            ],
+                                            );
+                                            if (res == true) fetchData();
+                                          },
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                          child: Container(
+                                            padding: const EdgeInsets.all(6),
+                                            decoration: BoxDecoration(
+                                              color: Colors.blue.shade50,
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                            ),
+                                            child: Icon(
+                                              Icons.edit_outlined,
+                                              color: Colors.blue.shade700,
+                                              size: 18,
+                                            ),
                                           ),
                                         ),
                                         const SizedBox(width: 8),
-
-                                        // Action Buttons (Edit / Delete)
-                                        Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            InkWell(
-                                              onTap: () async {
-                                                bool? res = await Get.to(() => ExpenseFormScreen(expense: expense));
-                                                if (res == true) fetchData();
-                                              },
-                                              borderRadius: BorderRadius.circular(8),
-                                              child: Container(
-                                                padding: const EdgeInsets.all(6),
-                                                decoration: BoxDecoration(
-                                                  color: Colors.blue.shade50,
-                                                  borderRadius: BorderRadius.circular(8),
-                                                ),
-                                                child: Icon(Icons.edit_outlined, color: Colors.blue.shade700, size: 18),
-                                              ),
+                                        InkWell(
+                                          onTap: () =>
+                                              deleteExpense(expense['id']),
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                          child: Container(
+                                            padding: const EdgeInsets.all(6),
+                                            decoration: BoxDecoration(
+                                              color: Colors.red.shade50,
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
                                             ),
-                                            const SizedBox(width: 8),
-                                            InkWell(
-                                              onTap: () => deleteExpense(expense['id']),
-                                              borderRadius: BorderRadius.circular(8),
-                                              child: Container(
-                                                padding: const EdgeInsets.all(6),
-                                                decoration: BoxDecoration(
-                                                  color: Colors.red.shade50,
-                                                  borderRadius: BorderRadius.circular(8),
-                                                ),
-                                                child: Icon(Icons.delete_outline_rounded, color: Colors.red.shade700, size: 18),
-                                              ),
+                                            child: Icon(
+                                              Icons.delete_outline_rounded,
+                                              color: Colors.red.shade700,
+                                              size: 18,
                                             ),
-                                          ],
+                                          ),
                                         ),
                                       ],
                                     ),
-
-                                    // Notes / Memo line if present
-                                    if (notes != null && notes.toString().trim().isNotEmpty) ...[
-                                      const SizedBox(height: 10),
-                                      Container(
-                                        width: double.infinity,
-                                        padding: const EdgeInsets.all(10),
-                                        decoration: BoxDecoration(
-                                          color: Colors.grey.shade50,
-                                          borderRadius: BorderRadius.circular(8),
-                                          border: Border.all(color: Colors.grey.shade200),
-                                        ),
-                                        child: Text(
-                                          notes.toString(),
-                                          style: TextStyle(fontSize: 12, color: Colors.grey.shade700, fontStyle: FontStyle.italic),
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
-                                    ],
                                   ],
                                 ),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
+
+                                // Notes / Memo line if present
+                                if (notes != null &&
+                                    notes.toString().trim().isNotEmpty) ...[
+                                  const SizedBox(height: 10),
+                                  Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(
+                                      color: Colors.grey.shade50,
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(
+                                        color: Colors.grey.shade200,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      notes.toString(),
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.grey.shade700,
+                                        fontStyle: FontStyle.italic,
+                                      ),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
           ),
         ],
       ),
@@ -513,14 +621,17 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
         backgroundColor: AppColors.primary,
         elevation: 4,
         icon: const Icon(Icons.add_rounded, color: Colors.white),
-        label: const Text('Add Expense', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        label: const Text(
+          'Add Expense',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
       ),
     );
   }
 
   Widget _buildFilterBar() {
     bool hasFilters = startDate != null || filterCategoryId != null;
-    
+
     return Container(
       color: Colors.white,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -533,7 +644,10 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                   onTap: selectDateRange,
                   borderRadius: BorderRadius.circular(10),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.grey.shade50,
                       border: Border.all(color: Colors.grey.shade200),
@@ -548,14 +662,22 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                                 ? '${DateFormat('MMM d').format(startDate!)} - ${DateFormat('MMM d').format(endDate!)}'
                                 : 'Date Range',
                             style: TextStyle(
-                              color: startDate != null ? const Color(0xFF1E293B) : Colors.grey.shade600,
+                              color: startDate != null
+                                  ? const Color(0xFF1E293B)
+                                  : Colors.grey.shade600,
                               fontSize: 12,
-                              fontWeight: startDate != null ? FontWeight.bold : FontWeight.normal,
+                              fontWeight: startDate != null
+                                  ? FontWeight.bold
+                                  : FontWeight.normal,
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        Icon(Icons.calendar_month_rounded, size: 16, color: Colors.grey.shade600),
+                        Icon(
+                          Icons.calendar_month_rounded,
+                          size: 16,
+                          color: Colors.grey.shade600,
+                        ),
                       ],
                     ),
                   ),
@@ -575,9 +697,21 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                     child: DropdownButton<int>(
                       isExpanded: true,
                       value: filterCategoryId,
-                      hint: Text('All Categories', style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+                      hint: Text(
+                        'All Categories',
+                        style: TextStyle(
+                          color: Colors.grey.shade600,
+                          fontSize: 12,
+                        ),
+                      ),
                       items: [
-                        const DropdownMenuItem<int>(value: null, child: Text('All Categories', style: TextStyle(fontSize: 12))),
+                        const DropdownMenuItem<int>(
+                          value: null,
+                          child: Text(
+                            'All Categories',
+                            style: TextStyle(fontSize: 12),
+                          ),
+                        ),
                         ...categories.map((c) {
                           final id = int.tryParse(c['id'].toString());
                           return DropdownMenuItem<int>(
@@ -606,14 +740,29 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 TextButton.icon(
-                  onPressed: clearFilters, 
-                  icon: const Icon(Icons.clear_rounded, size: 14, color: Colors.red), 
-                  label: const Text('Clear Filters', style: TextStyle(color: Colors.red, fontSize: 12, fontWeight: FontWeight.bold)),
-                  style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 0), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-                )
+                  onPressed: clearFilters,
+                  icon: const Icon(
+                    Icons.clear_rounded,
+                    size: 14,
+                    color: Colors.red,
+                  ),
+                  label: const Text(
+                    'Clear Filters',
+                    style: TextStyle(
+                      color: Colors.red,
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size(0, 0),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                ),
               ],
-            )
-          ]
+            ),
+          ],
         ],
       ),
     );

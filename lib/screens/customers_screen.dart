@@ -36,7 +36,10 @@ class _CustomersScreenState extends State<CustomersScreen> {
     _loadDistricts();
     fetchCustomers();
     scrollController.addListener(() {
-      if (scrollController.position.pixels >= scrollController.position.maxScrollExtent - 200 && !isFetchingMore && currentPage < lastPage) {
+      if (scrollController.position.pixels >=
+              scrollController.position.maxScrollExtent - 200 &&
+          !isFetchingMore &&
+          currentPage < lastPage) {
         fetchMoreCustomers();
       }
     });
@@ -55,7 +58,9 @@ class _CustomersScreenState extends State<CustomersScreen> {
       final response = await ApiService.get('/admin/districts');
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
-        final list = (data['districts'] as List).map<String>((d) => d['name'].toString()).toList();
+        final list = (data['districts'] as List)
+            .map<String>((d) => d['name'].toString())
+            .toList();
         setState(() {
           districts = list;
           isLoadingDistricts = false;
@@ -69,9 +74,13 @@ class _CustomersScreenState extends State<CustomersScreen> {
   Future<void> fetchCustomers() async {
     setState(() => isLoading = true);
     currentPage = 1;
-    final districtParam = selectedDistrict != null ? Uri.encodeComponent(selectedDistrict!) : '';
+    final districtParam = selectedDistrict != null
+        ? Uri.encodeComponent(selectedDistrict!)
+        : '';
     try {
-      final response = await ApiService.get('/admin/customers?page=$currentPage&search=$searchQuery&district=$districtParam');
+      final response = await ApiService.get(
+        '/admin/customers?page=$currentPage&search=$searchQuery&district=$districtParam',
+      );
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body)['customers'];
         setState(() {
@@ -90,9 +99,13 @@ class _CustomersScreenState extends State<CustomersScreen> {
   Future<void> fetchMoreCustomers() async {
     setState(() => isFetchingMore = true);
     currentPage++;
-    final districtParam = selectedDistrict != null ? Uri.encodeComponent(selectedDistrict!) : '';
+    final districtParam = selectedDistrict != null
+        ? Uri.encodeComponent(selectedDistrict!)
+        : '';
     try {
-      final response = await ApiService.get('/admin/customers?page=$currentPage&search=$searchQuery&district=$districtParam');
+      final response = await ApiService.get(
+        '/admin/customers?page=$currentPage&search=$searchQuery&district=$districtParam',
+      );
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body)['customers'];
         setState(() {
@@ -112,7 +125,10 @@ class _CustomersScreenState extends State<CustomersScreen> {
         title: const Text('Confirm Delete'),
         content: const Text('Are you sure you want to delete this customer?'),
         actions: [
-          TextButton(onPressed: () => Get.back(result: false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Get.back(result: false),
+            child: const Text('Cancel'),
+          ),
           TextButton(
             onPressed: () => Get.back(result: true),
             child: const Text('Delete', style: TextStyle(color: Colors.red)),
@@ -142,7 +158,14 @@ class _CustomersScreenState extends State<CustomersScreen> {
       drawer: AppDrawer(),
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Customers', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+        title: const Text(
+          'Customers',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 18,
+            color: Colors.white,
+          ),
+        ),
         flexibleSpace: Container(
           decoration: const BoxDecoration(gradient: AppColors.heroGradient),
         ),
@@ -200,7 +223,13 @@ class _CustomersScreenState extends State<CustomersScreen> {
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Center(child: SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))),
+                    child: const Center(
+                      child: SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    ),
                   )
                 : DropdownSearch<String>(
                     popupProps: PopupProps.menu(
@@ -210,12 +239,19 @@ class _CustomersScreenState extends State<CustomersScreen> {
                         decoration: InputDecoration(
                           hintText: 'Search district...',
                           prefixIcon: const Icon(Icons.search, size: 18),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
                         ),
                       ),
                       menuProps: MenuProps(
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                         elevation: 4,
                       ),
                     ),
@@ -224,7 +260,10 @@ class _CustomersScreenState extends State<CustomersScreen> {
                     decoratorProps: DropDownDecoratorProps(
                       decoration: InputDecoration(
                         hintText: 'Filter by district...',
-                        hintStyle: TextStyle(color: Colors.grey.shade500, fontSize: 14),
+                        hintStyle: TextStyle(
+                          color: Colors.grey.shade500,
+                          fontSize: 14,
+                        ),
                         prefixIcon: const Icon(Icons.map_outlined, size: 20),
                         suffixIcon: selectedDistrict != null
                             ? IconButton(
@@ -237,14 +276,17 @@ class _CustomersScreenState extends State<CustomersScreen> {
                             : null,
                         filled: true,
                         fillColor: Colors.white,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 4),
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 0,
+                          horizontal: 4,
+                        ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                           borderSide: BorderSide.none,
                         ),
                       ),
                     ),
-                    onChanged: (value) {
+                    onSelected: (value) {
                       setState(() => selectedDistrict = value);
                       fetchCustomers();
                     },
@@ -254,127 +296,238 @@ class _CustomersScreenState extends State<CustomersScreen> {
             child: isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : customers.isEmpty
-                    ? const Center(child: Text('No customers found'))
-                    : ListView.builder(
-                        controller: scrollController,
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        itemCount: customers.length + (isFetchingMore ? 1 : 0),
-                        itemBuilder: (context, index) {
-                          if (index == customers.length) {
-                            return const Padding(
-                              padding: EdgeInsets.all(16.0),
-                              child: Center(child: CircularProgressIndicator()),
-                            );
-                          }
-                          final customer = customers[index];
-                          return Card(
-                            elevation: 0,
-                            color: Colors.white,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: Colors.grey.shade200)),
-                            margin: const EdgeInsets.only(bottom: 12),
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(12),
-                              onTap: () {
-                                Get.to(() => CustomerDetailsScreen(customerId: customer['id']))?.then((_) => fetchCustomers());
-                              },
-                              child: Padding(
-                                padding: const EdgeInsets.all(16),
-                                child: Row(
+                ? const Center(child: Text('No customers found'))
+                : ListView.builder(
+                    controller: scrollController,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    itemCount: customers.length + (isFetchingMore ? 1 : 0),
+                    itemBuilder: (context, index) {
+                      if (index == customers.length) {
+                        return const Padding(
+                          padding: EdgeInsets.all(16.0),
+                          child: Center(child: CircularProgressIndicator()),
+                        );
+                      }
+                      final customer = customers[index];
+                      return Card(
+                        elevation: 0,
+                        color: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          side: BorderSide(color: Colors.grey.shade200),
+                        ),
+                        margin: const EdgeInsets.only(bottom: 12),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(16),
+                          onTap: () {
+                            Get.to(
+                              () => CustomerDetailsScreen(
+                                customerId: customer['id'],
+                              ),
+                            )?.then((_) => fetchCustomers());
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    CircleAvatar(
-                                      radius: 24,
-                                      backgroundColor: const Color(0xFFC62828).withOpacity(0.1),
-                                      child: Text(
-                                        (customer['name'] ?? 'U')[0].toUpperCase(),
-                                        style: const TextStyle(color: Color(0xFFC62828), fontWeight: FontWeight.bold, fontSize: 18),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 16),
                                     Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Row(
-                                            children: [
-                                              Expanded(
-                                                child: Text(customer['name'] ?? 'Unknown', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16), maxLines: 1, overflow: TextOverflow.ellipsis),
-                                              ),
-                                              const SizedBox(width: 8),
-                                              Builder(
-                                                builder: (context) {
-                                                  final type = customer['customer_type'] ?? 'customer';
-                                                  final color = type == 'dealer' ? Colors.green : type == 'special_dealer' ? Colors.purple : Colors.blue;
-                                                  return Container(
-                                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                                    decoration: BoxDecoration(
-                                                      color: color.withOpacity(0.1),
-                                                      borderRadius: BorderRadius.circular(8),
-                                                    ),
-                                                    child: Text(
-                                                      type.toString().replaceAll('_', ' ').toUpperCase(),
-                                                      style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.bold),
-                                                    ),
-                                                  );
-                                                },
-                                              ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 6),
-                                          Row(
-                                            children: [
-                                              const Icon(Icons.phone, size: 14, color: Colors.grey),
-                                              const SizedBox(width: 4),
-                                              Text('${customer['phone'] ?? 'N/A'}', style: const TextStyle(color: Colors.grey)),
-                                              if ((customer['district'] ?? '').isNotEmpty) ...[
-                                                const SizedBox(width: 12),
-                                                const Icon(Icons.map_outlined, size: 14, color: Colors.grey),
-                                                const SizedBox(width: 4),
-                                                Text(customer['district'], style: const TextStyle(color: Colors.grey, fontSize: 13)),
-                                              ],
-                                            ],
-                                          ),
-                                          const SizedBox(height: 4),
-                                          Row(
-                                            children: [
-                                              const Icon(Icons.location_on, size: 14, color: Colors.grey),
-                                              const SizedBox(width: 4),
-                                              Expanded(child: Text('${customer['address'] ?? 'N/A'}', style: const TextStyle(color: Colors.grey), maxLines: 1, overflow: TextOverflow.ellipsis)),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 8),
-                                          Row(
-                                            children: [
-                                              Expanded(
-                                                child: Column(
-                                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                                  children: [
-                                                    Text('Due', style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
-                                                    Text('BDT ${customer['total_due'] ?? 0}', style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
-                                                  ],
-                                                ),
-                                              ),
-                                              Expanded(
-                                                child: Column(
-                                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                                  children: [
-                                                    Text('Wallet', style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
-                                                    Text('BDT ${customer['wallet_balance'] ?? 0}', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold)),
-                                                  ],
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ],
+                                      child: Text(
+                                        customer['name'] ?? 'Unknown',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 14,
+                                          color: Colors.black87,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
-                                    const Icon(Icons.chevron_right, color: Colors.grey),
+                                    const SizedBox(width: 8),
+                                    Builder(
+                                      builder: (context) {
+                                        final type =
+                                            customer['customer_type'] ??
+                                            'customer';
+                                        final color = type == 'dealer'
+                                            ? Colors.green
+                                            : type == 'special_dealer'
+                                            ? Colors.purple
+                                            : Colors.blue;
+                                        return Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 4,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: color.withOpacity(0.1),
+                                            borderRadius: BorderRadius.circular(
+                                              6,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            type
+                                                .toString()
+                                                .replaceAll('_', ' ')
+                                                .toUpperCase(),
+                                            style: TextStyle(
+                                              color: color,
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    ),
                                   ],
                                 ),
-                              ),
+                                const SizedBox(height: 10),
+                                Row(
+                                  children: [
+                                    Icon(
+                                      Icons.phone_outlined,
+                                      size: 14,
+                                      color: Colors.grey.shade500,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      '${customer['phone'] ?? 'N/A'}',
+                                      style: TextStyle(
+                                        color: Colors.grey.shade700,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                    if ((customer['district'] ?? '')
+                                        .isNotEmpty) ...[
+                                      const SizedBox(width: 16),
+                                      Icon(
+                                        Icons.location_city_outlined,
+                                        size: 14,
+                                        color: Colors.grey.shade500,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Expanded(
+                                        child: Text(
+                                          customer['district'],
+                                          style: TextStyle(
+                                            color: Colors.grey.shade700,
+                                            fontSize: 13,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                Row(
+                                  children: [
+                                    Icon(
+                                      Icons.location_on_outlined,
+                                      size: 14,
+                                      color: Colors.grey.shade500,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Expanded(
+                                      child: Text(
+                                        '${customer['address'] ?? 'N/A'}',
+                                        style: TextStyle(
+                                          color: Colors.grey.shade700,
+                                          fontSize: 13,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 16),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 12,
+                                    horizontal: 16,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF8FAFC),
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: Colors.grey.shade100,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              'Total Due',
+                                              style: TextStyle(
+                                                color: Colors.grey.shade500,
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              '৳ ${customer['total_due'] ?? 0}',
+                                              style: TextStyle(
+                                                color: Colors.red.shade700,
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 15,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      Container(
+                                        width: 1,
+                                        height: 30,
+                                        color: Colors.grey.shade200,
+                                      ),
+                                      const SizedBox(width: 16),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              'Wallet Balance',
+                                              style: TextStyle(
+                                                color: Colors.grey.shade500,
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              '৳ ${customer['wallet_balance'] ?? 0}',
+                                              style: TextStyle(
+                                                color: Colors.green.shade700,
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 15,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
-                          );
-                        },
-                      ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
           ),
         ],
       ),

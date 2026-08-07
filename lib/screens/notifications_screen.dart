@@ -4,6 +4,7 @@ import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import 'package:get/get.dart';
 import '../widgets/app_drawer.dart';
+import 'sale_details_screen.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -54,6 +55,54 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     try {
       await ApiService.post('/admin/notifications/mark-read', {});
     } catch (e) {}
+  }
+
+  Future<void> _handleNotificationClick(Map<String, dynamic> item) async {
+    if (item['read_at'] == null) {
+      setState(() {
+        item['read_at'] = DateTime.now().toIso8601String();
+        if (unreadCount > 0) unreadCount--;
+      });
+      // Optionally update backend in background
+      try { ApiService.post('/admin/notifications/mark-read', {}); } catch (e) {}
+    }
+
+    final data = item['data'] ?? {};
+    final type = item['type'] as String?;
+    final innerType = data['type'] as String?;
+    final extraData = data['data'] is Map ? data['data'] : {};
+    
+    String? invoiceNo = data['invoice_no']?.toString() ?? extraData['invoice_no']?.toString();
+
+    bool isOrderRelated = (type != null && type.contains('NewOrder')) || 
+                          innerType == 'order' || 
+                          innerType == 'dispatch' || 
+                          innerType == 'deliver' || 
+                          innerType == 'NewOrder';
+
+    if (isOrderRelated && invoiceNo != null) {
+      Get.dialog(const Center(child: CircularProgressIndicator()), barrierDismissible: false);
+      
+      try {
+        final response = await ApiService.get('/admin/sales?invoice_no=$invoiceNo');
+        Get.back(); // close loader
+        
+        if (response.statusCode == 200) {
+          final resData = jsonDecode(response.body)['sales'];
+          final salesList = resData['data'] as List?;
+          if (salesList != null && salesList.isNotEmpty) {
+            Get.to(() => SaleDetailsScreen(sale: salesList.first));
+          } else {
+            Get.snackbar('Error', 'Order not found');
+          }
+        } else {
+          Get.snackbar('Error', 'Failed to fetch order details');
+        }
+      } catch (e) {
+        Get.back();
+        Get.snackbar('Error', 'Connection failed');
+      }
+    }
   }
 
   IconData _getIconForType(String? type) {
@@ -148,6 +197,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           trailing: isUnread 
                             ? Container(width: 8, height: 8, decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle))
                             : null,
+                          onTap: () => _handleNotificationClick(item),
                         ),
                       );
                     },

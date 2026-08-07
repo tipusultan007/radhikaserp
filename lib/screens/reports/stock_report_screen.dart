@@ -12,7 +12,8 @@ class StockReportScreen extends StatefulWidget {
   State<StockReportScreen> createState() => _StockReportScreenState();
 }
 
-class _StockReportScreenState extends State<StockReportScreen> with SingleTickerProviderStateMixin {
+class _StockReportScreenState extends State<StockReportScreen>
+    with SingleTickerProviderStateMixin {
   bool isLoading = true;
   List<dynamic> rawBatches = [];
   List<dynamic> standaloneBatches = [];
@@ -35,13 +36,46 @@ class _StockReportScreenState extends State<StockReportScreen> with SingleTicker
   Future<void> fetchData() async {
     setState(() => isLoading = true);
     try {
-      final response = await ApiService.get('/admin/reports/inventory/stock-summary');
+      final response = await ApiService.get(
+        '/admin/reports/inventory/stock-summary',
+      );
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         setState(() {
           rawBatches = data['raw_batches'] ?? [];
           standaloneBatches = data['standalone_batches'] ?? [];
-          packagedBatches = data['packaged_batches'] ?? [];
+
+          List<dynamic> rawPackaged = data['packaged_batches'] ?? [];
+          Map<String, dynamic> groupedPackaged = {};
+
+          for (var batch in rawPackaged) {
+            String variantId =
+                batch['product_variant_id']?.toString() ?? 'unknown';
+            String warehouseId = batch['warehouse_id']?.toString() ?? 'unknown';
+            String key = '${variantId}_$warehouseId';
+
+            if (groupedPackaged.containsKey(key)) {
+              double existingQty =
+                  double.tryParse(
+                    groupedPackaged[key]['remaining_qty']?.toString() ?? '0',
+                  ) ??
+                  0;
+              double newQty =
+                  double.tryParse(batch['remaining_qty']?.toString() ?? '0') ??
+                  0;
+              groupedPackaged[key]['remaining_qty'] = existingQty + newQty;
+
+              String existingBatch =
+                  groupedPackaged[key]['batch_no']?.toString() ?? '';
+              if (!existingBatch.contains('Multiple')) {
+                groupedPackaged[key]['batch_no'] = 'Multiple Batches';
+              }
+            } else {
+              groupedPackaged[key] = Map<String, dynamic>.from(batch);
+            }
+          }
+
+          packagedBatches = groupedPackaged.values.toList();
         });
       }
     } catch (e) {
@@ -60,47 +94,74 @@ class _StockReportScreenState extends State<StockReportScreen> with SingleTicker
         final batch = batches[index];
         String name = '';
         String weightStr = '';
+        String rawUnit = '';
         if (isPackaged) {
-          name = batch['product_variant'] != null 
-            ? '${batch['product_variant']['product']?['name'] ?? 'Product'} - ${batch['product_variant']['name'] ?? 'Variant'}'
-            : 'Deleted/Unknown Variant';
-            
+          name = batch['product_variant'] != null
+              ? '${batch['product_variant']['product']?['name'] ?? 'Product'} - ${batch['product_variant']['name'] ?? 'Variant'}'
+              : 'Deleted/Unknown Variant';
+
           if (batch['product_variant'] != null) {
-            double unitQty = double.tryParse(batch['product_variant']['unit_qty']?.toString() ?? '0') ?? 0;
-            String unitType = batch['product_variant']['unit']?['short_name']?.toString() ?? '';
-            double remaining = double.tryParse(batch['remaining_qty']?.toString() ?? '0') ?? 0;
+            double unitQty =
+                double.tryParse(
+                  batch['product_variant']['unit_qty']?.toString() ?? '0',
+                ) ??
+                0;
+            String unitType =
+                batch['product_variant']['unit']?['short_name']?.toString() ??
+                '';
+            double remaining =
+                double.tryParse(batch['remaining_qty']?.toString() ?? '0') ?? 0;
             if (unitQty > 0) {
               double totalWeight = unitQty * remaining;
-              String baseUnit = batch['product_variant']?['product']?['unit']?['short_name']?.toString() ?? 'kg';
+              String baseUnit =
+                  batch['product_variant']?['product']?['unit']?['short_name']
+                      ?.toString() ??
+                  'kg';
 
-              if (unitType.toLowerCase() == 'g' || unitType.toLowerCase() == 'gm') {
-                weightStr = '${(totalWeight / 1000).toStringAsFixed(3).replaceAll(RegExp(r'\.?0*$'), '')} kg';
+              if (unitType.toLowerCase() == 'g' ||
+                  unitType.toLowerCase() == 'gm') {
+                weightStr =
+                    '${(totalWeight / 1000).toStringAsFixed(3).replaceAll(RegExp(r'\.?0*$'), '')} kg';
               } else if (unitType.toLowerCase() == 'ml') {
-                weightStr = '${(totalWeight / 1000).toStringAsFixed(3).replaceAll(RegExp(r'\.?0*$'), '')} L';
-              } else if (unitType.toLowerCase() == 'l' || unitType.toLowerCase() == 'ltr') {
-                weightStr = '${totalWeight.toStringAsFixed(3).replaceAll(RegExp(r'\.?0*$'), '')} L';
+                weightStr =
+                    '${(totalWeight / 1000).toStringAsFixed(3).replaceAll(RegExp(r'\.?0*$'), '')} L';
+              } else if (unitType.toLowerCase() == 'l' ||
+                  unitType.toLowerCase() == 'ltr') {
+                weightStr =
+                    '${totalWeight.toStringAsFixed(3).replaceAll(RegExp(r'\.?0*$'), '')} L';
               } else {
-                weightStr = '${totalWeight.toStringAsFixed(3).replaceAll(RegExp(r'\.?0*$'), '')} $baseUnit';
+                weightStr =
+                    '${totalWeight.toStringAsFixed(3).replaceAll(RegExp(r'\.?0*$'), '')} $baseUnit';
               }
             }
           }
         } else {
           name = batch['product']?['name'] ?? 'Unknown';
+          rawUnit = batch['product']?['unit']?['name'] ?? '';
         }
 
-        String remainingQtyStr = double.tryParse(batch['remaining_qty']?.toString() ?? '0')?.toStringAsFixed(0) ?? '0';
-        
+        String remainingQtyStr =
+            double.tryParse(
+              batch['remaining_qty']?.toString() ?? '0',
+            )?.toStringAsFixed(0) ??
+            '0';
+
         return Card(
           elevation: 2,
           child: ListTile(
-            leading: const CircleAvatar(backgroundColor: Colors.indigo, child: Icon(Icons.inventory, color: Colors.white)),
-            title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
+            leading: const CircleAvatar(
+              backgroundColor: Colors.indigo,
+              child: Icon(Icons.inventory, color: Colors.white),
+            ),
+            title: Text(
+              name,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text('Warehouse: ${batch['warehouse']?['name'] ?? 'N/A'}'),
-                Text('Batch No: ${batch['batch_no']}'),
               ],
             ),
             isThreeLine: true,
@@ -110,13 +171,23 @@ class _StockReportScreenState extends State<StockReportScreen> with SingleTicker
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  isPackaged ? 'Qty: $remainingQtyStr packet' : 'Qty: $remainingQtyStr',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.blue),
+                  isPackaged
+                      ? 'Qty: $remainingQtyStr packet'
+                      : 'Qty: $remainingQtyStr $rawUnit'.trim(),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                    color: Colors.blue,
+                  ),
                 ),
                 if (weightStr.isNotEmpty)
                   Text(
                     'Weight: $weightStr',
-                    style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.bold, fontSize: 12),
+                    style: const TextStyle(
+                      color: Colors.orange,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                    ),
                   ),
               ],
             ),
@@ -132,8 +203,17 @@ class _StockReportScreenState extends State<StockReportScreen> with SingleTicker
       drawer: AppDrawer(),
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Stock Summary', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
-        flexibleSpace: Container(decoration: const BoxDecoration(gradient: AppColors.heroGradient)),
+        title: const Text(
+          'Stock Summary',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 18,
+            color: Colors.white,
+          ),
+        ),
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(gradient: AppColors.heroGradient),
+        ),
         backgroundColor: Colors.transparent,
         foregroundColor: Colors.white,
         elevation: 0,
@@ -157,15 +237,15 @@ class _StockReportScreenState extends State<StockReportScreen> with SingleTicker
         ),
       ),
       body: isLoading
-        ? const Center(child: CircularProgressIndicator())
-        : TabBarView(
-            controller: _tabController,
-            children: [
-              _buildList(rawBatches, false),
-              _buildList(standaloneBatches, false),
-              _buildList(packagedBatches, true),
-            ],
-          ),
+          ? const Center(child: CircularProgressIndicator())
+          : TabBarView(
+              controller: _tabController,
+              children: [
+                _buildList(rawBatches, false),
+                _buildList(standaloneBatches, false),
+                _buildList(packagedBatches, true),
+              ],
+            ),
     );
   }
 }

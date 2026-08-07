@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'dart:convert';
+import 'package:cached_network_image/cached_network_image.dart';
 import '../services/api_service.dart';
 import 'package:dropdown_search/dropdown_search.dart';
 import '../theme/app_theme.dart';
@@ -27,7 +28,7 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
   int? selectedWarehouseId;
   int? selectedPaymentMethodId;
   DateTime selectedDate = DateTime.now();
-  DateTime? estimateDeliveryDate;
+  DateTime? estimateDeliveryDate = DateTime.now().add(const Duration(days: 2));
   String deliveryStatus = 'pending';
   String deliveryMethod = 'manual';
   int deliveryType = 1; // 1 = Point, 0 = Home
@@ -186,6 +187,56 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
     });
   }
 
+  void editVariantPrice(dynamic v, [StateSetter? sheetState]) {
+    final priceController = TextEditingController(
+      text:
+          (cart.firstWhereOrNull((item) => item['id'] == v['id'])?['price'] ??
+                  v['price'])
+              .toString(),
+    );
+    Get.dialog(
+      AlertDialog(
+        title: Text('Edit Price - ${v['name']}'),
+        content: TextField(
+          controller: priceController,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(labelText: 'Rate', prefixText: ''),
+          autofocus: true,
+        ),
+        actions: [
+          TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () {
+              final newPrice = double.tryParse(priceController.text);
+              if (newPrice != null && newPrice >= 0) {
+                setState(() {
+                  v['price'] = newPrice;
+                  final cartItem = cart.firstWhereOrNull(
+                    (item) => item['id'] == v['id'],
+                  );
+                  if (cartItem != null) {
+                    cartItem['price'] = newPrice;
+                  }
+                });
+                if (sheetState != null) sheetState(() {});
+                Get.back();
+              } else {
+                Get.snackbar(
+                  'Error',
+                  'Please enter a valid price',
+                  snackPosition: SnackPosition.BOTTOM,
+                  backgroundColor: Colors.red,
+                  colorText: Colors.white,
+                );
+              }
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void editPrice(Map<String, dynamic> item, int index, Function setSheetState) {
     final priceController = TextEditingController(
       text: item['price'].toString(),
@@ -196,10 +247,7 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
         content: TextField(
           controller: priceController,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(
-            labelText: 'Unit Price',
-            prefixText: 'BDT ',
-          ),
+          decoration: const InputDecoration(labelText: 'Rate', prefixText: ''),
         ),
         actions: [
           TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
@@ -288,10 +336,12 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
 
     // Auto-calculate Steadfast Delivery Charge
     if (deliveryMethod == 'steadfast') {
-      if (deliveryType == 1) { // Point Delivery
+      if (deliveryType == 1) {
+        // Point Delivery
         delivery = 0.0;
         deliveryChargeController.text = '0';
-      } else if (deliveryType == 0) { // Home Delivery
+      } else if (deliveryType == 0) {
+        // Home Delivery
         double totalWeight = 0;
         for (var item in cart) {
           final variant = allVariants.firstWhereOrNull(
@@ -669,110 +719,141 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
                                             item['name'],
                                             style: const TextStyle(
                                               fontWeight: FontWeight.bold,
+                                              fontSize: 14,
                                             ),
                                           ),
-                                          Text(
-                                            'Unit: BDT ${item['price']}',
-                                            style: const TextStyle(
-                                              fontSize: 12,
-                                              color: Colors.grey,
-                                            ),
+                                          const SizedBox(height: 4),
+                                          Row(
+                                            children: [
+                                              Text(
+                                                'Unit: ${item['price']}',
+                                                style: const TextStyle(
+                                                  fontSize: 12,
+                                                  color: Colors.grey,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 6),
+                                              InkWell(
+                                                onTap: () => editVariantPrice(
+                                                  item,
+                                                  setSheetState,
+                                                ),
+                                                child: const Icon(
+                                                  Icons.edit,
+                                                  size: 14,
+                                                  color: Colors.blue,
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                         ],
                                       ),
                                     ),
-                                    Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        InkWell(
-                                          onTap: () {
-                                            setState(() {
-                                              if (item['qty'] > 1)
-                                                item['qty'] -= 1.0;
-                                              else
-                                                cart.removeAt(index);
-                                            });
-                                            setSheetState(() {});
-                                          },
-                                          child: Container(
-                                            decoration: BoxDecoration(
-                                              color: Colors.red.shade100,
-                                              borderRadius:
-                                                  BorderRadius.circular(4),
-                                            ),
-                                            padding: const EdgeInsets.all(4),
-                                            child: const Icon(
-                                              Icons.remove,
-                                              size: 16,
-                                              color: Colors.red,
-                                            ),
-                                          ),
+                                    const SizedBox(width: 12),
+                                    Container(
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(
+                                          color: Colors.grey.shade300,
                                         ),
-                                        InkWell(
-                                          onTap: () => editQty(
-                                            item,
-                                            index,
-                                            setSheetState,
-                                          ),
-                                          child: Padding(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 10,
-                                            ),
-                                            child: Text(
-                                              item['qty']
-                                                  .toStringAsFixed(3)
-                                                  .replaceAll(
-                                                    RegExp(r"([.]*0+)(?!.*\d)"),
-                                                    "",
-                                                  ),
-                                              style: const TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                        InkWell(
-                                          onTap: () {
-                                            setState(() => item['qty'] += 1.0);
-                                            setSheetState(() {});
-                                          },
-                                          child: Container(
-                                            decoration: BoxDecoration(
-                                              color: Colors.green.shade100,
-                                              borderRadius:
-                                                  BorderRadius.circular(4),
-                                            ),
-                                            padding: const EdgeInsets.all(4),
-                                            child: const Icon(
-                                              Icons.add,
-                                              size: 16,
-                                              color: Colors.green,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(width: 8),
-                                    SizedBox(
-                                      width: 55,
+                                      ),
                                       child: Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.end,
+                                        mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          Flexible(
-                                            child: Text(
-                                              'BDT ${(item['price'] * (item['qty'] as num).toDouble()).toStringAsFixed(2)}',
-                                              style: const TextStyle(
-                                                fontWeight: FontWeight.bold,
+                                          InkWell(
+                                            onTap: () {
+                                              setState(() {
+                                                if (item['qty'] > 1) {
+                                                  item['qty'] -= 1.0;
+                                                } else {
+                                                  cart.removeAt(index);
+                                                }
+                                              });
+                                              setSheetState(() {});
+                                            },
+                                            borderRadius:
+                                                const BorderRadius.horizontal(
+                                                  left: Radius.circular(8),
+                                                ),
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 10,
+                                                    vertical: 6,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: Colors.red.shade50,
+                                                borderRadius:
+                                                    const BorderRadius.horizontal(
+                                                      left: Radius.circular(8),
+                                                    ),
                                               ),
-                                              overflow: TextOverflow.ellipsis,
+                                              child: Icon(
+                                                Icons.remove,
+                                                size: 16,
+                                                color: Colors.red.shade700,
+                                              ),
                                             ),
                                           ),
-                                          const SizedBox(width: 2),
-                                          const Icon(
-                                            Icons.edit,
-                                            size: 12,
-                                            color: Colors.grey,
+                                          InkWell(
+                                            onTap: () => editQty(
+                                              item,
+                                              index,
+                                              setSheetState,
+                                            ),
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 12,
+                                                    vertical: 6,
+                                                  ),
+                                              child: Text(
+                                                item['qty']
+                                                    .toStringAsFixed(3)
+                                                    .replaceAll(
+                                                      RegExp(
+                                                        r"([.]*0+)(?!.*\d)",
+                                                      ),
+                                                      "",
+                                                    ),
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 14,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                          InkWell(
+                                            onTap: () {
+                                              setState(
+                                                () => item['qty'] += 1.0,
+                                              );
+                                              setSheetState(() {});
+                                            },
+                                            borderRadius:
+                                                const BorderRadius.horizontal(
+                                                  right: Radius.circular(8),
+                                                ),
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 10,
+                                                    vertical: 6,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: Colors.green.shade50,
+                                                borderRadius:
+                                                    const BorderRadius.horizontal(
+                                                      right: Radius.circular(8),
+                                                    ),
+                                              ),
+                                              child: Icon(
+                                                Icons.add,
+                                                size: 16,
+                                                color: Colors.green.shade700,
+                                              ),
+                                            ),
                                           ),
                                         ],
                                       ),
@@ -791,7 +872,7 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
                                 controller: discountController,
                                 decoration: const InputDecoration(
                                   labelText: 'Discount',
-                                  prefixText: 'BDT ',
+                                  prefixText: '',
                                   border: OutlineInputBorder(),
                                 ),
                                 keyboardType:
@@ -807,7 +888,7 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
                                 controller: deliveryChargeController,
                                 decoration: const InputDecoration(
                                   labelText: 'Delivery',
-                                  prefixText: 'BDT ',
+                                  prefixText: '',
                                   border: OutlineInputBorder(),
                                 ),
                                 keyboardType:
@@ -859,7 +940,7 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
                                   labelText: isPromotional
                                       ? 'Paid Amount (Disabled for Promo)'
                                       : 'Paid Amount',
-                                  prefixText: 'BDT ',
+                                  prefixText: '',
                                   border: const OutlineInputBorder(),
                                   filled: isPromotional,
                                 ),
@@ -911,7 +992,7 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
                                     MainAxisAlignment.spaceBetween,
                                 children: [
                                   const Text('Subtotal'),
-                                  Text('BDT ${subtotal.toStringAsFixed(2)}'),
+                                  Text('${subtotal.toStringAsFixed(2)}'),
                                 ],
                               ),
                               const Divider(),
@@ -927,7 +1008,7 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
                                     ),
                                   ),
                                   Text(
-                                    'BDT ${total.toStringAsFixed(2)}',
+                                    '${total.toStringAsFixed(2)}',
                                     style: const TextStyle(
                                       fontSize: 20,
                                       fontWeight: FontWeight.bold,
@@ -1052,15 +1133,27 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
                     backgroundColor: Colors.grey.shade50,
                     collapsedBackgroundColor: Colors.white,
                     leading: Container(
-                      padding: const EdgeInsets.all(8),
+                      width: 48,
+                      height: 48,
+                      padding: product['image_url'] != null
+                          ? EdgeInsets.zero
+                          : const EdgeInsets.all(8),
                       decoration: BoxDecoration(
                         color: Colors.blue.shade50,
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: Icon(
-                        Icons.inventory_2_outlined,
-                        color: Colors.blue.shade700,
-                      ),
+                      child: product['image_url'] != null
+                          ? ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: CachedNetworkImage(
+                                imageUrl: product['image_url'],
+                                fit: BoxFit.cover,
+                              ),
+                            )
+                          : Icon(
+                              Icons.inventory_2_outlined,
+                              color: Colors.blue.shade700,
+                            ),
                     ),
                     title: Text(
                       product['name'] ?? 'Unknown',
@@ -1112,13 +1205,27 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
                                         ),
                                       ),
                                       const SizedBox(height: 4),
-                                      Text(
-                                        'BDT ${v['price']}',
-                                        style: TextStyle(
-                                          color: Colors.green.shade700,
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 13,
-                                        ),
+                                      Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            '${cart.firstWhereOrNull((item) => item['id'] == v['id'])?['price'] ?? v['price']}',
+                                            style: TextStyle(
+                                              color: Colors.green.shade700,
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 13,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 4),
+                                          InkWell(
+                                            onTap: () => editVariantPrice(v),
+                                            child: const Icon(
+                                              Icons.edit,
+                                              size: 14,
+                                              color: Colors.grey,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ],
                                   ),
@@ -1243,7 +1350,7 @@ class _SaleCreateScreenState extends State<SaleCreateScreen> {
                       ),
                     ),
                     Text(
-                      'BDT ${subtotal.toStringAsFixed(2)}',
+                      '${subtotal.toStringAsFixed(2)}',
                       style: const TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
