@@ -29,7 +29,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
         final data = jsonDecode(response.body);
         setState(() {
           ledgerEntries = data['ledger'] ?? [];
-          totalDue = (data['total_due'] ?? 0).toDouble();
+          totalDue = double.tryParse(data['total_due']?.toString() ?? '0') ?? 0;
         });
       }
     } catch (e) {
@@ -79,10 +79,12 @@ class _LedgerScreenState extends State<LedgerScreen> {
                           itemCount: ledgerEntries.length,
                           itemBuilder: (context, index) {
                             final entry = ledgerEntries[index];
-                            final isDebit = (entry['debit'] ?? 0) > 0;
-                            final amount = isDebit ? entry['debit'] : entry['credit'];
-                            final balance = entry['balance'] ?? 0.0;
-                            final date = DateTime.tryParse(entry['date']) ?? DateTime.now();
+                            final debit = double.tryParse(entry['debit']?.toString() ?? '0') ?? 0;
+                            final credit = double.tryParse(entry['credit']?.toString() ?? '0') ?? 0;
+                            final isDebit = debit > 0;
+                            final amount = isDebit ? debit : credit;
+                            final balance = double.tryParse(entry['balance']?.toString() ?? '0') ?? 0;
+                            final date = DateTime.tryParse(entry['date']?.toString() ?? '') ?? DateTime.now();
 
                             return Card(
                               margin: const EdgeInsets.symmetric(

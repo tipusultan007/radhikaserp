@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'dart:convert';
+import 'package:cached_network_image/cached_network_image.dart';
 import '../services/api_service.dart';
 import 'invoice_screen.dart';
 
@@ -425,12 +426,15 @@ class _ProductsScreenState extends State<ProductsScreen> {
                               backgroundColor: Colors.grey.shade50,
                               collapsedBackgroundColor: Colors.white,
                               leading: Container(
-                                padding: const EdgeInsets.all(8),
+                                width: 48, height: 48,
+                                padding: product['image_url'] != null ? EdgeInsets.zero : const EdgeInsets.all(8),
                                 decoration: BoxDecoration(
                                   color: Colors.blue.shade50,
                                   borderRadius: BorderRadius.circular(8),
                                 ),
-                                child: Icon(Icons.inventory_2_outlined, color: Colors.blue.shade700),
+                                child: product['image_url'] != null
+                                    ? ClipRRect(borderRadius: BorderRadius.circular(8), child: CachedNetworkImage(imageUrl: product['image_url'], fit: BoxFit.cover))
+                                    : Icon(Icons.inventory_2_outlined, color: Colors.blue.shade700),
                               ),
                               title: Text(
                                 product['name'] ?? 'Unknown'.tr,

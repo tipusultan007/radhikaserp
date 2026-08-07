@@ -4,8 +4,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiService {
   // Use 10.0.2.2 for Android emulator to access localhost, or your computer's IP for physical devices.
-  //static const String baseUrl = 'http://192.168.0.103:8000/api';
-  static const String baseUrl = 'https://erp.radhikastradeintl.com/api';
+  static const String baseUrl = 'http://192.168.0.101:8000/api';
+  //static const String baseUrl = 'https://erp.radhikastradeintl.com/api';
 
   static Future<Map<String, String>> getHeaders() async {
     final prefs = await SharedPreferences.getInstance();
