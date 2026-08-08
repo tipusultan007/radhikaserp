@@ -4,8 +4,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiService {
   // Use Artisan serve on port 8000 for faster performance (WAMP Apache can be slow due to reverse DNS lookups)
-  static const String baseUrl = 'http://192.168.0.101:8000/api';
-  //static const String baseUrl = 'https://erp.radhikastradeintl.com/api';
+  //static const String baseUrl = 'http://192.168.0.101:8000/api';
+  static const String baseUrl = 'https://erp.radhikastradeintl.com/api';
 
   static Future<Map<String, String>> getHeaders() async {
     final prefs = await SharedPreferences.getInstance();
@@ -66,11 +66,14 @@ class ApiService {
 
   static Future<http.Response> postMultipart(
     String endpoint,
-    Map<String, String> fields,
-    {String? fileField, String? filePath}
-  ) async {
+    Map<String, String> fields, {
+    String? fileField,
+    String? filePath,
+  }) async {
     final headers = await getHeaders();
-    headers.remove('Content-Type'); // Let http package set the multipart boundary
+    headers.remove(
+      'Content-Type',
+    ); // Let http package set the multipart boundary
 
     var request = http.MultipartRequest('POST', Uri.parse('$baseUrl$endpoint'));
     request.headers.addAll(headers);
