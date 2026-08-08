@@ -20,9 +20,18 @@ class AuthController extends GetxController {
   Future<void> checkLoginStatus() async {
     final prefs = await SharedPreferences.getInstance();
     final savedToken = prefs.getString('token');
-    if (savedToken != null) {
+    if (savedToken != null && savedToken.isNotEmpty) {
       token.value = savedToken;
-      // You could also fetch user profile here to confirm token is valid
+      try {
+        final response = await ApiService.get('/customer/dues');
+        if (response.statusCode == 401) {
+          token.value = '';
+          await prefs.remove('token');
+          await prefs.remove('customerData');
+        }
+      } catch (e) {
+        // Ignore network errors to allow offline usage
+      }
     }
   }
 

@@ -5,6 +5,9 @@ import 'package:intl/intl.dart';
 import '../services/api_service.dart';
 
 class NotificationsScreen extends StatefulWidget {
+  final bool hideAppBar;
+  const NotificationsScreen({super.key, this.hideAppBar = false});
+
   @override
   _NotificationsScreenState createState() => _NotificationsScreenState();
 }
@@ -24,14 +27,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       final response = await ApiService.get('/customer/notifications');
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
-        setState(() {
-          notifications = data['notifications'] ?? [];
-          isLoading = false;
-        });
+        if (mounted) {
+          setState(() {
+            notifications = data['notifications'] ?? [];
+            isLoading = false;
+          });
+        }
         _markAsRead();
       }
     } catch (e) {
-      setState(() => isLoading = false);
+      if (mounted) {
+        setState(() => isLoading = false);
+      }
     }
   }
 
@@ -77,11 +84,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.grey[100],
-      appBar: AppBar(
-        title: Text('Notifications'.tr, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-        backgroundColor: const Color(0xFF0D47A1),
-        iconTheme: const IconThemeData(color: Colors.white),
-      ),
+      appBar: widget.hideAppBar
+          ? null
+          : AppBar(
+              title: Text('Notifications'.tr, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+              backgroundColor: const Color(0xFF0A5C36),
+              iconTheme: const IconThemeData(color: Colors.white),
+            ),
       body: isLoading
           ? const Center(child: CircularProgressIndicator())
           : notifications.isEmpty

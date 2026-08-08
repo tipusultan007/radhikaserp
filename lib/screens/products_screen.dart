@@ -179,7 +179,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
               TextField(
                 onChanged: (val) => shippingAddress = val,
                 decoration: InputDecoration(
-                  labelText: 'Shipping Address (Optional)'.tr,
+                  labelText: 'Shipping Address *'.tr,
                   hintText: 'Enter full delivery address'.tr,
                   prefixIcon: const Icon(Icons.location_on_outlined),
                   border: OutlineInputBorder(
@@ -308,6 +308,10 @@ class _ProductsScreenState extends State<ProductsScreen> {
       buttonColor: const Color(0xFF0D47A1),
       cancelTextColor: const Color(0xFF0D47A1),
       onConfirm: () {
+        if (shippingAddress.trim().isEmpty) {
+          Get.snackbar('Error'.tr, 'Shipping address is required'.tr, backgroundColor: Colors.red.shade50, colorText: Colors.red.shade900);
+          return;
+        }
         isConfirmed = true;
         Get.back();
       },
@@ -332,7 +336,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
       'delivery_method': deliveryMethod,
       'delivery_type': deliveryType,
       if (pickedDate != null) 'estimate_delivery_date': pickedDate!.toIso8601String().split('T')[0],
-      if (shippingAddress.isNotEmpty) 'shipping_address': shippingAddress,
+      'shipping_address': shippingAddress.trim(),
     };
 
     try {
@@ -351,7 +355,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
         });
         
         // Navigate to Invoice Screen
-        Get.off(() => InvoiceScreen(order: newOrder));
+        Get.off(() => InvoiceScreen(order: newOrder, isNewOrder: true));
       } else {
         Get.snackbar('Error', 'Failed to place order');
       }
@@ -378,7 +382,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
       appBar: AppBar(
         title: Text('Products & Ordering'.tr),
         elevation: 0,
-        backgroundColor: const Color(0xFF0D47A1),
+        backgroundColor: const Color(0xFF0A5C36),
         foregroundColor: Colors.white,
       ),
       body: isLoading
@@ -531,13 +535,13 @@ class _ProductsScreenState extends State<ProductsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('Total (@count items)'.trParams({'count': cart.length.toString()}), style: const TextStyle(color: Colors.grey)),
-                  Text('৳$totalCartValue', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF0D47A1))),
+                  Text('৳$totalCartValue', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF0A5C36))),
                 ],
               ),
               ElevatedButton(
                 onPressed: placeOrder,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0D47A1),
+                  backgroundColor: const Color(0xFF0A5C36),
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
                 ),

@@ -38,7 +38,7 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF0D47A1), // Deep Blue theme
+          seedColor: const Color(0xFF0A5C36), // Emerald Green theme
           brightness: Brightness.light,
         ),
         useMaterial3: true,

@@ -99,7 +99,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
       appBar: AppBar(
         title: Text('My Orders'.tr),
         elevation: 0,
-        backgroundColor: const Color(0xFF0D47A1),
+        backgroundColor: const Color(0xFF0A5C36),
         foregroundColor: Colors.white,
       ),
       body: isLoading
@@ -148,7 +148,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                 style: const TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 18,
-                                  color: Color(0xFF0D47A1),
+                                  color: Color(0xFF0A5C36),
                                 ),
                               ),
                             ],

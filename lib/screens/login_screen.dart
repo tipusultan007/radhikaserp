@@ -25,7 +25,7 @@ class LoginScreen extends StatelessWidget {
                 const Icon(
                   Icons.shopping_bag_rounded,
                   size: 80,
-                  color: Color(0xFF0D47A1),
+                  color: Color(0xFF0A5C36),
                 ),
                 const SizedBox(height: 24),
                 Text(

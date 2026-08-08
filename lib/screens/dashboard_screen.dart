@@ -23,6 +23,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   bool isLoading = true;
   Map<String, dynamic> dueData = {};
   int unreadNotifications = 0;
+  int _selectedIndex = 0;
 
   @override
   void initState() {
@@ -36,9 +37,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
       final response = await ApiService.get('/customer/notifications');
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
-        setState(() {
-          unreadNotifications = data['unread_count'] ?? 0;
-        });
+        if (mounted) {
+          setState(() {
+            unreadNotifications = data['unread_count'] ?? 0;
+          });
+        }
       }
     } catch (e) {}
   }
@@ -47,14 +50,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
     try {
       final response = await ApiService.get('/customer/dues');
       if (response.statusCode == 200) {
-        setState(() {
-          dueData = jsonDecode(response.body);
-        });
+        if (mounted) {
+          setState(() {
+            dueData = jsonDecode(response.body);
+          });
+        }
       }
     } catch (e) {
       // Handle error
     } finally {
-      setState(() => isLoading = false);
+      if (mounted) {
+        setState(() => isLoading = false);
+      }
     }
   }
 
@@ -62,149 +69,227 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget build(BuildContext context) {
     return WillPopScope(
       onWillPop: () async {
+        if (_selectedIndex != 0) {
+          setState(() => _selectedIndex = 0);
+          return false;
+        }
         return (await showDialog(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: Text('Exit App?'.tr),
-            content: Text('Are you sure you want to exit?'.tr),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(false),
-                child: Text('No'.tr, style: const TextStyle(color: Colors.grey)),
+              context: context,
+              builder: (context) => AlertDialog(
+                title: Text('Exit App?'.tr),
+                content: Text('Are you sure you want to exit?'.tr),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(false),
+                    child: Text('No'.tr, style: const TextStyle(color: Colors.grey)),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(true),
+                    child: Text('Yes'.tr, style: const TextStyle(color: Colors.red)),
+                  ),
+                ],
               ),
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(true),
-                child: Text('Yes'.tr, style: const TextStyle(color: Colors.red)),
+            )) ??
+            false;
+      },
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF4F6F9),
+        appBar: AppBar(
+          title: Text(_getAppBarTitle(), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+          elevation: 0,
+          backgroundColor: const Color(0xFF0A5C36),
+          foregroundColor: Colors.white,
+          centerTitle: true,
+          actions: [
+            badges.Badge(
+              position: badges.BadgePosition.topEnd(top: 8, end: 8),
+              showBadge: unreadNotifications > 0,
+              badgeContent: Text(
+                unreadNotifications.toString(),
+                style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+              ),
+              child: IconButton(
+                icon: const Icon(Icons.notifications_outlined),
+                onPressed: () {
+                  setState(() => _selectedIndex = 2);
+                  fetchUnreadNotifications();
+                },
+              ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.logout),
+              onPressed: () => authController.logout(),
+            ),
+          ],
+        ),
+        body: _buildBody(),
+
+        // ── Floating Center (+) Action Button for New Order ───────────────────
+        floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+        floatingActionButton: Container(
+          height: 60,
+          width: 60,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: const LinearGradient(
+              colors: [Color(0xFF10B981), Color(0xFF047857)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF059669).withOpacity(0.4),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
               ),
             ],
           ),
-        )) ?? false;
-      },
-      child: Scaffold(
-        appBar: AppBar(
-        title: Text('Dashboard'.tr),
-        elevation: 0,
-        backgroundColor: const Color(0xFF0D47A1),
-        foregroundColor: Colors.white,
-        actions: [
-          badges.Badge(
-            position: badges.BadgePosition.topEnd(top: 8, end: 8),
-            showBadge: unreadNotifications > 0,
-            badgeContent: Text(
-              unreadNotifications.toString(),
-              style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
-            ),
-            child: IconButton(
-              icon: const Icon(Icons.notifications),
-              onPressed: () {
-                Get.to(() => NotificationsScreen())?.then((_) => fetchUnreadNotifications());
-              },
-            ),
+          child: FloatingActionButton(
+            onPressed: () {
+              Get.to(() => const ProductsScreen());
+            },
+            elevation: 0,
+            backgroundColor: Colors.transparent,
+            child: const Icon(Icons.add, size: 36, color: Colors.white),
           ),
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () => authController.logout(),
-          ),
-        ],
-      ),
-      body: isLoading 
-        ? const Center(child: CircularProgressIndicator())
-        : RefreshIndicator(
-            onRefresh: fetchDues,
-            child: ListView(
-              padding: const EdgeInsets.all(12),
+        ),
+
+        // ── Curved Emerald Green Bottom Navigation Bar ─────────────────────
+        bottomNavigationBar: BottomAppBar(
+          shape: const CircularNotchedRectangle(),
+          notchMargin: 8.0,
+          color: const Color(0xFF0A5C36),
+          elevation: 10,
+          clipBehavior: Clip.antiAlias,
+          child: SizedBox(
+            height: 60,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _buildProfileHeader(context),
-                const SizedBox(height: 16),
-                _buildDueCard(context),
-                const SizedBox(height: 16),
-                Text('Quick Actions'.tr, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 12),
-                _buildActionGrid(context),
+                _buildNavItem(icon: Icons.home_rounded, label: 'Home'.tr, index: 0),
+                _buildNavItem(icon: Icons.account_balance_wallet_rounded, label: 'Transaction'.tr, index: 1),
+                const SizedBox(width: 48), // Space for center notched FAB
+                _buildNavItem(icon: Icons.notifications_rounded, label: 'Notification'.tr, index: 2, badgeCount: unreadNotifications),
+                _buildNavItem(icon: Icons.person_rounded, label: 'Profile'.tr, index: 3),
               ],
             ),
           ),
+        ),
       ),
     );
   }
 
-  Widget _buildProfileHeader(BuildContext context) {
+  String _getAppBarTitle() {
+    switch (_selectedIndex) {
+      case 1:
+        return 'Account Ledger'.tr;
+      case 2:
+        return 'Notifications'.tr;
+      case 3:
+        return 'My Profile'.tr;
+      case 0:
+      default:
+        return 'Dashboard'.tr;
+    }
+  }
+
+  Widget _buildBody() {
+    switch (_selectedIndex) {
+      case 1:
+        return const LedgerScreen(hideAppBar: true);
+      case 2:
+        return const NotificationsScreen(hideAppBar: true);
+      case 3:
+        return const ProfileScreen(hideAppBar: true);
+      case 0:
+      default:
+        return isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : RefreshIndicator(
+                onRefresh: () async {
+                  await fetchDues();
+                  await fetchUnreadNotifications();
+                },
+                child: ListView(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  children: [
+                    _buildCompactProfileHeader(),
+                    const SizedBox(height: 12),
+                    _buildGradientStatsCards(),
+                    const SizedBox(height: 14),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('Quick Actions'.tr, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.black87)),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    _buildCompactActionGrid(),
+                  ],
+                ),
+              );
+    }
+  }
+
+  // ── Compact Profile Header ─────────────────────────────────────────────────
+  Widget _buildCompactProfileHeader() {
     final customer = dueData['customer'];
     if (customer == null) return const SizedBox.shrink();
 
-    final name = customer['name'] ?? 'Unknown'.tr;
-    final phone = customer['phone'] ?? 'No phone'.tr;
-    final address = customer['address'] ?? 'No address provided'.tr;
-    final firstLetter = name.isNotEmpty ? name[0].toUpperCase() : 'U';
+    final name = customer['name'] ?? 'Customer'.tr;
+    final phone = customer['phone'] ?? '';
+    final district = customer['district'] ?? '';
+    final firstLetter = name.isNotEmpty ? name[0].toUpperCase() : 'C';
 
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withOpacity(0.1),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: Colors.grey.withOpacity(0.06),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
           ),
         ],
-        border: Border.all(color: Colors.grey.shade100),
+        border: Border.all(color: Colors.grey.shade200),
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           CircleAvatar(
-            radius: 24,
-            backgroundColor: const Color(0xFF0D47A1).withOpacity(0.1),
+            radius: 20,
+            backgroundColor: const Color(0xFF0A5C36).withOpacity(0.12),
             child: Text(
               firstLetter,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF0D47A1)),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0A5C36)),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   name,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87),
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.black87),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 2),
                 Row(
                   children: [
-                    Icon(Icons.phone_outlined, size: 14, color: Colors.grey.shade600),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        phone,
-                        style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2.0),
-                      child: Icon(Icons.location_on_outlined, size: 14, color: Colors.grey.shade600),
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        address,
-                        style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
+                    if (phone.isNotEmpty) ...[
+                      Icon(Icons.phone_outlined, size: 12, color: Colors.grey.shade600),
+                      const SizedBox(width: 4),
+                      Text(phone, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+                    ],
+                    if (district.isNotEmpty) ...[
+                      const SizedBox(width: 10),
+                      Icon(Icons.map_outlined, size: 12, color: Colors.grey.shade600),
+                      const SizedBox(width: 4),
+                      Text(district, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+                    ],
                   ],
                 ),
               ],
@@ -215,124 +300,272 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildDueCard(BuildContext context) {
+  // ── Colorful Gradient Dashboard Cards ─────────────────────────────────────
+  Widget _buildGradientStatsCards() {
     final totalDue = dueData['total_due']?.toString() ?? '0.00';
-    
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF1565C0), Color(0xFF0D47A1)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.blue.withOpacity(0.3),
-            blurRadius: 10,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Total Due'.tr, style: const TextStyle(color: Colors.white70, fontSize: 14)),
-          const SizedBox(height: 4),
-          Text(
-            '৳$totalDue',
-            style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold),
-          ),
-        ],
-      ),
-    );
-  }
+    final walletBalance = dueData['wallet_balance']?.toString() ?? '0.00';
+    final creditLimit = dueData['credit_limit']?.toString() ?? '0.00';
+    final customerType = (dueData['customer']?['customer_type'] ?? 'customer').toString().replaceAll('_', ' ').toUpperCase();
 
-  Widget _buildActionGrid(BuildContext context) {
-    return GridView.count(
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      crossAxisSpacing: 12,
-      mainAxisSpacing: 12,
-      childAspectRatio: 1.3,
+    return Column(
       children: [
-        _buildActionCard(
-          context,
-          icon: Icons.add_shopping_cart,
-          title: 'New Order'.tr,
-          color: Colors.orange,
-          onTap: () {
-            Get.to(() => const ProductsScreen());
-          },
+        // Card 1: Total Due & Wallet Balance (Purple/Indigo Gradient)
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF4A148C), Color(0xFF7B1FA2)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF4A148C).withOpacity(0.3),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.account_balance_wallet_outlined, size: 16, color: Colors.white.withOpacity(0.85)),
+                        const SizedBox(width: 6),
+                        Text('Total Due'.tr, style: TextStyle(color: Colors.white.withOpacity(0.85), fontSize: 12, fontWeight: FontWeight.w500)),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '৳$totalDue',
+                      style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+              ),
+              Container(width: 1, height: 40, color: Colors.white.withOpacity(0.2)),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.account_balance_outlined, size: 16, color: Colors.white.withOpacity(0.85)),
+                        const SizedBox(width: 6),
+                        Text('Wallet Balance'.tr, style: TextStyle(color: Colors.white.withOpacity(0.85), fontSize: 12, fontWeight: FontWeight.w500)),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '৳$walletBalance',
+                      style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
-        _buildActionCard(
-          context,
-          icon: Icons.list_alt,
-          title: 'My Orders'.tr,
-          color: Colors.green,
-          onTap: () {
-            Get.to(() => const OrdersScreen());
-          },
-        ),
-        _buildActionCard(
-          context,
-          icon: Icons.payment,
-          title: 'Payments'.tr,
-          color: Colors.purple,
-          onTap: () {
-            Get.to(() => const PaymentsScreen());
-          },
-        ),
-        _buildActionCard(
-          context,
-          icon: Icons.person,
-          title: 'Profile'.tr,
-          color: Colors.teal,
-          onTap: () {
-            Get.to(() => const ProfileScreen());
-          },
-        ),
-        _buildActionCard(
-          context,
-          icon: Icons.account_balance_wallet,
-          title: 'Ledger'.tr,
-          color: Colors.blueGrey,
-          onTap: () {
-            Get.to(() => const LedgerScreen());
-          },
+
+        const SizedBox(height: 10),
+
+        // Card 2: Credit Limit & Customer Type (Emerald/Teal Gradient)
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF00695C), Color(0xFF00897B)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF00695C).withOpacity(0.25),
+                blurRadius: 8,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.15),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.credit_score_outlined, color: Colors.white, size: 18),
+                  ),
+                  const SizedBox(width: 10),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Credit Limit'.tr, style: TextStyle(color: Colors.white.withOpacity(0.85), fontSize: 11)),
+                      Text('৳$creditLimit', style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                    ],
+                  ),
+                ],
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: Colors.white.withOpacity(0.3)),
+                ),
+                child: Text(
+                  customerType,
+                  style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 0.5),
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );
   }
 
-  Widget _buildActionCard(BuildContext context, {required IconData icon, required String title, required Color color, required VoidCallback onTap}) {
+  // ── Compact Mini-Gradient Action Cards Grid ────────────────────────────────
+  Widget _buildCompactActionGrid() {
+    return GridView.count(
+      crossAxisCount: 2,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      crossAxisSpacing: 10,
+      mainAxisSpacing: 10,
+      childAspectRatio: 2.2,
+      children: [
+        _buildGradientActionCard(
+          title: 'New Order'.tr,
+          icon: Icons.add_shopping_cart_rounded,
+          gradient: const LinearGradient(colors: [Color(0xFFFF6D00), Color(0xFFFF9800)]),
+          onTap: () => Get.to(() => const ProductsScreen()),
+        ),
+        _buildGradientActionCard(
+          title: 'My Orders'.tr,
+          icon: Icons.receipt_long_rounded,
+          gradient: const LinearGradient(colors: [Color(0xFF2E7D32), Color(0xFF4CAF50)]),
+          onTap: () => Get.to(() => const OrdersScreen()),
+        ),
+        _buildGradientActionCard(
+          title: 'Payments'.tr,
+          icon: Icons.payments_rounded,
+          gradient: const LinearGradient(colors: [Color(0xFFC2185B), Color(0xFFE91E63)]),
+          onTap: () => Get.to(() => const PaymentsScreen()),
+        ),
+        _buildGradientActionCard(
+          title: 'Ledger'.tr,
+          icon: Icons.menu_book_rounded,
+          gradient: const LinearGradient(colors: [Color(0xFF1565C0), Color(0xFF2196F3)]),
+          onTap: () => Get.to(() => const LedgerScreen()),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildGradientActionCard({
+    required String title,
+    required IconData icon,
+    required Gradient gradient,
+    required VoidCallback onTap,
+  }) {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: Colors.white,
+          gradient: gradient,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.grey.shade200),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.08),
+              blurRadius: 6,
+              offset: const Offset(0, 3),
+            ),
+          ],
         ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+        child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                color: color.withOpacity(0.1),
+                color: Colors.white.withOpacity(0.2),
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: 24, color: color),
+              child: Icon(icon, size: 18, color: Colors.white),
             ),
-            const SizedBox(height: 8),
-            Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                title,
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ── Bottom Navigation Item Widget ──────────────────────────────────────────
+  Widget _buildNavItem({
+    required IconData icon,
+    required String label,
+    required int index,
+    int badgeCount = 0,
+  }) {
+    final isSelected = _selectedIndex == index;
+
+    return InkWell(
+      onTap: () {
+        setState(() {
+          _selectedIndex = index;
+        });
+      },
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            badges.Badge(
+              showBadge: badgeCount > 0,
+              badgeContent: Text(
+                '$badgeCount',
+                style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
+              ),
+              child: Icon(
+                icon,
+                color: isSelected ? Colors.white : Colors.white.withOpacity(0.55),
+                size: 22,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: TextStyle(
+                color: isSelected ? Colors.white : Colors.white.withOpacity(0.55),
+                fontSize: 10,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 }
+

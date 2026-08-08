@@ -5,7 +5,8 @@ import 'package:intl/intl.dart';
 import '../services/api_service.dart';
 
 class LedgerScreen extends StatefulWidget {
-  const LedgerScreen({super.key});
+  final bool hideAppBar;
+  const LedgerScreen({super.key, this.hideAppBar = false});
 
   @override
   State<LedgerScreen> createState() => _LedgerScreenState();
@@ -42,11 +43,13 @@ class _LedgerScreenState extends State<LedgerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text('Account Ledger'.tr),
-        backgroundColor: const Color(0xFF0D47A1),
-        foregroundColor: Colors.white,
-      ),
+      appBar: widget.hideAppBar
+          ? null
+          : AppBar(
+              title: Text('Account Ledger'.tr),
+              backgroundColor: const Color(0xFF0A5C36),
+              foregroundColor: Colors.white,
+            ),
       body: isLoading
           ? const Center(child: CircularProgressIndicator())
           : Column(

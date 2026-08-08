@@ -5,7 +5,8 @@ import '../services/api_service.dart';
 import '../controllers/auth_controller.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  final bool hideAppBar;
+  const ProfileScreen({super.key, this.hideAppBar = false});
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -26,28 +27,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       final response = await ApiService.get('/user');
       if (response.statusCode == 200) {
-        setState(() {
-          userProfile = jsonDecode(response.body);
-        });
+        if (mounted) {
+          setState(() {
+            userProfile = jsonDecode(response.body);
+          });
+        }
       } else {
         Get.snackbar('Error', 'Failed to load profile');
       }
     } catch (e) {
       Get.snackbar('Error', 'Connection failed');
     } finally {
-      setState(() => isLoading = false);
+      if (mounted) {
+        setState(() => isLoading = false);
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text('My Profile'.tr),
-        elevation: 0,
-        backgroundColor: const Color(0xFF0D47A1),
-        foregroundColor: Colors.white,
-      ),
+      appBar: widget.hideAppBar
+          ? null
+          : AppBar(
+              title: Text('My Profile'.tr),
+              elevation: 0,
+              backgroundColor: const Color(0xFF4D17E2),
+              foregroundColor: Colors.white,
+            ),
       body: isLoading
         ? const Center(child: CircularProgressIndicator())
         : userProfile.isEmpty

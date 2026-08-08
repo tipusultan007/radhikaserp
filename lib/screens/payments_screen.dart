@@ -53,7 +53,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
       appBar: AppBar(
         title: Text('Payments History'.tr),
         elevation: 0,
-        backgroundColor: const Color(0xFF0D47A1),
+        backgroundColor: const Color(0xFF0A5C36),
         foregroundColor: Colors.white,
       ),
       body: isLoading
@@ -104,7 +104,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                                     style: const TextStyle(
                                       fontWeight: FontWeight.bold,
                                       fontSize: 18,
-                                      color: Color(0xFF0D47A1),
+                                      color: Color(0xFF0A5C36),
                                     ),
                                   ),
                                   Text(
