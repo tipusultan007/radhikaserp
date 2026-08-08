@@ -86,6 +86,10 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
       Get.snackbar('Error', 'Name is required', backgroundColor: Colors.red.shade50, colorText: Colors.red.shade900);
       return;
     }
+    if (addressController.text.trim().isEmpty) {
+      Get.snackbar('Error', 'Address is required', backgroundColor: Colors.red.shade50, colorText: Colors.red.shade900);
+      return;
+    }
 
     setState(() => isLoading = true);
 
@@ -281,7 +285,7 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
                     const SizedBox(height: 16),
                     _buildTextField(companyController, 'Company', Icons.business_outlined),
                     const SizedBox(height: 16),
-                    _buildTextField(addressController, 'Address', Icons.location_on_outlined, maxLines: 3),
+                    _buildTextField(addressController, 'Address *', Icons.location_on_outlined, maxLines: 3),
                   ],
                 ),
               ),

@@ -114,3 +114,5 @@ flutter_launcher_icons:
   android: true
   ios: true
   image_path: "assets/images/admin-logo.png"
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "assets/images/admin-logo.png"

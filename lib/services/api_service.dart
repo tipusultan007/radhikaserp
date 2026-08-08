@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:get/get.dart';
+import '../screens/login_screen.dart';
 
 class ApiService {
   // Use Artisan serve on port 8000 for faster performance (WAMP Apache can be slow due to reverse DNS lookups)
@@ -18,21 +20,42 @@ class ApiService {
     };
   }
 
+  static Future<http.Response> _handleResponse(http.Response response) async {
+    if (response.statusCode == 401) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('token');
+      await prefs.remove('userData');
+      
+      if (Get.currentRoute != '/LoginScreen') {
+        Get.offAll(() => LoginScreen());
+        Get.snackbar(
+          'Session Expired',
+          'Please log in again.',
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Get.theme.colorScheme.errorContainer,
+        );
+      }
+    }
+    return response;
+  }
+
   static Future<http.Response> post(
     String endpoint,
     Map<String, dynamic> body,
   ) async {
     final headers = await getHeaders();
-    return http.post(
+    final response = await http.post(
       Uri.parse('$baseUrl$endpoint'),
       headers: headers,
       body: jsonEncode(body),
     );
+    return _handleResponse(response);
   }
 
   static Future<http.Response> get(String endpoint) async {
     final headers = await getHeaders();
-    return http.get(Uri.parse('$baseUrl$endpoint'), headers: headers);
+    final response = await http.get(Uri.parse('$baseUrl$endpoint'), headers: headers);
+    return _handleResponse(response);
   }
 
   static Future<http.Response> put(
@@ -40,16 +63,18 @@ class ApiService {
     Map<String, dynamic> body,
   ) async {
     final headers = await getHeaders();
-    return http.put(
+    final response = await http.put(
       Uri.parse('$baseUrl$endpoint'),
       headers: headers,
       body: jsonEncode(body),
     );
+    return _handleResponse(response);
   }
 
   static Future<http.Response> delete(String endpoint) async {
     final headers = await getHeaders();
-    return http.delete(Uri.parse('$baseUrl$endpoint'), headers: headers);
+    final response = await http.delete(Uri.parse('$baseUrl$endpoint'), headers: headers);
+    return _handleResponse(response);
   }
 
   static Future<http.Response> patch(
@@ -57,11 +82,12 @@ class ApiService {
     Map<String, dynamic> body,
   ) async {
     final headers = await getHeaders();
-    return http.patch(
+    final response = await http.patch(
       Uri.parse('$baseUrl$endpoint'),
       headers: headers,
       body: jsonEncode(body),
     );
+    return _handleResponse(response);
   }
 
   static Future<http.Response> postMultipart(
@@ -87,6 +113,7 @@ class ApiService {
     }
 
     var streamedResponse = await request.send();
-    return await http.Response.fromStream(streamedResponse);
+    final response = await http.Response.fromStream(streamedResponse);
+    return _handleResponse(response);
   }
 }
