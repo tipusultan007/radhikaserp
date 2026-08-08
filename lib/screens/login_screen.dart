@@ -8,6 +8,7 @@ class LoginScreen extends StatelessWidget {
   final AuthController authController = Get.find<AuthController>();
   final TextEditingController phoneController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
+  final RxBool isPasswordVisible = false.obs;
 
   @override
   Widget build(BuildContext context) {
@@ -53,14 +54,23 @@ class LoginScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-                TextField(
+                Obx(() => TextField(
                   controller: passwordController,
-                  obscureText: true,
+                  obscureText: !isPasswordVisible.value,
                   decoration: InputDecoration(
                     labelText: 'Password'.tr,
                     prefixIcon: const Icon(Icons.lock_outline),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        isPasswordVisible.value ? Icons.visibility : Icons.visibility_off,
+                        color: Colors.grey,
+                      ),
+                      onPressed: () {
+                        isPasswordVisible.value = !isPasswordVisible.value;
+                      },
+                    ),
                   ),
-                ),
+                )),
                 const SizedBox(height: 32),
                 Obx(() => ElevatedButton(
                   onPressed: authController.isLoading.value
