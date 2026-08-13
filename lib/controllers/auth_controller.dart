@@ -52,11 +52,10 @@ class AuthController extends GetxController {
         await prefs.setString('token', token.value);
         await prefs.setString('customerData', jsonEncode(customerData.value));
         
-        try {
-          await FirebaseMessaging.instance.subscribeToTopic('customer_${customerData.value['id']}');
-        } catch (e) {
+        // Run FCM subscription in background without awaiting to prevent login hang
+        FirebaseMessaging.instance.subscribeToTopic('customer_${customerData.value['id']}').catchError((e) {
           print('Failed to subscribe to FCM topic: $e');
-        }
+        });
 
         Get.offAll(() => DashboardScreen());
         Get.snackbar('Success', 'Logged in successfully');
@@ -71,6 +70,8 @@ class AuthController extends GetxController {
   }
 
   Future<void> logout() async {
+    if (isLoading.value) return; // Prevent multiple clicks
+    isLoading.value = true;
     try {
       await ApiService.post('/customer/logout', {});
     } catch (e) {
@@ -81,15 +82,18 @@ class AuthController extends GetxController {
       if (customerDataStr != null) {
         try {
           final customer = jsonDecode(customerDataStr);
-          await FirebaseMessaging.instance.unsubscribeFromTopic('customer_${customer['id']}');
+          FirebaseMessaging.instance.unsubscribeFromTopic('customer_${customer['id']}').catchError((e) {
+            print('Failed to unsubscribe from FCM topic: $e');
+          });
         } catch (e) {
-          print('Failed to unsubscribe from FCM topic: $e');
+          print('Error processing FCM unsubscribe: $e');
         }
       }
       
       await prefs.remove('token');
       await prefs.remove('customerData');
       token.value = '';
+      isLoading.value = false;
       Get.offAll(() => LoginScreen());
     }
   }

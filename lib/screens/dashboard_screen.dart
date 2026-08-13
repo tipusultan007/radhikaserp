@@ -65,6 +65,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
+  void _handleCreateOrder() {
+    final totalDueStr = dueData['total_due']?.toString() ?? '0.00';
+    final totalDue = double.tryParse(totalDueStr) ?? 0.0;
+    
+    if (totalDue > 0) {
+      Get.dialog(
+        AlertDialog(
+          title: Text('Order Creation Disabled'.tr),
+          content: Text('You cannot make any new orders because you have an outstanding due balance. Please contact with administrator.'.tr),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+          actions: [
+            TextButton(
+              onPressed: () => Get.back(),
+              child: Text('OK'.tr, style: const TextStyle(color: Color(0xFF0A5C36))),
+            ),
+          ],
+        ),
+      );
+    } else {
+      Get.to(() => const ProductsScreen());
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return WillPopScope(
@@ -145,9 +168,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ],
           ),
           child: FloatingActionButton(
-            onPressed: () {
-              Get.to(() => const ProductsScreen());
-            },
+            onPressed: _handleCreateOrder,
             elevation: 0,
             backgroundColor: Colors.transparent,
             child: const Icon(Icons.add, size: 36, color: Colors.white),
@@ -449,7 +470,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           title: 'New Order'.tr,
           icon: Icons.add_shopping_cart_rounded,
           gradient: const LinearGradient(colors: [Color(0xFFFF6D00), Color(0xFFFF9800)]),
-          onTap: () => Get.to(() => const ProductsScreen()),
+          onTap: _handleCreateOrder,
         ),
         _buildGradientActionCard(
           title: 'My Orders'.tr,

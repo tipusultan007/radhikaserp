@@ -85,6 +85,9 @@ class AppTranslations extends Translations {
           'Transaction': 'Transaction',
           'Notification': 'Notification',
           'Logout': 'Logout',
+          'Order Creation Disabled': 'Order Creation Disabled',
+          'You cannot make any new orders because you have an outstanding due balance. Please contact with administrator.': 'You cannot make any new orders because you have an outstanding due balance. Please contact with administrator.',
+          'OK': 'OK',
         },
         'bn_BD': {
           'Radhika Customer App': 'রাধিকা কাস্টমার অ্যাপ',
@@ -174,6 +177,9 @@ class AppTranslations extends Translations {
           'Transaction': 'লেনদেন',
           'Notification': 'নোটিফিকেশন',
           'Logout': 'লগআউট',
+          'Order Creation Disabled': 'অর্ডার তৈরি বন্ধ আছে',
+          'You cannot make any new orders because you have an outstanding due balance. Please contact with administrator.': 'আপনার বকেয়া থাকার কারণে আপনি নতুন কোনো অর্ডার করতে পারবেন না। অনুগ্রহ করে অ্যাডমিনিস্ট্রেটরের সাথে যোগাযোগ করুন।',
+          'OK': 'ঠিক আছে',
         }
       };
 }
