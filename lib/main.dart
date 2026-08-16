@@ -19,6 +19,19 @@ void main() async {
   await Firebase.initializeApp();
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
   
+  // Request notification permissions for banner popups
+  FirebaseMessaging messaging = FirebaseMessaging.instance;
+  await messaging.requestPermission(
+    alert: true,
+    badge: true,
+    sound: true,
+  );
+
+  // Subscribe all customer app devices to promotions broadcast topic
+  await messaging.subscribeToTopic('promotions').catchError((e) {
+    print('Failed to subscribe to promotions topic: $e');
+  });
+
   runApp(const MyApp());
 }
 

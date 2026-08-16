@@ -52,9 +52,12 @@ class AuthController extends GetxController {
         await prefs.setString('token', token.value);
         await prefs.setString('customerData', jsonEncode(customerData.value));
         
-        // Run FCM subscription in background without awaiting to prevent login hang
+        // Run FCM subscriptions in background without awaiting to prevent login hang
         FirebaseMessaging.instance.subscribeToTopic('customer_${customerData.value['id']}').catchError((e) {
-          print('Failed to subscribe to FCM topic: $e');
+          print('Failed to subscribe to customer FCM topic: $e');
+        });
+        FirebaseMessaging.instance.subscribeToTopic('promotions').catchError((e) {
+          print('Failed to subscribe to promotions FCM topic: $e');
         });
 
         Get.offAll(() => DashboardScreen());
