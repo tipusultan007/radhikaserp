@@ -123,6 +123,157 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     return AppColors.primary;
   }
 
+  void _showBroadcastDialog() {
+    final titleController = TextEditingController();
+    final messageController = TextEditingController();
+    String selectedTarget = 'all';
+    String selectedType = 'promotion';
+    int? selectedCustomerId;
+    List customersList = [];
+    bool isLoadingCustomers = false;
+
+    Get.dialog(
+      StatefulBuilder(
+        builder: (context, setDialogState) {
+          return AlertDialog(
+            title: const Text('Send Push Notification', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Target Audience', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  const SizedBox(height: 4),
+                  DropdownButtonFormField<String>(
+                    value: selectedTarget,
+                    decoration: const InputDecoration(contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
+                    items: const [
+                      DropdownMenuItem(value: 'all', child: Text('📢 All Customers (Broadcast)')),
+                      DropdownMenuItem(value: 'specific', child: Text('👤 Specific Customer')),
+                    ],
+                    onChanged: (val) async {
+                      if (val == null) return;
+                      setDialogState(() {
+                        selectedTarget = val;
+                      });
+                      if (val == 'specific' && customersList.isEmpty) {
+                        setDialogState(() => isLoadingCustomers = true);
+                        try {
+                          final res = await ApiService.get('/admin/customers?all=1');
+                          if (res.statusCode == 200) {
+                            final data = jsonDecode(res.body);
+                            setDialogState(() {
+                              customersList = data['customers'] ?? [];
+                            });
+                          }
+                        } catch (e) {}
+                        setDialogState(() => isLoadingCustomers = false);
+                      }
+                    },
+                  ),
+                  if (selectedTarget == 'specific') ...[
+                    const SizedBox(height: 12),
+                    const Text('Select Customer', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                    const SizedBox(height: 4),
+                    isLoadingCustomers
+                        ? const Center(child: Padding(padding: EdgeInsets.all(8.0), child: CircularProgressIndicator()))
+                        : DropdownButtonFormField<int>(
+                            value: selectedCustomerId,
+                            isExpanded: true,
+                            hint: const Text('Choose customer'),
+                            decoration: const InputDecoration(contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
+                            items: customersList.map<DropdownMenuItem<int>>((c) {
+                              return DropdownMenuItem<int>(
+                                value: c['id'],
+                                child: Text('${c['name']} (${c['phone'] ?? ''})', overflow: TextOverflow.ellipsis),
+                              );
+                            }).toList(),
+                            onChanged: (val) => setDialogState(() => selectedCustomerId = val),
+                          ),
+                  ],
+                  const SizedBox(height: 12),
+                  const Text('Notification Type', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  const SizedBox(height: 4),
+                  DropdownButtonFormField<String>(
+                    value: selectedType,
+                    decoration: const InputDecoration(contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
+                    items: const [
+                      DropdownMenuItem(value: 'promotion', child: Text('🏷️ Promotion / Offer')),
+                      DropdownMenuItem(value: 'announcement', child: Text('📢 Announcement')),
+                      DropdownMenuItem(value: 'due_reminder', child: Text('🔔 Due Reminder')),
+                      DropdownMenuItem(value: 'info', child: Text('ℹ️ General Info')),
+                    ],
+                    onChanged: (val) {
+                      if (val != null) setDialogState(() => selectedType = val);
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: titleController,
+                    decoration: const InputDecoration(
+                      labelText: 'Title',
+                      hintText: 'e.g. Special 20% Offer!',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: messageController,
+                    maxLines: 3,
+                    decoration: const InputDecoration(
+                      labelText: 'Message Body',
+                      hintText: 'Enter text that will pop up on customer phones...',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Get.back(),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton.icon(
+                onPressed: () async {
+                  if (titleController.text.trim().isEmpty || messageController.text.trim().isEmpty) {
+                    Get.snackbar('Error', 'Please fill in title and message');
+                    return;
+                  }
+                  if (selectedTarget == 'specific' && selectedCustomerId == null) {
+                    Get.snackbar('Error', 'Please select a customer');
+                    return;
+                  }
+
+                  Get.back();
+                  Get.dialog(const Center(child: CircularProgressIndicator()), barrierDismissible: false);
+                  try {
+                    final response = await ApiService.post('/admin/broadcast-notification', {
+                      'title': titleController.text.trim(),
+                      'message': messageController.text.trim(),
+                      'target': selectedTarget,
+                      'customer_id': selectedCustomerId,
+                      'type': selectedType,
+                    });
+                    Get.back();
+                    if (response.statusCode == 200) {
+                      Get.snackbar('Success', 'Push notification sent successfully!');
+                    } else {
+                      Get.snackbar('Error', 'Failed to send push notification');
+                    }
+                  } catch (e) {
+                    Get.back();
+                    Get.snackbar('Error', 'Connection error');
+                  }
+                },
+                icon: const Icon(Icons.send_rounded),
+                label: const Text('Send Push'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -150,6 +301,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           ),
         ),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.campaign_rounded, color: Colors.white),
+            tooltip: 'Send Promotional Push',
+            onPressed: _showBroadcastDialog,
+          ),
           if (unreadCount > 0)
             TextButton.icon(
               onPressed: markAsRead,
