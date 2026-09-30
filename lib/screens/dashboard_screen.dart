@@ -9,6 +9,7 @@ import 'payments_screen.dart';
 import 'profile_screen.dart';
 import 'notifications_screen.dart';
 import 'ledger_screen.dart';
+import 'monthly_target_screen.dart';
 import 'package:badges/badges.dart' as badges;
 
 class DashboardScreen extends StatefulWidget {
@@ -22,6 +23,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   final AuthController authController = Get.find<AuthController>();
   bool isLoading = true;
   Map<String, dynamic> dueData = {};
+  Map<String, dynamic>? activeTargetSummary;
   int unreadNotifications = 0;
   int _selectedIndex = 0;
 
@@ -30,6 +32,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
     super.initState();
     fetchDues();
     fetchUnreadNotifications();
+    fetchTargetSummary();
+  }
+
+  Future<void> fetchTargetSummary() async {
+    try {
+      final response = await ApiService.get('/customer/monthly-target');
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final activeList = data['active_targets'] as List<dynamic>?;
+        if (mounted && activeList != null && activeList.isNotEmpty) {
+          setState(() {
+            activeTargetSummary = activeList.first;
+          });
+        } else if (mounted) {
+          setState(() {
+            activeTargetSummary = null;
+          });
+        }
+      }
+    } catch (e) {
+      // Ignore background target fetch error
+    }
   }
 
   Future<void> fetchUnreadNotifications() async {
@@ -230,6 +254,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 onRefresh: () async {
                   await fetchDues();
                   await fetchUnreadNotifications();
+                  await fetchTargetSummary();
                 },
                 child: ListView(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -237,6 +262,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     _buildCompactProfileHeader(),
                     const SizedBox(height: 12),
                     _buildGradientStatsCards(),
+                    if (activeTargetSummary != null) _buildMonthlyTargetBanner(),
                     const SizedBox(height: 14),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -456,6 +482,144 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  // ── Monthly Target Banner Widget ──────────────────────────────────────────
+  Widget _buildMonthlyTargetBanner() {
+    if (activeTargetSummary == null) return const SizedBox.shrink();
+
+    final name = activeTargetSummary!['name'] ?? 'Monthly Target'.tr;
+    final targetMonth = activeTargetSummary!['target_month'] ?? '';
+    final progressPercent = (activeTargetSummary!['progress_percent'] as num?)?.toDouble() ?? 0.0;
+    final totalAchieved = (activeTargetSummary!['total_achieved_qty'] as num?)?.toDouble() ?? 0.0;
+    final totalTarget = (activeTargetSummary!['total_target_qty'] as num?)?.toDouble() ?? 0.0;
+    final totalBonus = (activeTargetSummary!['total_bonus_amount'] as num?)?.toDouble() ?? 0.0;
+    final isTargetMet = activeTargetSummary!['is_target_met'] == true;
+
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withOpacity(0.08),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+        border: Border.all(
+          color: isTargetMet ? const Color(0xFF10B981) : const Color(0xFF7B1FA2).withOpacity(0.3),
+          width: 1.5,
+        ),
+      ),
+      child: InkWell(
+        onTap: () => Get.to(() => const MonthlyTargetScreen())?.then((_) => fetchTargetSummary()),
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.all(14.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF7B1FA2).withOpacity(0.12),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.track_changes_rounded, size: 18, color: Color(0xFF7B1FA2)),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Monthly Target'.tr,
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black87),
+                      ),
+                      if (targetMonth.isNotEmpty) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF7B1FA2).withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            targetMonth,
+                            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF7B1FA2)),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  Row(
+                    children: [
+                      Text(
+                        'View'.tr,
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0A5C36)),
+                      ),
+                      const Icon(Icons.chevron_right_rounded, size: 16, color: Color(0xFF0A5C36)),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      name,
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.black87),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '${progressPercent.toStringAsFixed(0)}%',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      color: isTargetMet ? const Color(0xFF047857) : const Color(0xFF7B1FA2),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: (progressPercent / 100).clamp(0.0, 1.0),
+                  minHeight: 7,
+                  backgroundColor: Colors.grey.shade200,
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    isTargetMet ? const Color(0xFF10B981) : const Color(0xFF8E24AA),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    '${'Achieved:'.tr} ${totalAchieved.toStringAsFixed(0)} / ${totalTarget.toStringAsFixed(0)}',
+                    style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                  ),
+                  Text(
+                    '${'Bonus:'.tr} ৳${totalBonus.toStringAsFixed(2)}',
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF7B1FA2)),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   // ── Compact Mini-Gradient Action Cards Grid ────────────────────────────────
   Widget _buildCompactActionGrid() {
     return GridView.count(
@@ -479,16 +643,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
           onTap: () => Get.to(() => const OrdersScreen()),
         ),
         _buildGradientActionCard(
-          title: 'Payments'.tr,
-          icon: Icons.payments_rounded,
-          gradient: const LinearGradient(colors: [Color(0xFFC2185B), Color(0xFFE91E63)]),
-          onTap: () => Get.to(() => const PaymentsScreen()),
+          title: 'Monthly Target'.tr,
+          icon: Icons.track_changes_rounded,
+          gradient: const LinearGradient(colors: [Color(0xFF6A1B9A), Color(0xFF8E24AA)]),
+          onTap: () => Get.to(() => const MonthlyTargetScreen())?.then((_) => fetchTargetSummary()),
         ),
         _buildGradientActionCard(
           title: 'Ledger'.tr,
           icon: Icons.menu_book_rounded,
           gradient: const LinearGradient(colors: [Color(0xFF1565C0), Color(0xFF2196F3)]),
           onTap: () => Get.to(() => const LedgerScreen()),
+        ),
+        _buildGradientActionCard(
+          title: 'Payments'.tr,
+          icon: Icons.payments_rounded,
+          gradient: const LinearGradient(colors: [Color(0xFFC2185B), Color(0xFFE91E63)]),
+          onTap: () => Get.to(() => const PaymentsScreen()),
+        ),
+        _buildGradientActionCard(
+          title: 'Products'.tr,
+          icon: Icons.inventory_2_rounded,
+          gradient: const LinearGradient(colors: [Color(0xFF00695C), Color(0xFF00897B)]),
+          onTap: () => Get.to(() => const ProductsScreen()),
         ),
       ],
     );

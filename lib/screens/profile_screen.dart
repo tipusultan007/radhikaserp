@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'dart:convert';
 import '../services/api_service.dart';
 import '../controllers/auth_controller.dart';
+import 'monthly_target_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool hideAppBar;
@@ -160,6 +161,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
             _buildListTile(Icons.credit_card, 'Credit Limit'.tr, '৳${userProfile['credit_limit'] ?? '0.00'}', iconColor: Colors.orange),
             const Divider(height: 1),
             _buildListTile(Icons.money_off, 'Total Due'.tr, '৳${userProfile['total_due'] ?? '0.00'}', iconColor: Colors.red),
+            const Divider(height: 1),
+            ListTile(
+              leading: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF7B1FA2).withOpacity(0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.track_changes_rounded, color: Color(0xFF7B1FA2)),
+              ),
+              title: Text('Monthly Target'.tr, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.black87)),
+              subtitle: Text('View your active targets & bonus progress'.tr, style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
+              trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: Colors.grey),
+              onTap: () => Get.to(() => const MonthlyTargetScreen()),
+            ),
           ],
         ),
       ),
