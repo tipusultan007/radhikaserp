@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:intl/intl.dart';
 import '../services/api_service.dart';
 import 'sale_edit_screen.dart';
 import '../theme/app_theme.dart';
@@ -22,7 +23,6 @@ class _SaleDetailsScreenState extends State<SaleDetailsScreen> {
   bool isUpdatingStatus = false;
 
   static const Color _primary = AppColors.primary;
-  static const Color _success = AppColors.success;
 
   final List<Map<String, dynamic>> _deliveryStatuses = [
     {
@@ -57,10 +57,281 @@ class _SaleDetailsScreenState extends State<SaleDetailsScreen> {
     },
   ];
 
+  List<dynamic> paymentMethods = [];
+  bool isLoadingPayments = false;
+
   @override
   void initState() {
     super.initState();
     sale = widget.sale;
+    fetchPaymentMethods();
+    fetchSalePayments();
+  }
+
+  Future<void> fetchPaymentMethods() async {
+    try {
+      final res = await ApiService.get('/admin/payment-methods');
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        if (mounted) {
+          setState(() {
+            paymentMethods = data['payment_methods'] ?? [];
+          });
+        }
+      }
+    } catch (_) {}
+  }
+
+  Future<void> fetchSalePayments() async {
+    if (!mounted) return;
+    setState(() => isLoadingPayments = true);
+    try {
+      final res = await ApiService.get('/admin/sales/${sale['id']}/payments');
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        if (mounted) {
+          setState(() {
+            sale = {
+              ...sale,
+              'payments': data['payments'] ?? [],
+              if (data['sale'] != null) ...{
+                'paid_amount': data['sale']['paid_amount'],
+                'due_amount': data['sale']['due_amount'],
+                'payment_status': data['sale']['payment_status'],
+              },
+            };
+          });
+        }
+      }
+    } catch (_) {
+    } finally {
+      if (mounted) setState(() => isLoadingPayments = false);
+    }
+  }
+
+  void _showAddPaymentModal() {
+    final due = double.tryParse(sale['due_amount']?.toString() ?? '0') ?? 0;
+    final amountController = TextEditingController(text: due > 0 ? (due % 1 == 0 ? due.toInt().toString() : due.toString()) : '');
+    final refController = TextEditingController();
+    DateTime paymentDate = DateTime.now();
+    int? selectedMethodId = paymentMethods.isNotEmpty ? paymentMethods[0]['id'] : null;
+    bool isSubmitting = false;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setSheetState) => Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: 20,
+            bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Add Payment',
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                      ),
+                      Text(
+                        'Invoice #${sale['invoice_no']}',
+                        style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+                      ),
+                    ],
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: () => Navigator.pop(ctx),
+                  ),
+                ],
+              ),
+              const Divider(height: 24),
+              // Current Due Info Box
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: Colors.red.shade50,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Colors.red.shade200),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('Current Due:', style: TextStyle(fontWeight: FontWeight.w600, color: Colors.red)),
+                    Text('BDT ${due.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.red, fontSize: 16)),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              // Amount Field
+              TextField(
+                controller: amountController,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                  labelText: 'Payment Amount (BDT)',
+                  prefixIcon: const Icon(Icons.attach_money_rounded),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                ),
+              ),
+              const SizedBox(height: 14),
+              // Payment Method Dropdown
+              if (paymentMethods.isNotEmpty)
+                DropdownButtonFormField<int>(
+                  value: selectedMethodId,
+                  decoration: InputDecoration(
+                    labelText: 'Payment Method',
+                    prefixIcon: const Icon(Icons.account_balance_wallet_outlined),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  ),
+                  items: paymentMethods.map((pm) => DropdownMenuItem<int>(
+                    value: pm['id'],
+                    child: Text(pm['name'] ?? 'Method'),
+                  )).toList(),
+                  onChanged: (val) => setSheetState(() => selectedMethodId = val),
+                ),
+              const SizedBox(height: 14),
+              // Date Picker
+              InkWell(
+                onTap: () async {
+                  final picked = await showDatePicker(
+                    context: context,
+                    initialDate: paymentDate,
+                    firstDate: DateTime(2020),
+                    lastDate: DateTime(2035),
+                  );
+                  if (picked != null) {
+                    setSheetState(() => paymentDate = picked);
+                  }
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.grey.shade400),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.calendar_today_rounded, size: 20, color: Colors.grey.shade600),
+                          const SizedBox(width: 12),
+                          Text(DateFormat('dd MMM, yyyy').format(paymentDate), style: const TextStyle(fontSize: 15)),
+                        ],
+                      ),
+                      const Icon(Icons.arrow_drop_down, color: Colors.grey),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              // Reference Field
+              TextField(
+                controller: refController,
+                decoration: InputDecoration(
+                  labelText: 'Reference / Note (Optional)',
+                  prefixIcon: const Icon(Icons.notes_rounded),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                ),
+              ),
+              const SizedBox(height: 24),
+              ElevatedButton(
+                onPressed: isSubmitting ? null : () async {
+                  final amt = double.tryParse(amountController.text.trim()) ?? 0;
+                  if (amt <= 0) {
+                    Get.snackbar('Validation Error', 'Please enter a valid amount', backgroundColor: Colors.red, colorText: Colors.white);
+                    return;
+                  }
+                  if (amt > due) {
+                    Get.snackbar('Warning', 'Amount exceeds the remaining due of BDT ${due.toStringAsFixed(2)}', backgroundColor: Colors.orange, colorText: Colors.white);
+                    return;
+                  }
+                  setSheetState(() => isSubmitting = true);
+                  try {
+                    final res = await ApiService.post('/admin/sales/${sale['id']}/payments', {
+                      'amount': amt,
+                      'payment_method_id': selectedMethodId,
+                      'date': DateFormat('yyyy-MM-dd').format(paymentDate),
+                      'reference': refController.text.trim(),
+                    });
+                    if (res.statusCode == 201 || res.statusCode == 200) {
+                      Navigator.pop(ctx);
+                      Get.snackbar('Success', 'Payment of BDT ${amt.toStringAsFixed(2)} added successfully', backgroundColor: Colors.green, colorText: Colors.white);
+                      await fetchSalePayments();
+                    } else {
+                      final body = jsonDecode(res.body);
+                      Get.snackbar('Error', body['error'] ?? 'Failed to add payment', backgroundColor: Colors.red, colorText: Colors.white);
+                    }
+                  } catch (e) {
+                    Get.snackbar('Error', 'Connection failed: $e', backgroundColor: Colors.red, colorText: Colors.white);
+                  } finally {
+                    setSheetState(() => isSubmitting = false);
+                  }
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                child: isSubmitting
+                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                    : const Text('Record Payment', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _deletePayment(int paymentId) async {
+    final confirmed = await Get.dialog<bool>(
+      AlertDialog(
+        title: const Text('Reverse Payment?'),
+        content: const Text('Are you sure you want to delete and reverse this payment? This will update the invoice due and customer ledger balance.'),
+        actions: [
+          TextButton(onPressed: () => Get.back(result: false), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () => Get.back(result: true),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            child: const Text('Reverse Payment'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      try {
+        final res = await ApiService.delete('/admin/sale-payments/$paymentId');
+        if (res.statusCode == 200) {
+          Get.snackbar('Reversed', 'Payment deleted successfully', backgroundColor: Colors.green, colorText: Colors.white);
+          await fetchSalePayments();
+        } else {
+          final body = jsonDecode(res.body);
+          Get.snackbar('Error', body['error'] ?? 'Failed to reverse payment', backgroundColor: Colors.red, colorText: Colors.white);
+        }
+      } catch (e) {
+        Get.snackbar('Error', 'Connection failed: $e', backgroundColor: Colors.red, colorText: Colors.white);
+      }
+    }
   }
 
   Map<String, dynamic> _statusInfo(String? status) {
@@ -83,7 +354,6 @@ class _SaleDetailsScreenState extends State<SaleDetailsScreen> {
         {'delivery_status': newStatus},
       );
       if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
         setState(() => sale = {...sale, 'delivery_status': newStatus});
         final info = _statusInfo(newStatus);
         Get.snackbar(
@@ -480,6 +750,8 @@ class _SaleDetailsScreenState extends State<SaleDetailsScreen> {
                   ),
                   const SizedBox(height: 8),
                   _buildSummaryCard(),
+                  const SizedBox(height: 24),
+                  _buildPaymentsSection(),
                   const SizedBox(height: 40),
                 ],
               ),
@@ -964,10 +1236,145 @@ class _SaleDetailsScreenState extends State<SaleDetailsScreen> {
                   ],
                 ),
               ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: _showAddPaymentModal,
+                  icon: const Icon(Icons.add_card_rounded, size: 18),
+                  label: const Text('Add Payment', style: TextStyle(fontWeight: FontWeight.bold)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF16A34A),
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                ),
+              ),
             ],
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildPaymentsSection() {
+    final payments = (sale['payments'] as List<dynamic>?) ?? [];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              'PAYMENT TRANSACTIONS',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: Colors.grey,
+                letterSpacing: 1.2,
+              ),
+            ),
+            if (payments.isNotEmpty)
+              Text(
+                '${payments.length} record${payments.length > 1 ? 's' : ''}',
+                style: TextStyle(fontSize: 12, color: Colors.grey.shade600, fontWeight: FontWeight.w500),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (payments.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.grey.shade200),
+            ),
+            child: Column(
+              children: [
+                Icon(Icons.receipt_long_outlined, size: 36, color: Colors.grey.shade300),
+                const SizedBox(height: 8),
+                Text('No payment transactions recorded yet', style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
+              ],
+            ),
+          )
+        else
+          Card(
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: Colors.grey.shade200),
+            ),
+            color: Colors.white,
+            clipBehavior: Clip.antiAlias,
+            child: ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: payments.length,
+              separatorBuilder: (_, __) => Divider(height: 1, color: Colors.grey.shade200),
+              itemBuilder: (context, index) {
+                final p = payments[index];
+                final dateStr = p['date']?.toString();
+                final date = dateStr != null ? DateTime.tryParse(dateStr) : null;
+                final formattedDate = date != null ? DateFormat('dd MMM, yyyy').format(date) : (dateStr ?? '-');
+                final amt = double.tryParse(p['amount']?.toString() ?? '0') ?? 0;
+                final method = (p['method'] ?? 'cash').toString().toUpperCase();
+
+                return ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  leading: CircleAvatar(
+                    backgroundColor: Colors.green.shade50,
+                    child: const Icon(Icons.payment_rounded, color: Colors.green, size: 20),
+                  ),
+                  title: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'BDT ${amt.toStringAsFixed(2)}',
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF16A34A)),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: Colors.blue.shade50,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          method,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.blue.shade700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  subtitle: Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(formattedDate, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+                        if (p['reference'] != null && p['reference'].toString().isNotEmpty)
+                          Text(p['reference'].toString(), style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
+                      ],
+                    ),
+                  ),
+                  trailing: IconButton(
+                    icon: Icon(Icons.delete_outline_rounded, color: Colors.red.shade400, size: 20),
+                    tooltip: 'Reverse Payment',
+                    onPressed: () => _deletePayment(p['id']),
+                  ),
+                );
+              },
+            ),
+          ),
+      ],
     );
   }
 

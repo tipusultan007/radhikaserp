@@ -30,6 +30,9 @@ class _RepackagingCreateScreenState extends State<RepackagingCreateScreen> {
   TextEditingController expensesCtrl = TextEditingController();
   TextEditingController notesCtrl = TextEditingController();
 
+  double availableWarehouseStock = 0.0;
+  bool isCheckingStock = false;
+
   String _inputUnitDisplay = '';
   String _outputWeightDisplay = '';
   String _yieldSummary = '';
@@ -51,12 +54,40 @@ class _RepackagingCreateScreenState extends State<RepackagingCreateScreen> {
           warehouses = d['warehouses'] ?? [];
           inputProducts = d['input_products'] ?? [];
           variants = d['variants'] ?? [];
+
+          if (warehouses.isNotEmpty && selectedWarehouseId == null) {
+            selectedWarehouseId = warehouses[0]['id'];
+          }
         });
       }
     } catch (e) {
       Get.snackbar('Error', 'Failed to load form data');
     } finally {
       setState(() => isLoading = false);
+    }
+  }
+
+  Future<void> _checkWarehouseStock() async {
+    if (selectedWarehouseId == null || inputItem == null) {
+      setState(() {
+        availableWarehouseStock = 0.0;
+        isCheckingStock = false;
+      });
+      return;
+    }
+
+    setState(() => isCheckingStock = true);
+    try {
+      final res = await ApiService.get('/admin/repackaging/stock-check?warehouse_id=$selectedWarehouseId&item=$inputItem');
+      if (res.statusCode == 200) {
+        final d = jsonDecode(res.body);
+        setState(() {
+          availableWarehouseStock = (d['stock'] is num) ? (d['stock'] as num).toDouble() : (double.tryParse(d['stock'].toString()) ?? 0.0);
+        });
+      }
+    } catch (_) {
+    } finally {
+      setState(() => isCheckingStock = false);
     }
   }
 
@@ -135,6 +166,17 @@ class _RepackagingCreateScreenState extends State<RepackagingCreateScreen> {
 
     if (selectedWarehouseId == null || inputItem == null || inputQtyCtrl.text.isEmpty || validOutputs.isEmpty) {
       Get.snackbar('Error', 'Please fill all required fields and at least one output', backgroundColor: Colors.red.shade50, colorText: Colors.red.shade900);
+      return;
+    }
+
+    final inputQty = double.tryParse(inputQtyCtrl.text) ?? 0.0;
+    if (inputQty > availableWarehouseStock) {
+      Get.snackbar(
+        'Insufficient Stock',
+        'Input quantity exceeds available stock (${availableWarehouseStock % 1 == 0 ? availableWarehouseStock.toInt() : availableWarehouseStock.toStringAsFixed(2)} $_inputUnitDisplay) in the selected warehouse.',
+        backgroundColor: Colors.red.shade50,
+        colorText: Colors.red.shade900,
+      );
       return;
     }
 
@@ -250,7 +292,10 @@ class _RepackagingCreateScreenState extends State<RepackagingCreateScreen> {
                         value: w['id'],
                         child: Text(w['name'], style: const TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis),
                       )).toList(),
-                      onChanged: (val) => setState(() => selectedWarehouseId = val),
+                      onChanged: (val) {
+                        setState(() => selectedWarehouseId = val);
+                        _checkWarehouseStock();
+                      },
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -323,9 +368,44 @@ class _RepackagingCreateScreenState extends State<RepackagingCreateScreen> {
                         inputItem = val;
                         _calculateYield();
                       });
+                      _checkWarehouseStock();
                     },
                     isExpanded: true,
                   ),
+                  if (inputItem != null) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: isCheckingStock ? Colors.grey.shade100 : (availableWarehouseStock > 0 ? Colors.green.shade50 : Colors.red.shade50),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: isCheckingStock ? Colors.grey.shade300 : (availableWarehouseStock > 0 ? Colors.green.shade200 : Colors.red.shade200),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            isCheckingStock ? Icons.hourglass_top_rounded : (availableWarehouseStock > 0 ? Icons.check_circle_outline : Icons.warning_amber_rounded),
+                            size: 14,
+                            color: isCheckingStock ? Colors.grey.shade700 : (availableWarehouseStock > 0 ? Colors.green.shade700 : Colors.red.shade700),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            isCheckingStock
+                                ? 'Checking warehouse stock...'
+                                : 'Available in warehouse: ${availableWarehouseStock % 1 == 0 ? availableWarehouseStock.toInt() : availableWarehouseStock.toStringAsFixed(2)} $_inputUnitDisplay',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: isCheckingStock ? Colors.grey.shade700 : (availableWarehouseStock > 0 ? Colors.green.shade800 : Colors.red.shade800),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 10),
                   Row(
                     children: [
@@ -347,6 +427,35 @@ class _RepackagingCreateScreenState extends State<RepackagingCreateScreen> {
                         ),
                       ],
                     ],
+                  ),
+                  Builder(
+                    builder: (context) {
+                      final inputVal = double.tryParse(inputQtyCtrl.text) ?? 0.0;
+                      if (inputVal > availableWarehouseStock && !isCheckingStock && inputItem != null) {
+                        return Container(
+                          margin: const EdgeInsets.only(top: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: Colors.red.shade50,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: Colors.red.shade200),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(Icons.error_outline, size: 16, color: Colors.red.shade800),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  'Exceeds available stock in this warehouse (${availableWarehouseStock % 1 == 0 ? availableWarehouseStock.toInt() : availableWarehouseStock.toStringAsFixed(2)} $_inputUnitDisplay)',
+                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.red.shade800),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }
+                      return const SizedBox.shrink();
+                    },
                   ),
                 ],
               ),

@@ -19,7 +19,10 @@ class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
   List<dynamic> suppliers = [];
   List<dynamic> warehouses = [];
   List<dynamic> products = [];
-  List<dynamic> filteredProducts = [];
+  List<dynamic> variants = [];
+  List<Map<String, dynamic>> allPurchasableItems = [];
+  List<Map<String, dynamic>> filteredPurchasableItems = [];
+  String filterType = 'all'; // 'all', 'variants', 'raw'
 
   int? selectedSupplierId;
   int? selectedWarehouseId;
@@ -27,6 +30,14 @@ class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
 
   List<Map<String, dynamic>> cartItems = [];
   TextEditingController productSearchCtrl = TextEditingController();
+
+  static const Color _primary = AppColors.primary;
+  static const Color _surface = AppColors.background;
+  static const Color _border = Color(0xFFE2E8F0);
+  static const Color _textDark = AppColors.onSurface;
+  static const Color _textMuted = AppColors.onSurfaceVariant;
+  static const Color _success = AppColors.success;
+  static const Color _danger = AppColors.error;
 
   @override
   void initState() {
@@ -43,7 +54,8 @@ class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
           suppliers = d['suppliers'] ?? [];
           warehouses = d['warehouses'] ?? [];
           products = d['products'] ?? [];
-          filteredProducts = List.from(products);
+          variants = d['variants'] ?? [];
+          _buildPurchasableItems();
 
           if (suppliers.isNotEmpty) selectedSupplierId = widget.purchaseData['supplier_id'] ?? suppliers[0]['id'];
           if (warehouses.isNotEmpty) selectedWarehouseId = widget.purchaseData['warehouse_id'] ?? warehouses[0]['id'];
@@ -53,12 +65,26 @@ class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
           }
 
           if (widget.purchaseData['items'] != null) {
-            cartItems = (widget.purchaseData['items'] as List).map((i) => {
-              'product_id': i['product_id'],
-              'name': i['product'] != null ? i['product']['name'] : 'Unknown',
-              'qty': double.tryParse(i['qty'].toString()) ?? 1.0,
-              'unit_cost': double.tryParse(i['unit_cost'].toString()) ?? 0.0,
-              'unit_name': i['product'] != null && i['product']['unit'] != null ? i['product']['unit']['short_name'] : 'Unit',
+            cartItems = (widget.purchaseData['items'] as List).map((i) {
+              final isVariant = i['product_variant_id'] != null;
+              final pName = i['product'] != null ? i['product']['name'] : 'Unknown';
+              final vName = i['product_variant'] != null ? i['product_variant']['name'] : '';
+              final displayName = isVariant
+                  ? ((vName == pName || vName == 'Default') ? pName : '$pName - $vName')
+                  : '$pName (Bulk Raw)';
+              final unitName = isVariant
+                  ? (i['product_variant']?['unit']?['short_name'] ?? i['product']?['unit']?['short_name'] ?? 'Pcs')
+                  : (i['product']?['unit']?['short_name'] ?? 'Unit');
+
+              return {
+                'product_id': i['product_id'],
+                'product_variant_id': i['product_variant_id'],
+                'is_variant': isVariant,
+                'name': displayName,
+                'qty': double.tryParse(i['qty'].toString()) ?? 1.0,
+                'unit_cost': double.tryParse(i['unit_cost'].toString()) ?? 0.0,
+                'unit_name': unitName,
+              };
             }).toList();
           }
         });
@@ -70,30 +96,81 @@ class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
     }
   }
 
-  void filterProducts(String query) {
-    setState(() {
-      if (query.isEmpty) {
-        filteredProducts = products;
-      } else {
-        filteredProducts = products.where((p) {
-          final productName = p['name']?.toString().toLowerCase() ?? '';
-          return productName.contains(query.toLowerCase());
-        }).toList();
-      }
-    });
+  void _buildPurchasableItems() {
+    allPurchasableItems = [];
+
+    // 1. Packaged Variants
+    for (var v in variants) {
+      final pName = v['product']?['name'] ?? '';
+      final vName = v['name'] ?? '';
+      final title = (vName == pName || vName == 'Default') ? pName : '$pName - $vName';
+      final unit = v['unit']?['short_name'] ?? (v['product']?['unit']?['short_name'] ?? 'Pcs');
+
+      allPurchasableItems.add({
+        'key': 'variant_${v['id']}',
+        'is_variant': true,
+        'variant_id': v['id'],
+        'product_id': v['product_id'],
+        'title': title,
+        'subtitle': 'Packaged Variant • SKU: ${v['sku'] ?? v['product']?['sku'] ?? 'N/A'}',
+        'unit_name': unit,
+        'search_text': '$title ${v['sku'] ?? ''} package variant'.toLowerCase(),
+      });
+    }
+
+    // 2. Bulk / Raw Products
+    for (var p in products) {
+      final title = '${p['name']} (Bulk Raw)';
+      final unit = p['unit']?['short_name'] ?? 'Unit';
+
+      allPurchasableItems.add({
+        'key': 'product_${p['id']}',
+        'is_variant': false,
+        'variant_id': null,
+        'product_id': p['id'],
+        'title': title,
+        'subtitle': 'Bulk Material • SKU: ${p['sku'] ?? 'N/A'}',
+        'unit_name': unit,
+        'search_text': '$title ${p['name']} ${p['sku'] ?? ''} bulk raw'.toLowerCase(),
+      });
+    }
+
+    _applyFilter();
   }
 
-  void addToCart(dynamic product) {
+  void _applyFilter([StateSetter? setModalState]) {
+    final query = productSearchCtrl.text.trim().toLowerCase();
+    final updated = allPurchasableItems.where((item) {
+      if (filterType == 'variants' && !item['is_variant']) return false;
+      if (filterType == 'raw' && item['is_variant']) return false;
+      if (query.isNotEmpty && !item['search_text'].contains(query)) return false;
+      return true;
+    }).toList();
+
+    if (setModalState != null) {
+      setModalState(() {
+        filteredPurchasableItems = updated;
+      });
+    } else {
+      setState(() {
+        filteredPurchasableItems = updated;
+      });
+    }
+  }
+
+  void addToCart(Map<String, dynamic> item) {
     setState(() {
       cartItems.add({
-        'product_id': product['id'],
-        'name': '${product['name']} (${product['unit'] != null ? product['unit']['short_name'] : 'Unit'})',
+        'product_id': item['product_id'],
+        'product_variant_id': item['variant_id'],
+        'is_variant': item['is_variant'],
+        'name': item['title'],
         'qty': 1.0,
         'unit_cost': 0.0,
-        'unit_name': product['unit'] != null ? product['unit']['short_name'] : 'Unit',
+        'unit_name': item['unit_name'],
       });
     });
-    Get.snackbar('Added', '${product['name']} added to cart', snackPosition: SnackPosition.BOTTOM, duration: const Duration(seconds: 1));
+    Get.snackbar('Added', '${item['title']} added to cart', snackPosition: SnackPosition.BOTTOM, duration: const Duration(seconds: 1));
   }
 
   void updateCartItem(int index, String field, String value) {
@@ -121,6 +198,7 @@ class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
       'date': selectedDate.toString().split(' ')[0],
       'items': cartItems.map((i) => {
         'product_id': i['product_id'],
+        if (i['product_variant_id'] != null) 'product_variant_id': i['product_variant_id'],
         'qty': i['qty'],
         'unit_cost': i['unit_cost'],
       }).toList(),
@@ -146,60 +224,125 @@ class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
 
   void showProductPicker() {
     productSearchCtrl.clear();
-    filterProducts('');
+    filterType = 'all';
+    _applyFilter();
     
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      backgroundColor: Colors.transparent,
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setModalState) {
-            return FractionallySizedBox(
-              heightFactor: 0.8,
+            return Container(
+              height: MediaQuery.of(context).size.height * 0.85,
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              ),
               child: Column(
                 children: [
+                  Container(margin: const EdgeInsets.only(top: 12), width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2))),
                   Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: const BorderRadius.vertical(top: Radius.circular(20))),
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Text('Select Raw Products', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                        const Text('Select Products / Packages', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: _textDark)),
                         const SizedBox(height: 12),
                         TextField(
                           controller: productSearchCtrl,
                           decoration: InputDecoration(
-                            hintText: 'Search products...',
-                            prefixIcon: const Icon(Icons.search),
+                            hintText: 'Search packages or raw materials...',
+                            prefixIcon: const Icon(Icons.search, color: _textMuted),
                             filled: true,
-                            fillColor: Colors.white,
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                            fillColor: _surface,
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _border)),
+                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _border)),
+                            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _primary)),
                           ),
                           onChanged: (val) {
-                            filterProducts(val);
-                            setModalState(() {});
+                            _applyFilter(setModalState);
                           },
+                        ),
+                        const SizedBox(height: 10),
+                        // Filter chips
+                        Row(
+                          children: [
+                            _filterChip('All Items', 'all', setModalState),
+                            const SizedBox(width: 8),
+                            _filterChip('Packages', 'variants', setModalState),
+                            const SizedBox(width: 8),
+                            _filterChip('Bulk Raw', 'raw', setModalState),
+                          ],
                         ),
                       ],
                     ),
                   ),
                   Expanded(
-                    child: ListView.builder(
-                      itemCount: filteredProducts.length,
-                      itemBuilder: (context, index) {
-                        final product = filteredProducts[index];
-                        return ListTile(
-                          leading: const CircleAvatar(backgroundColor: Colors.blueAccent, child: Icon(Icons.inventory_2, color: Colors.white)),
-                          title: Text('${product['name']} (${product['unit'] != null ? product['unit']['short_name'] : 'Unit'})', style: const TextStyle(fontWeight: FontWeight.bold)),
-                          subtitle: Text('SKU: ${product['sku'] ?? 'N/A'}'),
-                          trailing: const Icon(Icons.add_circle, color: Colors.green, size: 30),
-                          onTap: () {
-                            addToCart(product);
-                          },
-                        );
-                      },
-                    ),
+                    child: filteredPurchasableItems.isEmpty
+                        ? Center(
+                            child: Text(
+                              'No matching items found',
+                              style: TextStyle(color: Colors.grey.shade500),
+                            ),
+                          )
+                        : ListView.builder(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            itemCount: filteredPurchasableItems.length,
+                            itemBuilder: (context, index) {
+                              final item = filteredPurchasableItems[index];
+                              final isVariant = item['is_variant'] == true;
+                              return Card(
+                                elevation: 0,
+                                margin: const EdgeInsets.symmetric(bottom: 8),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: _border)),
+                                child: ListTile(
+                                  leading: Container(
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(
+                                      color: isVariant ? Colors.blue.withValues(alpha: 0.1) : Colors.amber.withValues(alpha: 0.1),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Icon(
+                                      isVariant ? Icons.all_inbox_rounded : Icons.inventory_2_outlined,
+                                      color: isVariant ? Colors.blue.shade700 : Colors.amber.shade800,
+                                    ),
+                                  ),
+                                  title: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          '${item['title']} (${item['unit_name']})',
+                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                        ),
+                                      ),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: isVariant ? Colors.blue.shade50 : Colors.amber.shade50,
+                                          borderRadius: BorderRadius.circular(4),
+                                        ),
+                                        child: Text(
+                                          isVariant ? 'Package' : 'Raw',
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.bold,
+                                            color: isVariant ? Colors.blue.shade800 : Colors.amber.shade900,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  subtitle: Text(item['subtitle'], style: const TextStyle(fontSize: 12)),
+                                  trailing: IconButton(
+                                    icon: const Icon(Icons.add_circle, color: _success, size: 30),
+                                    onPressed: () => addToCart(item),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
                   ),
                 ],
               ),
@@ -207,6 +350,32 @@ class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
           }
         );
       },
+    );
+  }
+
+  Widget _filterChip(String label, String value, StateSetter setModalState) {
+    final isSelected = filterType == value;
+    return InkWell(
+      onTap: () {
+        filterType = value;
+        _applyFilter(setModalState);
+      },
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: isSelected ? _primary : Colors.grey.shade100,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+            color: isSelected ? Colors.white : Colors.grey.shade700,
+          ),
+        ),
+      ),
     );
   }
 
@@ -337,7 +506,22 @@ class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Expanded(child: Text(item['name'], style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(item['name'], style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                                      if (item['is_variant'] == true) ...[
+                                        const SizedBox(height: 4),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                          decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(4)),
+                                          child: Text('Packaged Variant', style: TextStyle(color: Colors.blue.shade800, fontSize: 10, fontWeight: FontWeight.bold)),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
                                 IconButton(
                                   icon: const Icon(Icons.delete, color: Colors.red),
                                   onPressed: () => setState(() => cartItems.removeAt(index)),

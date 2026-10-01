@@ -8,6 +8,7 @@ import 'customer_details_screen.dart';
 import 'customer_form_screen.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_drawer.dart';
+import '../widgets/whatsapp_share_modal.dart';
 
 class CustomersScreen extends StatefulWidget {
   const CustomersScreen({super.key});
@@ -365,7 +366,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                                             vertical: 4,
                                           ),
                                           decoration: BoxDecoration(
-                                            color: color.withOpacity(0.1),
+                                            color: color.withValues(alpha: 0.1),
                                             borderRadius: BorderRadius.circular(
                                               6,
                                             ),
@@ -383,6 +384,39 @@ class _CustomersScreenState extends State<CustomersScreen> {
                                           ),
                                         );
                                       },
+                                    ),
+                                    const SizedBox(width: 8),
+                                    InkWell(
+                                      onTap: () {
+                                        WhatsappShareModal.show(context, customer: customer);
+                                      },
+                                      borderRadius: BorderRadius.circular(16),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF25D366).withValues(alpha: 0.12),
+                                          borderRadius: BorderRadius.circular(6),
+                                        ),
+                                        child: const Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              Icons.chat_bubble_rounded,
+                                              color: Color(0xFF25D366),
+                                              size: 13,
+                                            ),
+                                            SizedBox(width: 4),
+                                            Text(
+                                              'Share',
+                                              style: TextStyle(
+                                                color: Color(0xFF16A34A),
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 10,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                     ),
                                   ],
                                 ),

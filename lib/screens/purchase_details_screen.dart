@@ -613,8 +613,14 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen> {
                       Divider(height: 1, color: Colors.grey.shade100),
                   itemBuilder: (context, index) {
                     final item = items[index];
-                    final productName =
-                        item['product']?['name'] ?? 'Unknown Product';
+                    final product = item['product'] as Map<String, dynamic>?;
+                    final variant = item['product_variant'] as Map<String, dynamic>?;
+                    final isVariant = variant != null;
+                    final productName = product?['name'] ?? 'Unknown Product';
+                    final variantName = variant?['name'] ?? '';
+                    final unitName = isVariant
+                        ? (variant['unit']?['short_name'] ?? product?['unit']?['short_name'] ?? 'Pcs')
+                        : (product?['unit']?['short_name'] ?? 'Unit');
                     final qty =
                         double.tryParse(item['qty']?.toString() ?? '0') ?? 0.0;
                     final unitCost =
@@ -635,7 +641,7 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen> {
                             width: 36,
                             height: 36,
                             decoration: BoxDecoration(
-                              color: Colors.blue.shade50,
+                              color: isVariant ? Colors.blue.shade50 : Colors.amber.shade50,
                               shape: BoxShape.circle,
                             ),
                             alignment: Alignment.center,
@@ -643,7 +649,7 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen> {
                               '${index + 1}',
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
-                                color: Colors.blue.shade700,
+                                color: isVariant ? Colors.blue.shade700 : Colors.amber.shade900,
                                 fontSize: 14,
                               ),
                             ),
@@ -653,15 +659,39 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  productName,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 15,
-                                    color: Color(0xFF1E293B),
-                                  ),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        productName,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 15,
+                                          color: Color(0xFF1E293B),
+                                        ),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    if (isVariant) ...[
+                                      const SizedBox(width: 6),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: Colors.blue.shade50,
+                                          borderRadius: BorderRadius.circular(4),
+                                        ),
+                                        child: Text(
+                                          variantName.isNotEmpty ? variantName : 'Package',
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.bold,
+                                            color: Colors.blue.shade700,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
                                 ),
                                 const SizedBox(height: 4),
                                 Wrap(
@@ -669,7 +699,7 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen> {
                                   spacing: 8,
                                   children: [
                                     Text(
-                                      'Qty: ${qty % 1 == 0 ? qty.toInt() : qty.toStringAsFixed(2)}',
+                                      'Qty: ${qty % 1 == 0 ? qty.toInt() : qty.toStringAsFixed(2)} $unitName',
                                       style: TextStyle(
                                         fontSize: 12,
                                         color: Colors.grey.shade600,
