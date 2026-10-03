@@ -45,3 +45,16 @@ app.*.map.json
 /android/app/release
 google-services.json
 **/google-services.json
+
+# Added by WAMP sync
+/node_modules
+/vendor
+/.env
+/.env.backup
+/.env.production
+/storage/*.key
+/storage/logs/*
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+Thumbs.db
