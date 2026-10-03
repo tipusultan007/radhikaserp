@@ -47,3 +47,16 @@ app.*.map.json
 .gradle/
 android/.gradle/
 
+
+# Added by WAMP sync
+/node_modules
+/vendor
+/.env
+/.env.backup
+/.env.production
+/storage/*.key
+/storage/logs/*
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+Thumbs.db
