@@ -503,10 +503,4 @@ Route::group(['prefix' => '/', 'middleware' => 'auth'], function () {
             ->name('key');
     });
 
-    // ─── Catch-all templates (MUST BE LAST) ─────────────────────────────────────
-    Route::group(['middleware' => ['permission:view dashboard']], function () {
-        Route::get('{first}/{second}/{third}', [RoutingController::class, 'thirdLevel'])->name('third');
-        Route::get('{first}/{second}', [RoutingController::class, 'secondLevel'])->name('second');
-        Route::get('{any}', [RoutingController::class, 'root'])->name('any');
-    });
 });

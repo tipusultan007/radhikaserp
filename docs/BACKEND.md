@@ -112,7 +112,7 @@ Code finds system accounts by **name** (`firstOrCreate(['name' => …])`): Cash,
 ### Web (`routes/web.php`)
 - Public: `customer-statement/{customer}/pdf`, `s/{token}` (statement short URL).
 - Everything else is under `auth`, grouped by `permission:<action> <module>` middleware (`view/create/edit/delete` + special ones: `approve stock adjustments`, `update transfer status`, `settle customer dues`, `settle supplier payables`, `print sales`, `export sales/customers`, `manage roles/users/salaries/chart of accounts`, `view … reports`).
-- Catch-all `{first}/{second?}` routes in `RoutingController` serve theme demo pages (`resources/views/ui`, `forms`, `tables` …): theme leftovers.
+- The old theme catch-all routes (`{first}/{second}`, `{any}`) and demo views were removed on 2026-12-08; unknown URLs now return 404.
 
 ### API (`routes/api.php`)
 | Group | Auth | Endpoints |

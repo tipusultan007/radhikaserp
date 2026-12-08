@@ -12,6 +12,8 @@ Found while reading the code (2026-12-08). Nothing here has been fixed yet. Seve
 | A4 | ✅ fixed 2026-12-08 | New `manage backups` permission (migration grants it to Admin and any role with `manage users`). Restore needs the user's password, takes a `pre_restore_*` safety backup first, only reads files inside the backup folder (it used to accept any server path), and is limited to 5 requests/min. Original issue: DB restore/upload was guarded only by `manage users`. Consider a separate `manage backups` permission, password re-confirmation, and an automatic backup before each restore. | `routes/web.php`, `BackupController@restore` |
 | A5 | 🟢 | Public statement PDF (`customer-statement/{customer}/pdf`) is protected by `hasValidSignature()` and the short URL by a token with an expiry: OK. Just keep link lifetimes short. | `CustomerController@publicStatementPdf` |
 | A6 | 🟢 | `APP_DEBUG=true` in `.env`: make sure production has `false`. | `.env` |
+| A7 | 🟠 | **Public self-registration is open.** `GET/POST /register` (guest) creates a user and logs them in. The user has no role, so permission middleware blocks most pages, but anyone can create accounts. Remove the routes or restrict them to admins. | `routes/auth.php`, `RegisteredUserController` |
+| A8 | 🟢 | Password reset, email verification and confirm-password routes exist, but their views (`auth.forgot-password`, `auth.reset-password`, `auth.verify-email`, `auth.confirm-password`) do not, so those URLs return a 500. Add the views or drop the routes. | `routes/auth.php` |
 
 ## B. Data integrity / accounting
 
@@ -32,9 +34,9 @@ Found while reading the code (2026-12-08). Nothing here has been fixed yet. Seve
 |---|---|---|
 | C1 | 🟠 | `Api/AdminApiController.php` is **4,700 lines / ~100 methods**; `GeminiService` is 2,200 lines; `SaleController` 1,500. Split them per module (`Api/Admin/SaleController`, …) and move logic into services. |
 | C2 | 🟠 | Validation is inline in controllers; `app/Http/Requests` is barely used. Share FormRequests between web and API. |
-| C3 | 🟢 | **Duplicate routes**: the expense-categories and expenses block appears twice in `routes/api.php` (lines ~176–196 and ~286–305). |
-| C4 | 🟢 | Leftovers: theme demo views (`ui/`, `forms/`, `tables/`, `maps/`, `layouts-eg/`, `test.blade.php`, `widgets.blade.php`) served by the catch-all `{any}` routes; `.kilo/worktrees/`; `radhikas-erp.zip` in the repo root; `README.md` is still the Laravel default. |
-| C5 | 🟢 | Steadfast `createOrder` default URL has a leading space (`' https://portal.packzy.com/api/v1'`). It only matters if `STEADFAST_BASE_URL` is unset, but it is still a bug. |
+| C3 | ✅ fixed 2026-12-08 | The duplicated expense-categories and expenses block in `routes/api.php` was removed. |
+| C4 | ✅ fixed 2026-12-08 | Theme demo views (`apps/`, `charts/`, `email/`, `error/`, `extended/`, `forms/`, `icons/`, `layouts-eg/`, `maps/`, `pages/`, `tables/`, `task/`, `ui/`, unused layouts and auth variants) and the catch-all `{any}` routes that rendered any view by URL were removed. `.kilo/` and `radhikas-erp.zip` are gitignored local files, not in the repo. |
+| C5 | ✅ fixed 2026-12-08 | Steadfast `createOrder` default URL no longer has a leading space; it is trimmed the same way as in the status sync. |
 | C6 | 🟠 started | 19 feature tests now cover sales (the service, web, and both APIs) on a separate `radhikas_test` MySQL database. Still missing: payments, settlements, purchases, repackaging. Original issue: **almost no tests** (only one feature test). Add feature tests for sale create/edit/delete, payment, and recalculation first: they protect the money. |
 | C7 | 🟢 | Most models use `$guarded = []`-style mass assignment; review for API endpoints that pass `$request->all()`. |
 | C8 | 🟢 | CLI PHP is 8.3 but the lock file needs ≥ 8.4.1, so `artisan` fails locally until PATH is fixed. |

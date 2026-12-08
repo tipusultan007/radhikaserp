@@ -2,7 +2,7 @@
 <div class="leftside-menu">
 
     <!-- Brand Logo Light -->
-    <a href="{{ route('any', 'index') }}" class="logo logo-light">
+    <a href="{{ route('root') }}" class="logo logo-light">
         <span class="logo-lg" style="color: white; font-size: 16px; font-weight: bold; white-space: normal; line-height: 1.2;">
             Radhikas Trade International
         </span>
@@ -12,7 +12,7 @@
     </a>
 
     <!-- Brand Logo Dark -->
-    <a href="{{ route('any', 'index') }}" class="logo logo-dark">
+    <a href="{{ route('root') }}" class="logo logo-dark">
         <span class="logo-lg" style="color: #313a46; font-size: 16px; font-weight: bold; white-space: normal; line-height: 1.2;">
             Radhikas Trade International
         </span>
@@ -35,7 +35,7 @@
     <div class="h-100" id="leftside-menu-container" data-simplebar>
         <!-- Leftbar User -->
         <div class="leftbar-user p-3 text-white">
-            <a href="{{ route('second', ['pages', 'profile']) }}" class="d-flex align-items-center text-reset">
+            <div class="d-flex align-items-center text-reset">
                 <div class="flex-shrink-0">
                     <img src="/images/users/avatar-1.jpg" alt="user-image" height="42" class="rounded-circle shadow">
                 </div>
@@ -43,10 +43,7 @@
                     <span class="fw-semibold fs-15 d-block">{{ auth()->user()->name }}</span>
                     <span class="fs-13">{{ auth()->user()->roles->first()->name ?? 'User' }}</span>
                 </div>
-                <div class="ms-auto">
-                    <i class="ri-arrow-right-s-fill fs-20"></i>
-                </div>
-            </a>
+            </div>
         </div>
 
         <!--- Sidemenu -->
