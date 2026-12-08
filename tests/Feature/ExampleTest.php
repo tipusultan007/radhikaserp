@@ -25,4 +25,11 @@ class ExampleTest extends TestCase
             'password_confirmation' => 'password123',
         ])->assertNotFound();
     }
+
+    public function test_password_reset_and_email_verification_routes_are_gone(): void
+    {
+        foreach (['/forgot-password', '/reset-password/abc', '/verify-email', '/confirm-password'] as $url) {
+            $this->get($url)->assertNotFound();
+        }
+    }
 }

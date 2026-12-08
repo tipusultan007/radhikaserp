@@ -38,7 +38,7 @@ Three clients share one Laravel backend + one MySQL database:
 | Layer | Tech |
 |---|---|
 | Backend | PHP **≥ 8.4.1** (composer.lock requires it), Laravel **13**, MySQL |
-| Auth | Web: session (Breeze-style controllers in `app/Http/Controllers/Auth`). API: **Sanctum** tokens — `User` for admin app, `Customer` (extends `Authenticatable`) for customer app |
+| Auth | Web: session login/logout only (`AuthenticatedSessionController`; no self-registration or password reset, admins manage users). API: **Sanctum** tokens — `User` for admin app, `Customer` (extends `Authenticatable`) for customer app |
 | Authorization | `spatie/laravel-permission` v8 — roles: Admin, Manager, Cashier, Warehouse Staff, Accountant |
 | Media | `spatie/laravel-medialibrary` (custom path generator `app/Support/CustomPathGenerator.php`) |
 | PDF | `barryvdh/laravel-dompdf` (invoices, customer statements) |

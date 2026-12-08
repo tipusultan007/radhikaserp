@@ -13,7 +13,7 @@ Found while reading the code (2026-12-08). Nothing here has been fixed yet. Seve
 | A5 | 🟢 | Public statement PDF (`customer-statement/{customer}/pdf`) is protected by `hasValidSignature()` and the short URL by a token with an expiry: OK. Just keep link lifetimes short. | `CustomerController@publicStatementPdf` |
 | A6 | 🟢 | `APP_DEBUG=true` in `.env`: make sure production has `false`. | `.env` |
 | A7 | ✅ fixed 2026-12-08 | Public self-registration removed (`/register` routes, `RegisteredUserController`, `auth.register` view). Staff accounts are created only from the Users page (`manage users`). | `routes/auth.php` |
-| A8 | 🟢 | Password reset, email verification and confirm-password routes exist, but their views (`auth.forgot-password`, `auth.reset-password`, `auth.verify-email`, `auth.confirm-password`) do not, so those URLs return a 500. Add the views or drop the routes. | `routes/auth.php` |
+| A8 | ✅ fixed 2026-12-08 | The unused password-reset, email-verification and confirm-password routes and controllers (their views never existed, so the URLs returned 500) were removed. Admins reset staff passwords from the Users page. | `routes/auth.php` |
 
 ## B. Data integrity / accounting
 
