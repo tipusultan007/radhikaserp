@@ -65,6 +65,9 @@
                                      <a href="{{ route('settings.index') }}" class="btn btn-outline-{{ \App\Models\Setting::isCreditLimitEnabled() ? 'success' : 'secondary' }}" title="Credit Limit Enforcement is {{ \App\Models\Setting::isCreditLimitEnabled() ? 'ENABLED' : 'DISABLED' }} - Click to Configure">
                                          <i class="ri-shield-check-line me-1"></i> Limit: <strong>{{ \App\Models\Setting::isCreditLimitEnabled() ? 'ON' : 'OFF' }}</strong>
                                      </a>
+                                     <button type="button" class="btn btn-warning" id="btnAuditDueModal" data-bs-toggle="modal" data-bs-target="#modalDueAudit" title="Audit & Fix Ledger vs Profile Due Discrepancies">
+                                         <i class="ri-scales-3-line me-1"></i> Audit Dues
+                                     </button>
                                      <a href="{{ route('customers.create') }}" class="btn btn-danger ms-auto"><i class="ri-add-line me-1"></i> Add Customer</a>
                                      <a href="{{ route('customers.export', request()->all()) }}" class="btn btn-success"><i class="ri-file-excel-2-line me-1"></i> Export</a>
                                  </div>
@@ -263,6 +266,9 @@
 
     {{-- WhatsApp Share Modal Partial --}}
     @include('customers.whatsapp-modal')
+
+    {{-- Due Discrepancy Audit & Fix Modal Partial --}}
+    @include('customers.due-audit-modal')
 @endsection
 
 @section('script')

@@ -347,7 +347,7 @@
             @endcanany
 
             {{-- ── System Control ─────────────────────────────────────── --}}
-            @canany(['view activity logs', 'manage users', 'manage roles', 'view salaries'])
+            @canany(['view activity logs', 'manage users', 'manage roles', 'view salaries', 'manage backups'])
             <li class="side-nav-title">System Control</li>
             @endcanany
 
@@ -392,6 +392,15 @@
                 <a href="{{ route('settings.index') }}" class="side-nav-link">
                     <i class="ri-settings-4-fill"></i>
                     <span> System Settings </span>
+                </a>
+            </li>
+            @endcan
+
+            @can('manage backups')
+            <li class="side-nav-item">
+                <a href="{{ route('backups.index') }}" class="side-nav-link {{ request()->routeIs('backups.*') ? 'active' : '' }}">
+                    <i class="ri-database-2-fill"></i>
+                    <span> Database Backup </span>
                 </a>
             </li>
             @endcan

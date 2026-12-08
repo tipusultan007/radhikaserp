@@ -138,11 +138,13 @@ Route::group(['prefix' => '/', 'middleware' => 'auth'], function () {
         Route::get('/customers/export', [CustomerController::class, 'export'])->name('customers.export');
     });
     Route::group(['middleware' => ['permission:view customers']], function () {
+        Route::get('/customers-due-audit', [CustomerController::class, 'auditDueDiscrepancies'])->name('customers.due-audit');
         Route::get('customers', [CustomerController::class, 'index'])->name('customers.index');
         Route::get('customers/{customer}', [CustomerController::class, 'show'])->name('customers.show');
         Route::get('customers/{customer}/statement/pdf', [CustomerController::class, 'statementPdf'])->name('customers.statement.pdf');
     });
     Route::group(['middleware' => ['permission:edit customers']], function () {
+        Route::post('/customers-due-fix/{customer?}', [CustomerController::class, 'fixDueDiscrepancy'])->name('customers.due-fix');
         Route::get('customers/{customer}/edit', [CustomerController::class, 'edit'])->name('customers.edit');
         Route::put('customers/{customer}', [CustomerController::class, 'update'])->name('customers.update');
         Route::patch('customers/{customer}', [CustomerController::class, 'update']);
@@ -474,6 +476,31 @@ Route::group(['prefix' => '/', 'middleware' => 'auth'], function () {
     Route::group(['middleware' => ['permission:manage users']], function () {
         Route::get('/settings', [App\Http\Controllers\SettingController::class, 'index'])->name('settings.index');
         Route::post('/settings', [App\Http\Controllers\SettingController::class, 'update'])->name('settings.update');
+    });
+
+    // ─── Database Backup & Restore (manage backups) ─────────────────────────────
+    Route::group(['middleware' => ['permission:manage backups']], function () {
+        Route::get('/backups', [App\Http\Controllers\BackupController::class, 'index'])->name('backups.index');
+        Route::post('/backups', [App\Http\Controllers\BackupController::class, 'create'])->name('backups.create');
+        Route::get('/backups/{filename}/download', [App\Http\Controllers\BackupController::class, 'download'])->name('backups.download');
+        Route::post('/backups/restore', [App\Http\Controllers\BackupController::class, 'restore'])
+            ->middleware('throttle:5,1')
+            ->name('backups.restore');
+        Route::delete('/backups/{filename}', [App\Http\Controllers\BackupController::class, 'destroy'])->name('backups.destroy');
+    });
+
+    // ─── AI Copilot (Gemini) ───────────────────────────────────────────────────
+    // Any signed-in user may chat; each tool is permission-checked in GeminiService.
+    Route::prefix('ai')->name('ai.')->group(function () {
+        Route::get('/status', [App\Http\Controllers\AiChatController::class, 'status'])->name('status');
+        Route::get('/messages', [App\Http\Controllers\AiChatController::class, 'messages'])->name('messages');
+        Route::post('/chat', [App\Http\Controllers\AiChatController::class, 'chat'])
+            ->middleware('throttle:30,1')
+            ->name('chat');
+        Route::post('/clear', [App\Http\Controllers\AiChatController::class, 'clearHistory'])->name('clear');
+        Route::post('/key', [App\Http\Controllers\AiChatController::class, 'saveApiKey'])
+            ->middleware('permission:manage users')
+            ->name('key');
     });
 
     // ─── Catch-all templates (MUST BE LAST) ─────────────────────────────────────

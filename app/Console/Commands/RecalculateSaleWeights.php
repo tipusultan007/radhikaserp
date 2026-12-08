@@ -19,13 +19,13 @@ class RecalculateSaleWeights extends Command
     {
         $this->info("Recalculating sale_items total_weight...");
 
-        $saleItems = SaleItem::with('productVariant')->get();
+        $saleItems = SaleItem::with('productVariant.unit')->get();
         $bar = $this->output->createProgressBar($saleItems->count());
         $bar->start();
 
         foreach ($saleItems as $item) {
             if ($item->productVariant) {
-                $item->total_weight = $item->qty * $item->productVariant->unit_qty;
+                $item->total_weight = $item->qty * $item->productVariant->getBaseQuantity();
                 $item->save();
             }
             $bar->advance();

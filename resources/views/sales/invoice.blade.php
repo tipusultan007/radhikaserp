@@ -90,7 +90,7 @@
                 <p style="margin: 2px 0;"><strong>Date:</strong> {{ $sale->date->format('d M, Y') }}</p>
                 <p style="margin: 2px 0;"><strong>Status:</strong> {{ strtoupper($sale->payment_status) }}</p>
                 @if($sale->delivery_method)
-                    <p style="margin: 2px 0;"><strong>Delivery:</strong> {{ ucfirst(str_replace('_', ' ', $sale->delivery_method)) }}</p>
+                    <p style="margin: 2px 0;"><strong>Delivery:</strong> {{ ucwords(str_replace('_', ' ', $sale->delivery_method)) }}</p>
                 @endif
                 @if($sale->delivery_method == 'steadfast' && !empty($sale->consignment_id))
                     <p style="margin: 4px 0; font-size: 14px; font-weight: bold; background-color: #ffeb3b; padding: 2px 5px; display: inline-block; color: #000;">Consignment ID: {{ $sale->consignment_id }}</p>
@@ -143,26 +143,47 @@
             <!-- Left: Bank / Payment Instructions -->
             <td style="width: 55%; vertical-align: top;">
                 <p style="margin: 0 0 5px 0; font-weight: bold; font-size: 11px;">Payment Instructions:</p>
-                <table class="bank-info">
+                <p style="margin: 0 0 4px 0; font-size: 10px;"><b>Bkash (Personal):</b> 01897-701188</p>
+                <table style="width: 100%; border-collapse: collapse;">
                     <tr>
-                        <td style="background: #f9f9f9; width: 30%;">Bkash (Personal)</td>
-                        <td>01897-701188</td>
-                    </tr>
-                    <tr>
-                        <td style="background: #f9f9f9;">Bank Name</td>
-                        <td>Southeast Bank PLC</td>
-                    </tr>
-                    <tr>
-                        <td style="background: #f9f9f9;">Account Name</td>
-                        <td>Radhikas Trade International</td>
-                    </tr>
-                    <tr>
-                        <td style="background: #f9f9f9;">Account No</td>
-                        <td>000311100027215</td>
-                    </tr>
-                    <tr>
-                        <td style="background: #f9f9f9;">Branch</td>
-                        <td>Agrabad, Chattogram</td>
+                        <td style="width: 50%; vertical-align: top; padding-right: 3px; border: none;">
+                            <table class="bank-info" style="width: 100%;">
+                                <tr>
+                                    <td colspan="2" style="background: #f9f9f9; font-weight: bold; text-align: center;">Southeast Bank PLC</td>
+                                </tr>
+                                <tr>
+                                    <td style="background: #f9f9f9; width: 32%;">A/C Name</td>
+                                    <td>Radhikas Trade International</td>
+                                </tr>
+                                <tr>
+                                    <td style="background: #f9f9f9;">A/C No</td>
+                                    <td>000311100027215</td>
+                                </tr>
+                                <tr>
+                                    <td style="background: #f9f9f9;">Branch</td>
+                                    <td>Agrabad, Chattogram</td>
+                                </tr>
+                            </table>
+                        </td>
+                        <td style="width: 50%; vertical-align: top; padding-left: 3px; border: none;">
+                            <table class="bank-info" style="width: 100%;">
+                                <tr>
+                                    <td colspan="2" style="background: #f9f9f9; font-weight: bold; text-align: center;">DBBL</td>
+                                </tr>
+                                <tr>
+                                    <td style="background: #f9f9f9; width: 32%;">A/C Name</td>
+                                    <td>Radhikas Trade Intl</td>
+                                </tr>
+                                <tr>
+                                    <td style="background: #f9f9f9;">A/C No</td>
+                                    <td>1021100317006</td>
+                                </tr>
+                                <tr>
+                                    <td style="background: #f9f9f9;">Branch</td>
+                                    <td>Agrabad</td>
+                                </tr>
+                            </table>
+                        </td>
                     </tr>
                 </table>
             </td>

@@ -11,8 +11,10 @@ class SettingController extends Controller
     {
         $enableCreditLimit = Setting::isCreditLimitEnabled();
         $strictZero = Setting::isCreditLimitStrictZero();
+        $geminiApiKey = Setting::get('gemini_api_key') ?: config('services.gemini.api_key');
+        $geminiModel = Setting::get('gemini_model', config('services.gemini.model', 'gemini-3.5-flash'));
 
-        return view('settings.index', compact('enableCreditLimit', 'strictZero'));
+        return view('settings.index', compact('enableCreditLimit', 'strictZero', 'geminiApiKey', 'geminiModel'));
     }
 
     public function update(Request $request)
@@ -35,6 +37,27 @@ class SettingController extends Controller
             'sales',
             'When enabled, customers with credit_limit = 0 cannot purchase on credit.'
         );
+
+        if ($request->has('gemini_api_key')) {
+            $geminiKey = trim($request->input('gemini_api_key', ''));
+            Setting::set(
+                'gemini_api_key',
+                $geminiKey,
+                'string',
+                'ai',
+                'Google Gemini API Key for ERP AI Copilot.'
+            );
+        }
+
+        if ($request->filled('gemini_model')) {
+            Setting::set(
+                'gemini_model',
+                $request->input('gemini_model'),
+                'string',
+                'ai',
+                'Active Google Gemini model name.'
+            );
+        }
 
         return redirect()->route('settings.index')->with('success', 'System settings updated successfully.');
     }

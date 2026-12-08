@@ -1279,11 +1279,16 @@ class AdminApiController extends Controller
             'company' => 'nullable|string|max:255',
             'credit_limit' => 'nullable|numeric|min:0',
             'opening_balance' => 'nullable|numeric|min:0',
+            'opening_balance_date' => 'nullable|date',
         ]);
 
         $validated['credit_limit'] = $validated['credit_limit'] ?? 0;
         $validated['opening_balance'] = $validated['opening_balance'] ?? 0;
         $validated['total_due'] = $validated['opening_balance'];
+
+        if ($validated['opening_balance'] > 0 && empty($validated['opening_balance_date'])) {
+            $validated['opening_balance_date'] = '2026-05-20';
+        }
 
         if (! empty($validated['password'])) {
             $validated['password'] = Hash::make($validated['password']);
@@ -1398,10 +1403,14 @@ class AdminApiController extends Controller
             'company' => 'nullable|string|max:255',
             'credit_limit' => 'nullable|numeric|min:0',
             'opening_balance' => 'nullable|numeric|min:0',
+            'opening_balance_date' => 'nullable|date',
         ]);
 
         $validated['credit_limit'] = $validated['credit_limit'] ?? $customer->credit_limit;
         $newOpeningBalance = $validated['opening_balance'] ?? 0;
+        if ($newOpeningBalance > 0 && empty($validated['opening_balance_date'])) {
+            $validated['opening_balance_date'] = $customer->opening_balance_date ? \Carbon\Carbon::parse($customer->opening_balance_date)->format('Y-m-d') : '2026-05-20';
+        }
 
         if (! empty($validated['password'])) {
             $validated['password'] = Hash::make($validated['password']);
@@ -1418,23 +1427,21 @@ class AdminApiController extends Controller
 
             $customer->update($validated);
 
-            if ($oldOpeningBalance !== (float) $newOpeningBalance) {
-                $journal = Journal::where('reference_type', Customer::class)
-                    ->where('reference_id', $customer->id)
-                    ->where('notes', 'Opening Balance')
-                    ->first();
+            $journal = Journal::where('reference_type', Customer::class)
+                ->where('reference_id', $customer->id)
+                ->where('notes', 'Opening Balance')
+                ->first();
 
-                if ($newOpeningBalance > 0) {
-                    if ($journal) {
-                        $this->updateOpeningBalanceJournal($journal, $customer);
-                    } else {
-                        $this->createOpeningBalanceJournal($customer);
-                    }
+            if ($newOpeningBalance > 0) {
+                if ($journal) {
+                    $this->updateOpeningBalanceJournal($journal, $customer);
                 } else {
-                    if ($journal) {
-                        $journal->entries()->delete();
-                        $journal->delete();
-                    }
+                    $this->createOpeningBalanceJournal($customer);
+                }
+            } else {
+                if ($journal) {
+                    $journal->entries()->delete();
+                    $journal->delete();
                 }
             }
 
@@ -1457,9 +1464,13 @@ class AdminApiController extends Controller
 
     private function createOpeningBalanceJournal($customer)
     {
+        $journalDate = $customer->opening_balance_date
+            ? \Carbon\Carbon::parse($customer->opening_balance_date)->format('Y-m-d')
+            : date('Y-m-d');
+
         $journal = Journal::create([
             'journal_no' => 'OB-CUST-'.strtoupper(Str::random(6)),
-            'date' => date('Y-m-d'),
+            'date' => $journalDate,
             'reference_type' => Customer::class,
             'reference_id' => $customer->id,
             'notes' => 'Opening Balance',
@@ -1471,6 +1482,11 @@ class AdminApiController extends Controller
 
     private function updateOpeningBalanceJournal($journal, $customer)
     {
+        if ($customer->opening_balance_date) {
+            $journal->date = \Carbon\Carbon::parse($customer->opening_balance_date)->format('Y-m-d');
+            $journal->save();
+        }
+
         $equityAcc = ChartOfAccount::firstOrCreate(['name' => 'Opening Balance Equity', 'type' => 'equity']);
         $arAcc = ChartOfAccount::firstOrCreate(['name' => 'Accounts Receivable', 'type' => 'asset']);
 

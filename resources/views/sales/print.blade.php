@@ -154,7 +154,7 @@
                 <td class="text-right">
                     <div class="section-title">Payment Details:</div>
                     <strong>Status:</strong> {{ ucfirst($sale->payment_status) }}<br>
-                    <strong>Delivery:</strong> {{ ucfirst(str_replace('_', ' ', $sale->delivery_method ?? 'None')) }}
+                    <strong>Delivery:</strong> {{ ucwords(str_replace('_', ' ', $sale->delivery_method ?? 'None')) }}
                     @if($sale->delivery_method == 'steadfast' && !empty($sale->consignment_id))
                         <br><strong style="font-size: 14px; background-color: #ffeb3b; padding: 2px 5px; color: #000; display: inline-block; margin-top: 4px;">Consignment ID: {{ $sale->consignment_id }}</strong>
                     @endif
@@ -190,8 +190,28 @@
 
         <table class="info-table" style="margin-bottom: 0;">
             <tr>
-                <td style="width: 60%">
-                    <div class="notes">
+                <td style="width: 60%; vertical-align: top;">
+                    <div style="font-size: 11px; margin-bottom: 8px;">
+                        <strong>Payment Instructions:</strong><br>
+                        <span><b>Bkash (Personal):</b> 01897-701188</span>
+                        <table style="width: 100%; border-collapse: collapse; margin-top: 5px; font-size: 11px;">
+                            <tr>
+                                <td style="width: 50%; border: 1px solid #eee; padding: 5px; vertical-align: top;">
+                                    <strong>Southeast Bank PLC</strong><br>
+                                    A/C: Radhikas Trade International<br>
+                                    No: 000311100027215<br>
+                                    Branch: Agrabad, Chattogram
+                                </td>
+                                <td style="width: 50%; border: 1px solid #eee; padding: 5px; vertical-align: top;">
+                                    <strong>DBBL</strong><br>
+                                    A/C: Radhikas Trade Intl<br>
+                                    No: 1021100317006<br>
+                                    Branch: Agrabad
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="notes" style="margin-top: 10px;">
                         <strong>Notes:</strong><br>
                         Thank you for your business. Please make payments within 7 days from the receipt of this invoice.
                     </div>

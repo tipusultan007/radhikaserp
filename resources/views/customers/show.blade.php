@@ -15,6 +15,33 @@
         </div>
     </div>
 
+    @if(round((float)$customer->total_due, 2) !== round((float)$finalRunningBalance, 2))
+        <div class="row">
+            <div class="col-12">
+                <div class="alert alert-warning border border-warning shadow-sm mb-3 d-flex flex-wrap align-items-center justify-content-between p-3">
+                    <div class="d-flex align-items-center">
+                        <i class="ri-error-warning-line text-warning fs-1 me-3"></i>
+                        <div>
+                            <h5 class="alert-heading mb-1 text-dark fw-bold">Balance Discrepancy Detected</h5>
+                            <p class="mb-0 text-muted font-14">
+                                Total Due (Current) is <span class="text-danger fw-bold">৳{{ number_format($customer->total_due, 0) }}</span>, but Ledger Statement Closing Due is <span class="text-primary fw-bold">৳{{ number_format($finalRunningBalance, 0) }}</span> 
+                                (Discrepancy: <span class="badge bg-danger-subtle text-danger font-13">৳{{ number_format(abs($customer->total_due - $finalRunningBalance), 0) }}</span>).
+                            </p>
+                        </div>
+                    </div>
+                    <div class="mt-2 mt-md-0">
+                        <form action="{{ route('customers.due-fix', $customer->id) }}" method="POST" class="d-inline">
+                            @csrf
+                            <button type="submit" class="btn btn-warning fw-bold shadow-sm">
+                                <i class="ri-magic-line me-1"></i> 1-Click Fix & Sync Balance
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
+
     <div class="row">
         <!-- Customer Info -->
         <div class="col-md-4">
@@ -30,7 +57,7 @@
                     <p><strong>Address:</strong> {{ $customer->address ?: '—' }}</p>
                     <hr>
                     <p><strong>Credit Limit:</strong> <span class="text-success">৳{{ number_format($customer->credit_limit, 0) }}</span></p>
-                    <p><strong>Opening Balance:</strong> ৳{{ number_format($customer->opening_balance, 0) }}</p>
+                    <p><strong>Opening Balance:</strong> ৳{{ number_format($customer->opening_balance, 0) }}@if($customer->opening_balance > 0 && $customer->opening_balance_date) <span class="text-muted small">({{ \Carbon\Carbon::parse($customer->opening_balance_date)->format('d M, Y') }})</span>@endif</p>
                     <p><strong>Wallet Balance:</strong> <span class="text-success fw-bold">৳{{ number_format($customer->wallet_balance, 0) }}</span></p>
                     <p><strong>Total Due (Current):</strong> <span class="text-danger fw-bold fs-4">৳{{ number_format($customer->total_due, 0) }}</span></p>
                     <div class="mt-3 d-flex flex-wrap gap-2">

@@ -85,7 +85,7 @@
                                                  </select>
                                              </td>
                                              <td>
-                                                 <input type="number" step="0.001" name="items[0][qty]" class="form-control qty-input" placeholder="Qty" required>
+                                                 <input type="number" step="any" min="0.001" name="items[0][qty]" class="form-control qty-input" placeholder="Qty" required>
                                              </td>
                                              <td>
                                                  <input type="number" step="1" name="items[0][unit_price]" class="form-control price-input" placeholder="Price" required>
@@ -124,6 +124,8 @@
                                      <option value="">None / Walk-in</option>
                                      <option value="pickup">Pickup</option>
                                      <option value="own_delivery">Own Delivery</option>
+                                     <option value="by_bus">By Bus</option>
+                                     <option value="by_train">By Train</option>
                                      <option value="steadfast">Steadfast Courier</option>
                                  </select>
                              </div>
@@ -487,8 +489,9 @@
                     qtyInput.value = 1;
                 }
                 
-                // Set the step amount so the up/down arrows increment properly by 1 packet
-                qtyInput.step = 1;
+                // Allow decimal quantities for bulk/loose products (e.g. Ponir)
+                qtyInput.step = "any";
+                qtyInput.min = "0.001";
                 
                 // trigger calculateTotal since input changed manually
                 calculateTotal();
@@ -515,7 +518,7 @@
                     </select>
                 </td>
                 <td>
-                    <input type="number" step="0.001" name="items[${itemIndex}][qty]" class="form-control qty-input" placeholder="Qty" required>
+                    <input type="number" step="any" min="0.001" name="items[${itemIndex}][qty]" class="form-control qty-input" placeholder="Qty" required>
                 </td>
                 <td>
                     <input type="number" step="1" name="items[${itemIndex}][unit_price]" class="form-control price-input" placeholder="Price" required>
@@ -584,16 +587,22 @@
                 body: JSON.stringify({ name: name, phone: phone, email: email, customer_type: customerType, password: password, address: address })
             })
             .then(response => {
-                if (!response.ok) {
-                    return response.json().then(err => {
-                        if (response.status === 422 && err.errors) {
-                            const messages = Object.values(err.errors).flat().join('\n');
+                return response.text().then(text => {
+                    let data;
+                    try {
+                        data = JSON.parse(text);
+                    } catch(e) {
+                        throw new Error('Server error (' + response.status + '): Please try again or check logs.');
+                    }
+                    if (!response.ok) {
+                        if (response.status === 422 && data.errors) {
+                            const messages = Object.values(data.errors).flat().join('\n');
                             throw new Error(messages);
                         }
-                        throw new Error(err.message || 'An error occurred.');
-                    });
-                }
-                return response.json();
+                        throw new Error(data.message || 'An error occurred.');
+                    }
+                    return data;
+                });
             })
             .then(data => {
                 submitBtn.disabled = false;

@@ -83,7 +83,7 @@
                                                  </select>
                                              </td>
                                              <td>
-                                                 <input type="number" step="0.001" name="items[{{ $index }}][qty]" class="form-control qty-input" placeholder="Qty" value="{{ $item->qty }}" required>
+                                                 <input type="number" step="any" min="0.001" name="items[{{ $index }}][qty]" class="form-control qty-input" placeholder="Qty" value="{{ $item->qty }}" required>
                                              </td>
                                              <td>
                                                  <input type="number" step="1" name="items[{{ $index }}][unit_price]" class="form-control price-input" placeholder="Price" value="{{ $item->unit_price }}" required>
@@ -147,6 +147,8 @@
                                      <option value="" {{ $sale->delivery_method == '' ? 'selected' : '' }}>None / Walk-in</option>
                                      <option value="pickup" {{ $sale->delivery_method == 'pickup' ? 'selected' : '' }}>Pickup</option>
                                      <option value="own_delivery" {{ $sale->delivery_method == 'own_delivery' ? 'selected' : '' }}>Own Delivery</option>
+                                     <option value="by_bus" {{ $sale->delivery_method == 'by_bus' ? 'selected' : '' }}>By Bus</option>
+                                     <option value="by_train" {{ $sale->delivery_method == 'by_train' ? 'selected' : '' }}>By Train</option>
                                      <option value="steadfast" {{ $sale->delivery_method == 'steadfast' ? 'selected' : '' }}>Steadfast Courier</option>
                                  </select>
                              </div>
@@ -431,7 +433,7 @@
                         </select>
                     </td>
                     <td>
-                        <input type="number" step="0.001" name="items[${itemIndex}][qty]" class="form-control qty-input" placeholder="Qty" required>
+                        <input type="number" step="any" min="0.001" name="items[${itemIndex}][qty]" class="form-control qty-input" placeholder="Qty" required>
                     </td>
                     <td>
                         <input type="number" step="1" name="items[${itemIndex}][unit_price]" class="form-control price-input" placeholder="Price" required>
@@ -500,7 +502,8 @@
                 if (!qtyInput.value || parseFloat(qtyInput.value) === 0) {
                     qtyInput.value = 1;
                 }
-                qtyInput.step = 1;
+                qtyInput.step = "any";
+                qtyInput.min = "0.001";
                 
                 calculateTotal();
                 updateFullPayment();
@@ -547,7 +550,24 @@
                 },
                 body: JSON.stringify({ name: name, phone: phone, email: email, customer_type: customerType })
             })
-            .then(response => response.json())
+            .then(response => {
+                return response.text().then(text => {
+                    let data;
+                    try {
+                        data = JSON.parse(text);
+                    } catch(e) {
+                        throw new Error('Server error (' + response.status + '): Please try again or check logs.');
+                    }
+                    if (!response.ok) {
+                        if (response.status === 422 && data.errors) {
+                            const messages = Object.values(data.errors).flat().join('\n');
+                            throw new Error(messages);
+                        }
+                        throw new Error(data.message || 'An error occurred.');
+                    }
+                    return data;
+                });
+            })
             .then(data => {
                 submitBtn.disabled = false;
                 submitBtn.innerHTML = 'Save Customer';

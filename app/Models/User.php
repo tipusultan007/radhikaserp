@@ -60,4 +60,12 @@ class User extends Authenticatable implements HasMedia
     {
         return $this->hasMany(SalaryPayment::class)->latest('payment_date');
     }
+
+    /**
+     * AI chat messages for this user.
+     */
+    public function aiChatMessages()
+    {
+        return $this->hasMany(AiChatMessage::class)->orderBy('id', 'asc');
+    }
 }

@@ -175,6 +175,8 @@
                                          <option value="">None / Walk-in</option>
                                          <option value="pickup">Pickup</option>
                                          <option value="own_delivery">Own Delivery</option>
+                                         <option value="by_bus">By Bus</option>
+                                         <option value="by_train">By Train</option>
                                          <option value="steadfast">Steadfast Courier</option>
                                      </select>
                                  </div>
@@ -588,7 +590,7 @@
                         <small class="text-muted fs-10">Max: ${item.stock}</small>
                     </td>
                     <td>
-                        <input type="number" step="0.001" name="items[${index}][qty]" class="form-control form-control-sm qty-input" value="${item.qty}" min="0.001" required>
+                        <input type="number" step="any" name="items[${index}][qty]" class="form-control form-control-sm qty-input" value="${item.qty}" min="0.001" required>
                     </td>
                     <td>
                         <input type="number" step="1" name="items[${index}][unit_price]" class="form-control form-control-sm price-input" value="${item.price.toFixed(0)}" required>
@@ -756,16 +758,22 @@
                 body: JSON.stringify({ name: name, phone: phone, email: email, customer_type: customerType })
             })
             .then(response => {
-                if (!response.ok) {
-                    return response.json().then(err => {
-                        if (response.status === 422 && err.errors) {
-                            const messages = Object.values(err.errors).flat().join('\n');
+                return response.text().then(text => {
+                    let data;
+                    try {
+                        data = JSON.parse(text);
+                    } catch(e) {
+                        throw new Error('Server error (' + response.status + '): Please try again or check logs.');
+                    }
+                    if (!response.ok) {
+                        if (response.status === 422 && data.errors) {
+                            const messages = Object.values(data.errors).flat().join('\n');
                             throw new Error(messages);
                         }
-                        throw new Error(err.message || 'An error occurred.');
-                    });
-                }
-                return response.json();
+                        throw new Error(data.message || 'An error occurred.');
+                    }
+                    return data;
+                });
             })
             .then(data => {
                 submitBtn.disabled = false;

@@ -132,6 +132,7 @@ class RolesAndPermissionsSeeder extends Seeder
             // Users & Roles (system admin only)
             'manage users',
             'manage roles',
+            'manage backups',
         ];
 
         foreach ($permissions as $permission) {

@@ -8,6 +8,7 @@ use App\Models\JournalEntry;
 use App\Models\ChartOfAccount;
 use App\Models\Sale;
 use App\Models\StatementToken;
+use App\Services\CustomerDueAuditService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
@@ -106,44 +107,69 @@ class CustomerController extends Controller
 
     public function ajaxStore(Request $request)
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'phone' => 'required|string|max:255',
-            'email' => 'nullable|email|max:255',
-            'password' => 'nullable|string|min:6',
-            'address' => 'nullable|string',
-            'customer_type' => 'nullable|in:customer,dealer,special_dealer',
-        ]);
-
-        $validated['credit_limit'] = 0;
-        $validated['opening_balance'] = 0;
-        $validated['total_due'] = 0;
-
-        if (!empty($validated['password'])) {
-            $validated['password'] = \Illuminate\Support\Facades\Hash::make($validated['password']);
-        } else {
-            unset($validated['password']);
-        }
-
-        $customer = Customer::create($validated);
-
         try {
-            $admins = \App\Models\User::role(['Admin', 'Accountant', 'Manager'])->get();
-            if ($admins->isEmpty()) {
-                $admins = \App\Models\User::where('id', 1)->get();
-            }
-            \Illuminate\Support\Facades\Notification::send($admins, new \App\Notifications\AdminAlertNotification(
-                'New Customer Added',
-                "Customer {$customer->name} has been added.",
-                'customer',
-                ['customer_id' => $customer->id]
-            ));
-        } catch (\Exception $e) {}
+            $validated = $request->validate([
+                'name' => 'required|string|max:255',
+                'phone' => 'required|string|max:255',
+                'email' => 'nullable|email|max:255|unique:customers,email',
+                'password' => 'nullable|string|min:6',
+                'address' => 'nullable|string',
+                'customer_type' => 'nullable|in:customer,dealer,special_dealer',
+            ]);
 
-        return response()->json([
-            'success' => true,
-            'customer' => $customer
-        ]);
+            $validated['email'] = !empty($validated['email']) ? trim($validated['email']) : null;
+            $validated['credit_limit'] = 0;
+            $validated['opening_balance'] = 0;
+            $validated['total_due'] = 0;
+
+            if (!empty($validated['password'])) {
+                $validated['password'] = \Illuminate\Support\Facades\Hash::make($validated['password']);
+            } else {
+                unset($validated['password']);
+            }
+
+            $customer = Customer::create($validated);
+
+            try {
+                $admins = \App\Models\User::role(['Admin', 'Accountant', 'Manager'])->get();
+                if ($admins->isEmpty()) {
+                    $admins = \App\Models\User::where('id', 1)->get();
+                }
+                \Illuminate\Support\Facades\Notification::send($admins, new \App\Notifications\AdminAlertNotification(
+                    'New Customer Added',
+                    "Customer {$customer->name} has been added.",
+                    'customer',
+                    ['customer_id' => $customer->id]
+                ));
+            } catch (\Exception $e) {}
+
+            return response()->json([
+                'success' => true,
+                'customer' => $customer
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => collect($e->errors())->flatten()->first(),
+                'errors' => $e->errors()
+            ], 422);
+        } catch (\Illuminate\Database\QueryException $e) {
+            if ($e->getCode() === '23000') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'A customer with this email already exists.',
+                ], 422);
+            }
+            return response()->json([
+                'success' => false,
+                'message' => 'Database error: ' . $e->getMessage()
+            ], 500);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage()
+            ], 500);
+        }
     }
 
     public function create()
@@ -157,7 +183,7 @@ class CustomerController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'phone' => 'required|string|max:255',
-            'email' => 'nullable|email|max:255',
+            'email' => 'nullable|email|max:255|unique:customers,email',
             'password' => 'nullable|string|min:6',
             'address' => 'required|string',
             'district' => 'nullable|string|max:255',
@@ -165,11 +191,17 @@ class CustomerController extends Controller
             'customer_type' => 'nullable|in:customer,dealer,special_dealer',
             'credit_limit' => 'nullable|numeric|min:0',
             'opening_balance' => 'nullable|numeric|min:0',
+            'opening_balance_date' => 'nullable|date',
         ]);
 
+        $validated['email'] = !empty($validated['email']) ? trim($validated['email']) : null;
         $validated['credit_limit'] = $validated['credit_limit'] ?? 0;
         $validated['opening_balance'] = $validated['opening_balance'] ?? 0;
         $validated['total_due'] = $validated['opening_balance']; // Initial due is the opening balance
+
+        if ($validated['opening_balance'] > 0 && empty($validated['opening_balance_date'])) {
+            $validated['opening_balance_date'] = '2026-05-20';
+        }
 
         if (!empty($validated['password'])) {
             $validated['password'] = \Illuminate\Support\Facades\Hash::make($validated['password']);
@@ -281,7 +313,7 @@ class CustomerController extends Controller
 
         // Filter out any journals referencing deleted sale invoices
         $journals = $journals->filter(function($j) {
-            if (preg_match('/INV-[0-9\-]+/', $j->notes, $matches)) {
+            if (preg_match('/INV-[A-Za-z0-9\-]+/', $j->notes, $matches)) {
                 $inv = $matches[0];
                 return Sale::where('invoice_no', $inv)->exists();
             }
@@ -577,7 +609,7 @@ class CustomerController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'phone' => 'required|string|max:255',
-            'email' => 'nullable|email|max:255',
+            'email' => 'nullable|email|max:255|unique:customers,email,' . $customer->id,
             'password' => 'nullable|string|min:6',
             'address' => 'required|string',
             'district' => 'nullable|string|max:255',
@@ -585,10 +617,15 @@ class CustomerController extends Controller
             'customer_type' => 'nullable|in:customer,dealer,special_dealer',
             'credit_limit' => 'nullable|numeric|min:0',
             'opening_balance' => 'nullable|numeric|min:0',
+            'opening_balance_date' => 'nullable|date',
         ]);
 
+        $validated['email'] = !empty($validated['email']) ? trim($validated['email']) : null;
         $validated['credit_limit'] = $validated['credit_limit'] ?? $customer->credit_limit;
         $newOpeningBalance = $validated['opening_balance'] ?? 0;
+        if ($newOpeningBalance > 0 && empty($validated['opening_balance_date'])) {
+            $validated['opening_balance_date'] = $customer->opening_balance_date ? \Carbon\Carbon::parse($customer->opening_balance_date)->format('Y-m-d') : '2026-05-20';
+        }
 
         if (!empty($validated['password'])) {
             $validated['password'] = \Illuminate\Support\Facades\Hash::make($validated['password']);
@@ -606,23 +643,21 @@ class CustomerController extends Controller
 
             $customer->update($validated);
 
-            if ($oldOpeningBalance !== (float) $newOpeningBalance) {
-                $journal = Journal::where('reference_type', Customer::class)
-                                  ->where('reference_id', $customer->id)
-                                  ->where('notes', 'Opening Balance')
-                                  ->first();
+            $journal = Journal::where('reference_type', Customer::class)
+                              ->where('reference_id', $customer->id)
+                              ->where('notes', 'Opening Balance')
+                              ->first();
 
-                if ($newOpeningBalance > 0) {
-                    if ($journal) {
-                        $this->updateOpeningBalanceJournal($journal, $customer);
-                    } else {
-                        $this->createOpeningBalanceJournal($customer);
-                    }
+            if ($newOpeningBalance > 0) {
+                if ($journal) {
+                    $this->updateOpeningBalanceJournal($journal, $customer);
                 } else {
-                    if ($journal) {
-                        $journal->entries()->delete();
-                        $journal->delete();
-                    }
+                    $this->createOpeningBalanceJournal($customer);
+                }
+            } else {
+                if ($journal) {
+                    $journal->entries()->delete();
+                    $journal->delete();
                 }
             }
 
@@ -640,17 +675,50 @@ class CustomerController extends Controller
         return redirect()->route('customers.index')->with('success', 'Customer deleted successfully.');
     }
 
-    public function recalculateBalances(Customer $customer)
+    public function recalculateBalances(Customer $customer, CustomerDueAuditService $auditService)
     {
-        $customer->recalculateBalances();
-        return redirect()->back()->with('success', 'Customer balances recalculated successfully!');
+        $res = $auditService->fixCustomer($customer);
+        return redirect()->back()->with('success', $res['message']);
+    }
+
+    public function auditDueDiscrepancies(Request $request, CustomerDueAuditService $auditService)
+    {
+        $customerId = $request->query('customer_id') ? (int) $request->query('customer_id') : null;
+        $discrepancies = $auditService->getDiscrepancies($customerId);
+
+        return response()->json([
+            'success' => true,
+            'count' => count($discrepancies),
+            'discrepancies' => $discrepancies,
+        ]);
+    }
+
+    public function fixDueDiscrepancy(Request $request, CustomerDueAuditService $auditService, ?Customer $customer = null)
+    {
+        $targetId = $customer ? $customer->id : ($request->input('customer_id') ? (int) $request->input('customer_id') : null);
+
+        if ($targetId) {
+            $result = $auditService->fixCustomer($targetId);
+        } else {
+            $result = $auditService->fixAll();
+        }
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json($result);
+        }
+
+        return redirect()->back()->with('success', $result['message']);
     }
 
     private function createOpeningBalanceJournal($customer)
     {
+        $journalDate = $customer->opening_balance_date 
+            ? \Carbon\Carbon::parse($customer->opening_balance_date)->format('Y-m-d') 
+            : date('Y-m-d');
+
         $journal = Journal::create([
             'journal_no' => 'OB-CUST-' . strtoupper(Str::random(6)),
-            'date' => date('Y-m-d'),
+            'date' => $journalDate,
             'reference_type' => Customer::class,
             'reference_id' => $customer->id,
             'notes' => 'Opening Balance',
@@ -662,6 +730,11 @@ class CustomerController extends Controller
 
     private function updateOpeningBalanceJournal($journal, $customer)
     {
+        if ($customer->opening_balance_date) {
+            $journal->date = \Carbon\Carbon::parse($customer->opening_balance_date)->format('Y-m-d');
+            $journal->save();
+        }
+
         $equityAcc = ChartOfAccount::firstOrCreate(['name' => 'Opening Balance Equity', 'type' => 'equity']);
         $arAcc = ChartOfAccount::firstOrCreate(['name' => 'Accounts Receivable', 'type' => 'asset']);
 

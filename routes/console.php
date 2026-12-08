@@ -14,3 +14,6 @@ Schedule::command('dues:send-reminders')->dailyAt('09:00');
 // Synchronize Steadfast Courier delivery statuses
 Schedule::command('steadfast:sync')->everyThirtyMinutes();
 
+// Remove expired mobile app tokens (keeps personal_access_tokens small)
+Schedule::command('sanctum:prune-expired --hours=24')->daily();
+

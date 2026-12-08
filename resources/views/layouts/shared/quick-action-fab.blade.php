@@ -36,6 +36,20 @@
         <!-- Links Body -->
         <div class="quick-action-body">
             <div class="quick-action-list">
+                <!-- AI Copilot -->
+                <a href="javascript:void(0);" onclick="document.getElementById('erp-ai-fab-btn').click();" class="quick-action-link">
+                    <div class="quick-action-icon-box bg-primary-soft text-primary">
+                        <i class="ri-sparkling-fill"></i>
+                    </div>
+                    <div class="quick-action-info">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="quick-action-name">AI Copilot</span>
+                            <span class="quick-action-tag bg-primary-subtle text-primary">Gemini</span>
+                        </div>
+                        <span class="quick-action-desc">Chat assistant for orders, stock & dues</span>
+                    </div>
+                    <i class="ri-arrow-right-s-line quick-action-chevron"></i>
+                </a>
                 @if($canSales)
                     <!-- POS Grid -->
                     <a href="{{ route('pos.grid') }}" class="quick-action-link">

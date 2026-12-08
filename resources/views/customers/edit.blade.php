@@ -87,15 +87,19 @@
                              </div>
 
                              <div class="row">
-                                 <div class="col-md-4 mb-3">
+                                 <div class="col-md-3 mb-3">
                                      <label for="credit_limit" class="form-label">Credit Limit (in TK)</label>
                                      <input type="number" step="1" id="credit_limit" name="credit_limit" class="form-control" value="{{ old('credit_limit', $customer->credit_limit) }}">
                                  </div>
-                                 <div class="col-md-4 mb-3">
+                                 <div class="col-md-3 mb-3">
                                      <label for="opening_balance" class="form-label">Opening Balance (in TK)</label>
                                      <input type="number" step="1" id="opening_balance" name="opening_balance" class="form-control" value="{{ old('opening_balance', $customer->opening_balance) }}">
                                  </div>
-                                 <div class="col-md-4 mb-3">
+                                 <div class="col-md-3 mb-3">
+                                     <label for="opening_balance_date" class="form-label">Opening Balance Date</label>
+                                     <input type="date" id="opening_balance_date" name="opening_balance_date" class="form-control" value="{{ old('opening_balance_date', $customer->opening_balance_date ? \Carbon\Carbon::parse($customer->opening_balance_date)->format('Y-m-d') : ($customer->opening_balance > 0 ? '2026-05-20' : '')) }}">
+                                 </div>
+                                 <div class="col-md-3 mb-3">
                                      <label for="total_due" class="form-label">Total Due (Current)</label>
                                      <input type="text" id="total_due" class="form-control" value="{{ $customer->total_due }}" disabled>
                                      <small class="text-muted">Auto calculated.</small>

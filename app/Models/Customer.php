@@ -10,7 +10,7 @@ use Illuminate\Notifications\Notifiable;
 
 use Illuminate\Foundation\Auth\User as Authenticatable;
 
-#[Fillable(['name', 'customer_type', 'email', 'password', 'phone', 'address', 'district', 'company', 'credit_limit', 'total_due', 'opening_balance', 'wallet_balance'])]
+#[Fillable(['name', 'customer_type', 'email', 'password', 'phone', 'address', 'district', 'company', 'credit_limit', 'total_due', 'opening_balance', 'opening_balance_date', 'wallet_balance'])]
 class Customer extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable;
@@ -20,6 +20,7 @@ class Customer extends Authenticatable
         'credit_limit' => 'decimal:2',
         'total_due' => 'decimal:2',
         'wallet_balance' => 'decimal:2',
+        'opening_balance_date' => 'date',
     ];
 
     protected $hidden = [
@@ -68,7 +69,7 @@ class Customer extends Authenticatable
 
         foreach ($journals as $journal) {
             // Defensive: Skip if this journal mentions a deleted or excluded sale invoice
-            if (preg_match('/INV-[0-9\-]+/', $journal->notes, $matches)) {
+            if (preg_match('/INV-[A-Za-z0-9\-]+/', $journal->notes, $matches)) {
                 $inv = $matches[0];
                 $saleRecord = Sale::where('invoice_no', $inv)->first();
                 if (!$saleRecord || ($excludeSaleId && $saleRecord->id == $excludeSaleId)) {

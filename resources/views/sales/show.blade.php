@@ -169,7 +169,7 @@
                                          <span class="badge bg-danger">Due</span>
                                      @endif
                                  </p>
-                                 <p class="mb-1"><strong>Delivery Method:</strong> {{ ucfirst(str_replace('_', ' ', $sale->delivery_method ?? 'None')) }}</p>
+                                 <p class="mb-1"><strong>Delivery Method:</strong> {{ ucwords(str_replace('_', ' ', $sale->delivery_method ?? 'None')) }}</p>
                                  @if($sale->delivery_method == 'steadfast' && !empty($sale->consignment_id))
                                      <p class="mb-1"><strong>Consignment ID:</strong> {{ $sale->consignment_id }}</p>
                                  @endif

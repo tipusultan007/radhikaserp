@@ -387,7 +387,7 @@ class SaleController extends Controller
             'items.*.product_variant_id' => 'required|exists:product_variants,id',
             'items.*.qty' => 'required|numeric|min:0.001',
             'items.*.unit_price' => 'required|numeric|min:1',
-            'delivery_method' => 'nullable|string|in:pickup,own_delivery,steadfast',
+            'delivery_method' => 'nullable|string|in:pickup,own_delivery,by_bus,by_train,steadfast',
             'delivery_type' => 'nullable|integer|in:0,1',
             'order_type' => 'nullable|string|in:direct,invoice',
             'delivery_status' => 'nullable|string|in:pending,delivered,processing,dispatched,cancelled',
@@ -503,6 +503,7 @@ class SaleController extends Controller
                 'delivery_type' => $deliveryType,
                 'delivery_status' => ($validated['delivery_method'] ?? null) === 'steadfast' ? 'accepted' : 'pending',
                 'shipping_address' => $request->input('shipping_address'),
+                'total_weight' => $grandTotalWeight,
                 'created_by' => auth()->id() ?? 1,
             ]);
 
@@ -546,6 +547,7 @@ class SaleController extends Controller
                 
                 $variant = ProductVariant::find($variantId);
                 $unitQty = $variant ? $variant->getBaseQuantity() : 1;
+                $grandTotalWeight += ($itemQty * $unitQty);
 
                 // Just save the item as single unified line item without batch splitting
                 SaleItem::create([
@@ -748,7 +750,7 @@ class SaleController extends Controller
             'items.*.unit_price' => 'required|numeric|min:1',
             'dispatched_at' => 'nullable|date',
             'dispatched_by' => 'nullable|exists:users,id',
-            'delivery_method' => 'nullable|string|in:pickup,own_delivery,steadfast',
+            'delivery_method' => 'nullable|string|in:pickup,own_delivery,by_bus,by_train,steadfast',
             'delivery_type' => 'nullable|integer|in:0,1',
         ]);
 

@@ -38,6 +38,7 @@
     </div>
 
     @include('layouts.shared/quick-action-fab')
+    @include('layouts.shared/ai-chat-widget')
     @include('layouts.shared/right-sidebar')
     @include('layouts.shared/footer-script')
     @vite(['resources/js/app.js', 'resources/js/layout.js'])

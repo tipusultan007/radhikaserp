@@ -19,11 +19,11 @@ Route::get('/user', function (Request $request) {
 Route::post('/webhooks/steadfast', [WebhookController::class, 'steadfast']);
 
 // Admin Auth
-Route::post('/admin/login', [AuthController::class, 'adminLogin']);
+Route::post('/admin/login', [AuthController::class, 'adminLogin'])->middleware('throttle:api-login');
 Route::middleware('auth:sanctum')->post('/admin/logout', [AuthController::class, 'adminLogout']);
 
 // Customer Auth
-Route::post('/customer/login', [AuthController::class, 'customerLogin']);
+Route::post('/customer/login', [AuthController::class, 'customerLogin'])->middleware('throttle:api-login');
 Route::middleware('auth:sanctum')->post('/customer/logout', [AuthController::class, 'customerLogout']);
 
 // ─── Public Dealer Directory (WordPress / Elementor Widget) ────────────────────

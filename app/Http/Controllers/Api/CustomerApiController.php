@@ -48,9 +48,9 @@ class CustomerApiController extends Controller
         $request->validate([
             'items' => 'required|array|min:1',
             'items.*.product_variant_id' => 'required|exists:product_variants,id',
-            'items.*.qty' => 'required|numeric|min:1',
+            'items.*.qty' => 'required|numeric|min:0.001',
             'items.*.unit_price' => 'required|numeric|min:0',
-            'delivery_method' => 'nullable|string|in:manual,pickup,own_delivery,steadfast',
+            'delivery_method' => 'nullable|string|in:manual,pickup,own_delivery,by_bus,by_train,steadfast',
             'delivery_type' => 'nullable|integer|in:0,1',
             'shipping_address' => 'required|string',
         ]);
@@ -61,17 +61,24 @@ class CustomerApiController extends Controller
             DB::beginTransaction();
 
             $subtotal = 0;
+            $grandTotalWeight = 0;
             $itemsData = [];
 
             foreach ($request->items as $item) {
                 $total_price = $item['qty'] * $item['unit_price'];
                 $subtotal += $total_price;
 
+                $variant = \App\Models\ProductVariant::find($item['product_variant_id']);
+                $unitQty = $variant ? $variant->getBaseQuantity() : 1;
+                $itemWeight = $item['qty'] * $unitQty;
+                $grandTotalWeight += $itemWeight;
+
                 $itemsData[] = [
                     'product_variant_id' => $item['product_variant_id'],
                     'qty' => $item['qty'],
                     'unit_price' => $item['unit_price'],
                     'total_price' => $total_price,
+                    'total_weight' => $itemWeight,
                 ];
             }
 
@@ -81,12 +88,6 @@ class CustomerApiController extends Controller
 
             if ($deliveryMethod === 'steadfast') {
                 if ($deliveryType == 0) {
-                    $grandTotalWeight = 0;
-                    foreach ($request->items as $item) {
-                        $variant = \App\Models\ProductVariant::find($item['product_variant_id']);
-                        $unitQty = $variant ? $variant->getBaseQuantity() : 1;
-                        $grandTotalWeight += ($item['qty'] * $unitQty);
-                    }
                     $deliveryCharge = max(1, ceil($grandTotalWeight)) * 20;
                 } else {
                     $deliveryCharge = 0;
@@ -125,6 +126,7 @@ class CustomerApiController extends Controller
                 'delivery_status' => $deliveryMethod === 'steadfast' ? 'accepted' : 'pending',
                 'delivery_method' => $deliveryMethod,
                 'delivery_type' => $deliveryType,
+                'total_weight' => $grandTotalWeight,
                 'shipping_address' => $request->input('shipping_address'),
             ]);
 

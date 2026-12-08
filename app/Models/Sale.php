@@ -77,6 +77,20 @@ class Sale extends Model
         return $this->hasMany(SaleItem::class);
     }
 
+    public function getTotalWeightAttribute($value)
+    {
+        $val = (float) $value;
+        if ($val > 0) {
+            return $val;
+        }
+
+        if ($this->relationLoaded('items') && $this->items->isNotEmpty()) {
+            return (float) $this->items->sum('total_weight');
+        }
+
+        return $val;
+    }
+
     public function payments()
     {
         return $this->hasMany(SalePayment::class);
