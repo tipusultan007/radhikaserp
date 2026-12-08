@@ -102,6 +102,6 @@ storage/certs/          # (untracked) certificates — do not commit
 - Public customer statement links: `GET /customer-statement/{customer}/pdf` and short URL `GET /s/{token}` (`statement_tokens` table, with expiry and access count).
 - Database backups: Settings → Backups (`BackupController` / `DatabaseBackupService`), stored on the server and downloadable/restorable from the UI.
 
-## 6. Git state at time of writing (2026-12-08)
+## 6. Git
 
-`main` has ~139 commits. A large batch of work is **uncommitted** (AI chat, backups, customer due audit, opening-balance date, Flutter apps folder itself is untracked). Commit it before starting new features so changes stay reviewable.
+One repository holds the backend and both Flutter apps. On 2026-12-08 the app repos were merged in with their full history (merge commits `55af61d` and `29b681e`). Each app's own `.gitignore` still applies inside its folder: `local.properties`, the customer app's `google-services.json`, `build/` and `.dart_tool/` stay local-only.

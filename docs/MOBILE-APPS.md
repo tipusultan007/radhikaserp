@@ -1,6 +1,6 @@
 # Flutter Apps
 
-Both apps live in the repo root (currently **untracked** in git). They have the same setup: Flutter (Dart ^3.9.2), **GetX** (`GetMaterialApp`, `Get.to/offAll`, snackbars, `.tr`), `http`, `shared_preferences` for the token, Firebase Messaging. Neither app has a repository/model layer: **screens call `ApiService` directly and work on raw `Map` JSON**.
+Both apps live in the repo root. They were separate repos (`tipusultan007/radhikas_admin_app` and `tipusultan007/radhikas_merchant_app`) and were merged in with full history on 2026-12-08. They have the same setup: Flutter (Dart ^3.9.2), **GetX** (`GetMaterialApp`, `Get.to/offAll`, snackbars, `.tr`), `http`, `shared_preferences` for the token, Firebase Messaging. Neither app has a repository/model layer: **screens call `ApiService` directly and work on raw `Map` JSON**.
 
 ## Common: `lib/services/api_service.dart`
 - `static const baseUrl = 'https://erp.radhikastradeintl.com/api'` (swap to the commented LAN URL `http://192.168.0.101:8000/api` for local testing; emulator → `10.0.2.2`).
