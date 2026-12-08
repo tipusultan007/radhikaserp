@@ -63,24 +63,26 @@ Inventory transaction `type` values in use: `purchase`, `repack_input`, `repack_
 
 ## 3. Key business flows
 
-### 3.1 Sale (POS / invoice) — `SaleController@store`
-1. Validate; merge duplicate variant lines; compute subtotal and **total weight** (`variant->getBaseQuantity()`).
-2. Delivery charge: for `steadfast` with `delivery_type=0` (home delivery) it is `ceil(weight) × 20`, otherwise 0. Other methods use the entered charge.
-3. Payment split: `paid_amount` + customer **wallet** (advance). Leftover goes to due; overpayment becomes a new advance. Promotional sales have no payment and are booked to *Promotional Expense*.
-4. **Credit limit check** (`Customer::checkCreditLimit`, toggled by settings) → 422 / back with error.
-5. Create `Sale`, `SaleItem`s (one row per variant, no batch split), `SalePayment`s (`POS Payment`, `Wallet Payment`).
-6. Journals:
-   - Sale journal: Dr Accounts Receivable (or Promotional Expense), Cr Sales Revenue; Cr Customer Advance for any overpayment.
-   - Payment journal (`PAY-…`, reference = Customer): Dr Cash/Bank (chosen payment method) and/or Dr Customer Advance; Cr Accounts Receivable.
-7. Fulfilment:
-   - `steadfast` → `SteadfastService::dispatchSale()` creates the consignment.
-   - `delivered_now` → status `delivered` + `consumeStockForSale()`.
-   - otherwise → **advance invoice**, status `pending`, stock is **not** deducted yet.
-8. `consumeStockForSale()`: FIFO over that warehouse's batches → `inventory_transactions` (type `sale`, cost); if short, it tries `StockReconciliationService::autoRepackageRawToVariant()`; if still short, it lets the latest batch go negative (cost 0). Posts COGS journal entries (Dr COGS, Cr Inventory (Finished)). `revertStockForSale()` reverses this.
+### 3.1 Sales: `App\Services\SaleService` (the only place sale logic lives)
+Every caller goes through `SaleService`: the web POS/sales screens (`SaleController`), the admin app (`Api/AdminApiController`), the customer app (`Api/CustomerApiController@storeOrder`), the AI assistant (`GeminiService::toolCreateSale`), the Steadfast webhook and `steadfast:sync`. Controllers only validate input, map it to the service, and shape the response (redirects, JSON, SMS, push notifications).
 
-Edit (`update`) reverses and rebuilds the journals/stock; `destroy` reverts and calls `Customer::recalculateBalances()`.
+| Method | What it does |
+|---|---|
+| `create($data, $options)` | Merges repeated lines (same variant and price); resolves prices (`price_mode`: `given`, `catalog` for the customer app, `given_or_catalog` for AI); delivery charge (Steadfast home delivery = ৳20 per started kg); applies the customer's wallet (`use_wallet`); credit-limit check (throws `CreditLimitExceededException`); writes sale, items, payments and journals; Steadfast dispatch (`send_to_courier`); consumes stock if delivered now. |
+| `update($sale, $data)` | Rebuilds items, totals, the sale journal and stock. **Existing payments are kept** (their dates, accounts and wallet use). An extra payment while editing = `additional_payment`. To remove a payment, delete it from the payment list. |
+| `delete($sale)` | Reverts stock (batches and caches) and deletes journals, payments and items. |
+| `changeDeliveryStatus($sale, $status)` | Stamps dispatch/delivery times, books Steadfast on `accepted`, and consumes or returns stock when crossing `dispatched`/`shipped`/`delivered`. |
+| `consumeStock` / `revertStock` | FIFO over the warehouse's batches → `inventory_transactions` + COGS. If short: auto-repack from raw, then let the latest batch go negative at cost 0 (policy in KNOWN-ISSUES B5). Revert puts quantities back into the same batches. |
+| `rebuildJournals($sale)` | Rebuilds a sale's own journals; used by `sales:repair-journals`. |
 
-> The same sale logic is **re-implemented** in `Api/AdminApiController` (store/update/delivery-status) and partly in `CustomerApiController@storeOrder`. Change all copies together, or better, move it into a service first (see KNOWN-ISSUES).
+**Journals (all balance):**
+- Sale journal (reference = Sale): Dr Accounts Receivable (or Promotional Expense) / Cr Sales Revenue; plus Dr COGS / Cr Inventory (Finished) once stock is consumed.
+- Payment journal (reference = Customer, note `Payment for POS Sale INV…` or `Payment for Sale INV…`): Dr Cash/Bank and/or Dr Customer Advance / Cr Accounts Receivable.
+- Overpayment journal (reference = Customer, note `Overpayment moved to advance for Sale INV…`): Dr AR / Cr Customer Advance for anything paid above the invoice total. Rebuilt on every create/edit.
+
+`sales.paid_amount` = amount applied to the invoice (never more than the total); `due_amount` = the rest.
+
+Tests: `tests/Feature/SaleServiceTest.php` and `SaleEndpointsTest.php` (web, admin API, customer API).
 
 ### 3.2 Delivery status
 Statuses: `pending, accepted, processing, dispatched, delivered, cancelled` (plus Steadfast-mapped ones via `SteadfastService::mapDeliveryStatus`). Updated from the UI, `PATCH /api/admin/sales/{id}/delivery-status`, the Steadfast webhook, and the `steadfast:sync` command. Stock is consumed when the order moves to delivered (`StockReconciliationService::processUnconsumedDeliveredSales` catches missed ones).
@@ -92,7 +94,7 @@ Creates `purchases` + `purchase_items`, a `Batch` per line (cost incl. cost brea
 Inputs consume raw batches (`repack_input`), outputs create new variant batches (`repack_output`) with `unit_cost` = input cost + expenses / output qty; adjustments record wastage. Journals move *Inventory (Raw)* → *Inventory (Finished)*, plus *Repackaging Expenses* paid from Cash.
 
 ### 3.5 Customer balances
-- `customers.total_due` and `wallet_balance` are **stored caches** updated in place by each flow.
+- `customers.total_due` and `wallet_balance` are **stored caches**. `SaleService` refreshes them with `recalculateBalances()` after every sale change. Payments and settlements (`SalePaymentController`, `DueSettlementController`) still adjust them directly.
 - `Customer::recalculateBalances()` rebuilds them from opening balance + sales − AR credits from journals ± advance movements. It relies partly on parsing `INV-…` and `Payment for POS Sale …` out of `journals.notes`.
 - `CustomerDueAuditService` finds and fixes drift between the stored value and the recomputed one (UI: customers → due audit modal). Command: `customers:recalculate-balances`.
 
@@ -142,7 +144,8 @@ Controllers: `AuthController` (login/logout for both), `AdminApiController` (~10
 | `customer:generate-passwords {--force}` | create app login passwords for customers |
 | `dues:send-reminders` | daily FCM due reminders (scheduled 09:00) |
 | `steadfast:sync {--all}` | pull courier statuses (scheduled every 30 min) |
-| `customers:recalculate-balances` | rebuild `total_due` / `wallet_balance` for all customers |
+| `customers:recalculate-balances` | rebuild `total_due` / `wallet_balance` for all customers (uses `Customer::recalculateBalances()`) |
+| `sales:repair-journals {--apply} {--details}` | rebuild unbalanced sale journals left by the old web edit bug; dry run unless `--apply` |
 | `sales:recalculate-weights` | recompute sale / item weights |
 | `stock:sync` | rebuild `warehouse_stocks` / `current_stock` caches |
 | `app:test-reports` | ad-hoc report check |
@@ -156,4 +159,4 @@ When you add a feature: add permission names to `RolesAndPermissionsSeeder`, pro
 - Money: decimals stored in DB; UI shows `৳`.
 - Document numbers: `Sale::generateInvoiceNo($date)` → `INV-…`; journals `JNL-XXXXXX` / `PAY-XXXXXX` (random).
 - Multi-step writes use `DB::beginTransaction()` / `commit` / `rollBack` in controllers (no service layer for most modules).
-- Tests: only `tests/Feature/VariantUpdateTest.php` + Laravel examples.
+- Tests run on a separate MySQL database, **`radhikas_test`** (see `phpunit.xml`; `tests/TestCase.php` refuses any database not ending in `_test`). Run them with `D:\wamp\bin\php\php8.5.0\php.exe artisan test`.

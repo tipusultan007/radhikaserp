@@ -63,7 +63,8 @@ class Customer extends Authenticatable
             })
             ->get();
 
-        $calculatedDue = (float) $this->opening_balance + (float) $sales->sum('total');
+        // Promotional (free) sales are booked to Promotional Expense, not to the customer.
+        $calculatedDue = (float) $this->opening_balance + (float) $sales->where('is_promotional', false)->sum('total');
         $advCredit = 0;
         $advDebit = 0;
 

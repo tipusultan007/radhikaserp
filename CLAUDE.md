@@ -10,7 +10,8 @@ Read `docs/` before exploring code:
 
 Rules of thumb:
 - Change stock only by writing `inventory_transactions` (an observer updates the `warehouse_stocks` / `current_stock` caches).
-- Sale logic exists in several places (`SaleController`, `Api/AdminApiController`, `Api/CustomerApiController`, `GeminiService`): change all of them together.
+- All sale logic goes through `App\Services\SaleService`; never write sale journals, payments or stock movements for a sale anywhere else.
+- Tests: `D:\wamp\bin\php\php8.5.0\php.exe artisan test` (uses the `radhikas_test` MySQL database).
 - System chart-of-accounts entries are looked up by **name**.
 - New permissions go in `RolesAndPermissionsSeeder` and must guard both the web and API routes.
 - CLI PHP must be ≥ 8.4.1.

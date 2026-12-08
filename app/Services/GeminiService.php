@@ -27,6 +27,7 @@ use App\Models\User;
 use App\Models\Warehouse;
 use App\Models\WarehouseStock;
 use App\Services\DatabaseBackupService;
+use App\Services\SaleService;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Support\Facades\DB;
@@ -877,186 +878,62 @@ PROMPT;
             ];
         }
 
-        DB::beginTransaction();
         try {
-            $date = Carbon::today()->toDateString();
-            $warehouse = Warehouse::first();
-            $customerType = $customer->customer_type ?? 'customer';
-
-            $totalSubtotal = 0;
-            $grandTotalWeight = 0;
-            $saleLines = [];
-
+            $lines = [];
             foreach ($items as $item) {
                 $variant = $this->findProductVariant($item['product_query'] ?? '');
                 if (!$variant) {
                     throw new Exception("Product or variant '{$item['product_query']}' was not found in catalog.");
                 }
-
-                $qty = (float)($item['qty'] ?? 0);
-                if ($qty <= 0) {
-                    throw new Exception("Invalid quantity for product {$variant->name}. Must be > 0.");
-                }
-
-                // Determine unit price: custom or dealer or retail
-                if (isset($item['unit_price']) && (float)$item['unit_price'] > 0) {
-                    $unitPrice = (float)$item['unit_price'];
-                } elseif ($customerType === 'dealer' && (float)$variant->dealer_price > 0) {
-                    $unitPrice = (float)$variant->dealer_price;
-                } elseif ($customerType === 'special_dealer' && (float)$variant->special_dealer_price > 0) {
-                    $unitPrice = (float)$variant->special_dealer_price;
-                } else {
-                    $unitPrice = (float)$variant->price;
-                }
-
-                $lineTotal = $qty * $unitPrice;
-                $unitQty = $variant->getBaseQuantity();
-                $lineWeight = $qty * $unitQty;
-
-                $totalSubtotal += $lineTotal;
-                $grandTotalWeight += $lineWeight;
-
-                $saleLines[] = [
-                    'variant' => $variant,
-                    'qty' => $qty,
-                    'unit_price' => $unitPrice,
-                    'total_price' => $lineTotal,
-                    'total_weight' => $lineWeight,
+                $lines[] = [
+                    'product_variant_id' => $variant->id,
+                    'qty' => (float) ($item['qty'] ?? 0),
+                    'unit_price' => isset($item['unit_price']) ? (float) $item['unit_price'] : null,
                 ];
             }
 
-            $discount = max(0, (float)($args['discount'] ?? 0));
-            $deliveryCharge = max(0, (float)($args['delivery_charge'] ?? 0));
-            $grandTotal = max(0, $totalSubtotal + $deliveryCharge - $discount);
-
-            $paidAmount = min($grandTotal, max(0, (float)($args['paid_amount'] ?? 0)));
-            $dueAmount = max(0, $grandTotal - $paidAmount);
-
-            $paymentStatus = 'unpaid';
-            if ($paidAmount >= $grandTotal && $grandTotal > 0) {
-                $paymentStatus = 'paid';
-            } elseif ($paidAmount > 0) {
-                $paymentStatus = 'partial';
+            $paymentAccount = null;
+            if (!empty($args['payment_method'])) {
+                $paymentAccount = ChartOfAccount::where('is_payment_method', true)
+                    ->where('name', 'like', '%' . $args['payment_method'] . '%')
+                    ->first();
             }
 
-            // Create unique invoice number
-            $invoiceNo = 'INV-' . date('Ymd') . '-' . strtoupper(Str::random(4));
-
-            $deliveryMethod = $args['delivery_method'] ?? null;
-            $deliveryStatus = ($deliveryMethod === 'steadfast') ? 'accepted' : 'pending';
-
-            $sale = Sale::create([
-                'invoice_no' => $invoiceNo,
+            $sale = app(SaleService::class)->create([
                 'customer_id' => $customer->id,
-                'warehouse_id' => $warehouse?->id ?? 1,
-                'date' => $date,
-                'subtotal' => $totalSubtotal,
-                'discount' => $discount,
-                'delivery_charge' => $deliveryCharge,
-                'total' => $grandTotal,
-                'paid_amount' => $paidAmount,
-                'due_amount' => $dueAmount,
-                'payment_status' => $paymentStatus,
-                'payment_method' => $paidAmount > 0 ? ($args['payment_method'] ?? 'cash') : null,
-                'delivery_method' => $deliveryMethod,
-                'delivery_type' => 0,
-                'delivery_status' => $deliveryStatus,
+                'warehouse_id' => Warehouse::query()->orderBy('id')->value('id') ?? 1,
+                'date' => Carbon::today()->toDateString(),
+                'items' => $lines,
+                'discount' => max(0, (float) ($args['discount'] ?? 0)),
+                'delivery_charge' => max(0, (float) ($args['delivery_charge'] ?? 0)),
+                'paid_amount' => max(0, (float) ($args['paid_amount'] ?? 0)),
+                'payment_method' => $paymentAccount?->id,
+                'delivery_method' => $args['delivery_method'] ?? null,
                 'shipping_address' => $args['notes'] ?? $customer->address,
-                'total_weight' => $grandTotalWeight,
-                'created_by' => auth()->id() ?? 1,
+                'delivery_status' => 'pending',
+                'source' => 'admin',
+            ], [
+                'price_mode' => 'given_or_catalog',
+                'label' => 'AI',
             ]);
-
-            // Save Sale Items
-            foreach ($saleLines as $line) {
-                SaleItem::create([
-                    'sale_id' => $sale->id,
-                    'product_variant_id' => $line['variant']->id,
-                    'batch_id' => null,
-                    'qty' => $line['qty'],
-                    'unit_price' => $line['unit_price'],
-                    'total_price' => $line['total_price'],
-                    'total_weight' => $line['total_weight'],
-                ]);
-            }
-
-            // Update Customer Due
-            if ($dueAmount > 0) {
-                $customer->total_due += $dueAmount;
-                $customer->save();
-            }
-
-            // Record Payment if paid amount > 0
-            if ($paidAmount > 0) {
-                SalePayment::create([
-                    'sale_id' => $sale->id,
-                    'amount' => $paidAmount,
-                    'method' => $args['payment_method'] ?? 'cash',
-                    'date' => $date,
-                    'reference' => 'AI Copilot POS Payment',
-                ]);
-            }
-
-            // Accounting Entries (Double Entry Journal)
-            $salesRevAcc = ChartOfAccount::firstOrCreate(['name' => 'Sales Revenue', 'type' => 'income']);
-            $arAcc = ChartOfAccount::firstOrCreate(['name' => 'Accounts Receivable', 'type' => 'asset']);
-            $cashAcc = ChartOfAccount::where('name', 'like', '%' . ($args['payment_method'] ?? 'cash') . '%')->first()
-                ?? ChartOfAccount::firstOrCreate(['name' => 'Cash', 'type' => 'asset']);
-
-            $journal = Journal::create([
-                'journal_no' => 'JNL-' . strtoupper(Str::random(6)),
-                'date' => $date,
-                'reference_type' => Sale::class,
-                'reference_id' => $sale->id,
-                'notes' => "Sale {$invoiceNo} to {$customer->name}",
-                'created_by' => auth()->id() ?? 1,
-            ]);
-
-            // Credit Sales Revenue
-            JournalEntry::create([
-                'journal_id' => $journal->id,
-                'account_id' => $salesRevAcc->id,
-                'type' => 'credit',
-                'amount' => $grandTotal,
-            ]);
-
-            // Debit Cash for paid portion
-            if ($paidAmount > 0) {
-                JournalEntry::create([
-                    'journal_id' => $journal->id,
-                    'account_id' => $cashAcc->id,
-                    'type' => 'debit',
-                    'amount' => $paidAmount,
-                ]);
-            }
-
-            // Debit Accounts Receivable for due portion
-            if ($dueAmount > 0) {
-                JournalEntry::create([
-                    'journal_id' => $journal->id,
-                    'account_id' => $arAcc->id,
-                    'type' => 'debit',
-                    'amount' => $dueAmount,
-                ]);
-            }
-
-            DB::commit();
 
             return [
                 'success' => true,
                 'sale_id' => $sale->id,
                 'invoice_no' => $sale->invoice_no,
                 'customer' => $customer->name,
-                'total' => $grandTotal,
-                'paid_amount' => $paidAmount,
-                'due_amount' => $dueAmount,
-                'total_weight_kg' => round($grandTotalWeight, 3),
-                'items_count' => count($saleLines),
-                'payment_status' => ucfirst($paymentStatus),
-                'delivery_method' => $deliveryMethod ?: 'None / Handover',
+                'total' => (float) $sale->total,
+                'paid_amount' => (float) $sale->paid_amount,
+                'due_amount' => (float) $sale->due_amount,
+                'total_weight_kg' => round((float) $sale->total_weight, 3),
+                'items_count' => $sale->items->count(),
+                'payment_status' => ucfirst($sale->payment_status),
+                'delivery_method' => $sale->delivery_method ?: 'None / Handover',
                 'view_url' => url('/sales/' . $sale->id),
             ];
+        } catch (\App\Exceptions\CreditLimitExceededException $e) {
+            return ['success' => false, 'error' => $e->getMessage()];
         } catch (Exception $e) {
-            DB::rollBack();
             Log::error("Gemini create_sale failed: " . $e->getMessage());
             return [
                 'success' => false,

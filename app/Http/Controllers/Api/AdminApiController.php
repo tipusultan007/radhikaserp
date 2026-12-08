@@ -39,6 +39,8 @@ use App\Models\Warehouse;
 use App\Models\WarehouseStock;
 use App\Notifications\AdminAlertNotification;
 use App\Notifications\CustomerAlertNotification;
+use App\Exceptions\CreditLimitExceededException;
+use App\Services\SaleService;
 use App\Services\SmsService;
 use App\Services\SteadfastService;
 use App\Services\StockReconciliationService;
@@ -48,6 +50,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -365,7 +368,7 @@ class AdminApiController extends Controller
         return response()->json(['sales' => $sales]);
     }
 
-    public function storeSale(Request $request)
+    public function storeSale(Request $request, SaleService $sales)
     {
         $validated = $request->validate([
             'customer_id' => 'required|exists:customers,id',
@@ -382,239 +385,41 @@ class AdminApiController extends Controller
             'items.*.qty' => 'required|numeric|min:0.001',
             'items.*.unit_price' => 'required|numeric|min:1',
             'delivery_type' => 'nullable|integer|in:0,1',
+            'delivery_status' => 'nullable|string|in:'.implode(',', SaleService::DELIVERY_STATUSES),
         ]);
 
-        $discount = $validated['discount'] ?? 0;
-        $deliveryCharge = $validated['delivery_charge'] ?? 0;
-        $isPromotional = ! empty($validated['is_promotional']);
-
         try {
-            DB::beginTransaction();
-
-            $warehouseId = $validated['warehouse_id'];
-
-            // Calculate Totals and Weight
-            $subtotal = 0;
-            $grandTotalWeight = 0;
-            foreach ($validated['items'] as $item) {
-                $subtotal += $item['qty'] * $item['unit_price'];
-                $variant = ProductVariant::find($item['product_variant_id']);
-                $unitQty = $variant ? $variant->getBaseQuantity() : 1;
-                $grandTotalWeight += ($item['qty'] * $unitQty);
-            }
-
-            $deliveryType = $validated['delivery_type'] ?? 1; // Default to point delivery
-            if ($request->input('delivery_method') === 'steadfast') {
-                if ($deliveryType == 0) {
-                    $deliveryCharge = max(1, ceil($grandTotalWeight)) * 20;
-                } else {
-                    $deliveryCharge = 0;
-                }
-            }
-
-            $total = max(0, $subtotal + $deliveryCharge - $discount);
-            $customer = Customer::find($validated['customer_id']);
-
-            $walletUsed = 0;
-            $newAdvance = 0;
-            $dueAmount = 0;
-
-            if ($isPromotional) {
-                $paidAmount = 0;
-                $paymentStatus = 'paid';
-            } else {
-                $paidAmount = $validated['paid_amount'] ?? 0;
-                $totalPaymentAvailable = $paidAmount + ($customer ? $customer->wallet_balance : 0);
-
-                if ($totalPaymentAvailable >= $total) {
-                    $walletUsed = max(0, $total - $paidAmount);
-                    $newAdvance = max(0, $paidAmount - $total);
-                } else {
-                    $walletUsed = $customer ? $customer->wallet_balance : 0;
-                    $dueAmount = $total - $totalPaymentAvailable;
-                    $newAdvance = 0;
-                }
-
-                $paymentStatus = $dueAmount > 0 ? ($paidAmount > 0 || $walletUsed > 0 ? 'partial' : 'due') : 'paid';
-            }
-
-            // Check Customer Credit Limit if there is an unpaid balance
-            if ($dueAmount > 0 && $customer) {
-                $creditCheck = $customer->checkCreditLimit($dueAmount);
-                if (!$creditCheck['allowed']) {
-                    DB::rollBack();
-                    return response()->json([
-                        'success' => false,
-                        'message' => $creditCheck['reason'],
-                        'credit_check' => $creditCheck,
-                    ], 422);
-                }
-            }
-
-            // Create Sale
-            $sale = Sale::create([
-                'invoice_no' => Sale::generateInvoiceNo($validated['date'] ?? null),
-                'customer_id' => $validated['customer_id'],
-                'warehouse_id' => $warehouseId,
-                'date' => $validated['date'],
-                'subtotal' => $subtotal,
-                'discount' => $discount,
-                'delivery_charge' => $deliveryCharge,
-                'is_promotional' => $isPromotional,
-                'total' => $total,
-                'paid_amount' => $paidAmount,
-                'due_amount' => $dueAmount,
-                'payment_status' => $paymentStatus,
-                'payment_method' => $isPromotional ? null : ($validated['payment_method'] ?? null),
-                'payment_details' => $validated['payment_details'] ?? null,
-                'estimate_delivery_date' => $request->input('estimate_delivery_date'),
-                'delivery_status' => $request->input('delivery_method') === 'steadfast' ? 'accepted' : $request->input('delivery_status'),
+            $sale = $sales->create(array_merge($validated, [
                 'delivery_method' => $request->input('delivery_method', 'manual'),
-                'delivery_type' => $deliveryType,
                 'shipping_address' => $request->input('shipping_address'),
-                'created_by' => $request->user()->id ?? 1,
+                'estimate_delivery_date' => $request->input('estimate_delivery_date'),
+                'source' => 'admin',
+            ]), [
+                'user_id' => $request->user()->id ?? null,
+                'label' => 'Mobile',
             ]);
-
-            // Update Customer Due and Wallet (only if not promotional)
-            if (! $isPromotional && $customer) {
-                $customer->wallet_balance = $customer->wallet_balance - $walletUsed + $newAdvance;
-                if ($dueAmount > 0) {
-                    $customer->total_due += $dueAmount;
-                }
-                $customer->save();
-            }
-
-            // Record Payment (only if not promotional)
-            $cashAcc = isset($validated['payment_method']) ? ChartOfAccount::find($validated['payment_method']) : ChartOfAccount::firstOrCreate(['name' => 'Cash', 'type' => 'asset']);
-            $methodName = $cashAcc ? $cashAcc->name : 'cash';
-
-            if (! $isPromotional && $paidAmount > 0) {
-                SalePayment::create([
-                    'sale_id' => $sale->id,
-                    'amount' => $paidAmount,
-                    'method' => $methodName,
-                    'date' => $validated['date'],
-                    'reference' => 'POS Payment',
-                ]);
-            }
-            if (! $isPromotional && $walletUsed > 0) {
-                SalePayment::create([
-                    'sale_id' => $sale->id,
-                    'amount' => $walletUsed,
-                    'method' => 'wallet',
-                    'date' => $validated['date'],
-                    'reference' => 'Wallet Payment',
-                ]);
-            }
-
-            $grandTotalWeight = 0;
-
-            foreach ($validated['items'] as $item) {
-                $variantId = $item['product_variant_id'];
-                $itemQty = $item['qty'];
-                $unitPrice = $item['unit_price'];
-
-                $variant = ProductVariant::find($variantId);
-                $unitQty = $variant ? $variant->getBaseQuantity() : 1;
-                $grandTotalWeight += ($itemQty * $unitQty);
-
-                // Just save the item without inventory deduction initially
-                SaleItem::create([
-                    'sale_id' => $sale->id,
-                    'product_variant_id' => $variantId,
-                    'batch_id' => null,
-                    'qty' => $itemQty,
-                    'unit_price' => $unitPrice,
-                    'total_price' => $itemQty * $unitPrice,
-                    'total_weight' => $itemQty * $unitQty,
-                ]);
-            }
-
-            $sale->total_weight = $grandTotalWeight;
-            $sale->save();
-
-            // Accounting Entries
-            $inventoryFinAcc = ChartOfAccount::firstOrCreate(['name' => 'Inventory (Finished)', 'type' => 'asset']);
-            $cogsAcc = ChartOfAccount::firstOrCreate(['name' => 'Cost of Goods Sold', 'type' => 'expense']);
-            $salesRevAcc = ChartOfAccount::firstOrCreate(['name' => 'Sales Revenue', 'type' => 'income']);
-            $promoAcc = ChartOfAccount::firstOrCreate(['name' => 'Promotional Expense', 'type' => 'expense']);
-
-            $cashAcc = isset($validated['payment_method']) ? ChartOfAccount::find($validated['payment_method']) : ChartOfAccount::firstOrCreate(['name' => 'Cash', 'type' => 'asset']);
-            $arAcc = ChartOfAccount::firstOrCreate(['name' => 'Accounts Receivable', 'type' => 'asset']);
-            $advAcc = ChartOfAccount::firstOrCreate(['name' => 'Customer Advance', 'type' => 'liability']);
-
-            $journal = Journal::create([
-                'journal_no' => 'JNL-'.strtoupper(Str::random(6)),
-                'date' => $validated['date'],
-                'reference_type' => Sale::class,
-                'reference_id' => $sale->id,
-                'notes' => 'POS Sale '.$sale->invoice_no.' (Mobile'.($isPromotional ? ', Promotional' : '').')',
-                'created_by' => $request->user()->id ?? 1,
-            ]);
-
-            // 1. Revenue (Sale Journal)
-            if ($isPromotional) {
-                JournalEntry::create(['journal_id' => $journal->id, 'account_id' => $promoAcc->id, 'type' => 'debit', 'amount' => $total]);
-            } else {
-                JournalEntry::create(['journal_id' => $journal->id, 'account_id' => $arAcc->id, 'type' => 'debit', 'amount' => $total]);
-            }
-            JournalEntry::create(['journal_id' => $journal->id, 'account_id' => $salesRevAcc->id, 'type' => 'credit', 'amount' => $total]);
-
-            // 1.5 Payment Journal (if paid amount or wallet used)
-            if (! $isPromotional && ($paidAmount > 0 || $walletUsed > 0)) {
-                $paymentJournal = Journal::create([
-                    'journal_no' => 'PAY-'.strtoupper(Str::random(6)),
-                    'date' => $validated['date'],
-                    'reference_type' => Customer::class,
-                    'reference_id' => $customer->id ?? null,
-                    'notes' => 'Payment for POS Sale '.$sale->invoice_no,
-                    'created_by' => $request->user()->id ?? 1,
-                ]);
-
-                if ($paidAmount > 0) {
-                    JournalEntry::create(['journal_id' => $paymentJournal->id, 'account_id' => $cashAcc->id, 'type' => 'debit', 'amount' => $paidAmount]);
-                }
-                if ($walletUsed > 0) {
-                    JournalEntry::create(['journal_id' => $paymentJournal->id, 'account_id' => $advAcc->id, 'type' => 'debit', 'amount' => $walletUsed]);
-                }
-
-                // Credit AR for the total payment made
-                JournalEntry::create(['journal_id' => $paymentJournal->id, 'account_id' => $arAcc->id, 'type' => 'credit', 'amount' => $paidAmount + $walletUsed]);
-
-                SalePayment::where('sale_id', $sale->id)->update(['journal_id' => $paymentJournal->id]);
-            }
-
-            if (! $isPromotional && $newAdvance > 0) {
-                JournalEntry::create(['journal_id' => $journal->id, 'account_id' => $advAcc->id, 'type' => 'credit', 'amount' => $newAdvance]);
-            }
-
-            // COGS & Inventory Reduction entries are deferred until dispatch
-            if (in_array($sale->delivery_status, ['dispatched', 'delivered'])) {
-                $this->consumeStockForSale($sale, $journal->id, $request->user()->id ?? 1);
-            }
-
-            if ($sale->delivery_method === 'steadfast') {
-                SteadfastService::dispatchSale($sale);
-            }
-
-            DB::commit();
-
-            if ($paidAmount > 0 && $customer && ! empty($customer->phone)) {
-                SmsService::sendSms($customer->phone, "Dear {$customer->name}, we have received your payment of BDT {$paidAmount} for order {$sale->invoice_no}. Thank you!");
-            }
-
-            return response()->json(['message' => 'Sale created', 'sale' => $sale->load(['items', 'customer'])], 201);
-
+        } catch (CreditLimitExceededException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+                'credit_check' => $e->check,
+            ], 422);
         } catch (\Exception $e) {
-            DB::rollBack();
-
             return response()->json(['error' => $e->getMessage()], 400);
         }
+
+        $paidAmount = (float) ($validated['paid_amount'] ?? 0);
+        $customer = $sale->customer;
+        if ($paidAmount > 0 && $customer && ! empty($customer->phone) && ! $sale->is_promotional) {
+            SmsService::sendSms($customer->phone, "Dear {$customer->name}, we have received your payment of BDT {$paidAmount} for order {$sale->invoice_no}. Thank you!");
+        }
+
+        return response()->json(['message' => 'Sale created', 'sale' => $sale->load(['items', 'customer'])], 201);
     }
 
-    public function updateSale(Request $request, $id)
+    public function updateSale(Request $request, $id, SaleService $sales)
     {
-        $sale = Sale::with(['items.batch', 'customer'])->findOrFail($id);
+        $sale = Sale::with(['customer', 'payments'])->findOrFail($id);
 
         $validated = $request->validate([
             'warehouse_id' => 'required|exists:warehouses,id',
@@ -627,607 +432,142 @@ class AdminApiController extends Controller
             'dispatched_at' => 'nullable|date',
             'dispatched_by' => 'nullable|exists:users,id',
             'delivery_type' => 'nullable|integer|in:0,1',
+            'paid_amount' => 'nullable|numeric|min:0',
+            'payment_method' => 'nullable|exists:chart_of_accounts,id',
+            'delivery_status' => 'nullable|string|in:'.implode(',', SaleService::DELIVERY_STATUSES),
         ]);
 
+        $customer = $sale->customer;
+        $oldDeliveryStatus = $sale->delivery_status;
+        $alreadyPaid = (float) $sale->payments->sum('amount');
+
+        // The app sends the invoice's total paid amount; only an increase is a new payment.
+        // Existing payments are never rewritten here (delete a payment to reduce it).
+        $additionalPayment = $request->has('paid_amount')
+            ? max(0, (float) $request->input('paid_amount') - $alreadyPaid)
+            : 0;
+
+        $data = array_merge($validated, [
+            'customer_id' => $sale->customer_id,
+            'date' => $sale->date,
+            'is_promotional' => $request->has('is_promotional') ? ! empty($request->input('is_promotional')) : (bool) $sale->is_promotional,
+            'delivery_method' => $request->input('delivery_method', $sale->delivery_method),
+            'shipping_address' => $request->input('shipping_address', $sale->shipping_address),
+            'additional_payment' => $additionalPayment,
+            'payment_method' => $request->input('payment_method', $sale->payment_method),
+        ]);
+        foreach (['dispatched_at', 'dispatched_by', 'delivery_status'] as $field) {
+            if (! $request->filled($field)) {
+                unset($data[$field]);
+            }
+        }
+        foreach (['payment_details', 'estimate_delivery_date'] as $field) {
+            if ($request->has($field)) {
+                $data[$field] = $request->input($field);
+            }
+        }
+
         try {
-            DB::beginTransaction();
+            $sale = $sales->update($sale, $data, ['user_id' => $request->user()->id ?? null]);
 
-            $customer = $sale->customer;
-            $oldPaid = $sale->paid_amount;
-            $oldDeliveryStatus = $sale->delivery_status;
-
-            $this->reverseSale($sale);
-
-            $warehouseId = $validated['warehouse_id'];
-
-            // Calculate Totals and Weight
-            $subtotal = 0;
-            $grandTotalWeight = 0;
-            foreach ($validated['items'] as $item) {
-                $subtotal += $item['qty'] * $item['unit_price'];
-                $variant = ProductVariant::find($item['product_variant_id']);
-                $unitQty = $variant ? $variant->getBaseQuantity() : 1;
-                $grandTotalWeight += ($item['qty'] * $unitQty);
+            // Steadfast orders are sent to the courier when the app moves them to "processing".
+            if ($sale->delivery_method === 'steadfast' && $sale->delivery_status === 'processing' && empty($sale->consignment_id)) {
+                SteadfastService::dispatchSale($sale);
             }
-
-            $discount = $validated['discount'] ?? 0;
-            $deliveryCharge = $validated['delivery_charge'] ?? 0;
-            $deliveryType = $validated['delivery_type'] ?? $sale->delivery_type ?? 1;
-
-            if ($request->input('delivery_method', $sale->delivery_method) === 'steadfast') {
-                if ($deliveryType == 0) {
-                    $deliveryCharge = max(1, ceil($grandTotalWeight)) * 20;
-                } else {
-                    $deliveryCharge = 0;
-                }
-            }
-
-            $total = max(0, $subtotal + $deliveryCharge - $discount);
-
-            $isPromotional = $request->has('is_promotional') ? ! empty($request->input('is_promotional')) : ! empty($sale->is_promotional);
-
-            if ($isPromotional) {
-                $paidAmount = 0;
-                $walletUsed = 0;
-                $newAdvance = 0;
-                $dueAmount = 0;
-                $paymentStatus = 'paid';
-                $paymentMethod = null;
-            } else {
-                $paidAmount = $request->has('paid_amount') ? $request->input('paid_amount') : $oldPaid;
-                $totalPaymentAvailable = $paidAmount + ($customer ? $customer->wallet_balance : 0);
-
-                $walletUsed = 0;
-                $newAdvance = 0;
-                $dueAmount = 0;
-
-                if ($totalPaymentAvailable >= $total) {
-                    $walletUsed = max(0, $total - $paidAmount);
-                    $newAdvance = max(0, $paidAmount - $total);
-                } else {
-                    $walletUsed = $customer ? $customer->wallet_balance : 0;
-                    $dueAmount = $total - $totalPaymentAvailable;
-                    $newAdvance = 0;
-                }
-
-                $paymentStatus = $dueAmount > 0 ? ($paidAmount > 0 || $walletUsed > 0 ? 'partial' : 'due') : 'paid';
-                $paymentMethod = $request->input('payment_method', $sale->payment_method);
-            }
-
-            $dispatchedAt = $request->input('dispatched_at', $sale->dispatched_at);
-            $dispatchedBy = $request->input('dispatched_by', $sale->dispatched_by);
-            $newDeliveryStatus = $request->input('delivery_status', $sale->delivery_status);
-            $deliveryMethod = $request->input('delivery_method', $sale->delivery_method);
-            $consignmentId = $sale->consignment_id;
-
-            // Trigger Steadfast API if method is steadfast and status becomes processing
-            if ($deliveryMethod === 'steadfast' && $newDeliveryStatus === 'processing' && empty($consignmentId)) {
-                if ($customer) {
-                    $steadfastData = [
-                        'invoice' => $sale->invoice_no,
-                        'recipient_name' => $customer->name,
-                        'recipient_phone' => $customer->phone,
-                        'recipient_address' => $customer->address ?? 'N/A',
-                        'cod_amount' => $dueAmount,
-                    ];
-                    $response = SteadfastService::createOrder($steadfastData);
-                    if ($response && isset($response['consignment']['consignment_id'])) {
-                        $consignmentId = $response['consignment']['consignment_id'];
-                    }
-                }
-            }
-
-            // Update Sale
-            $sale->update([
-                'warehouse_id' => $warehouseId,
-                'subtotal' => $subtotal,
-                'discount' => $discount,
-                'delivery_charge' => $deliveryCharge,
-                'is_promotional' => $isPromotional,
-                'total' => $total,
-                'paid_amount' => $paidAmount,
-                'due_amount' => $dueAmount,
-                'payment_status' => $paymentStatus,
-                'payment_method' => $paymentMethod,
-                'payment_details' => $request->input('payment_details', $sale->payment_details),
-                'dispatched_at' => $dispatchedAt,
-                'dispatched_by' => $dispatchedBy,
-                'estimate_delivery_date' => $request->input('estimate_delivery_date', $sale->estimate_delivery_date),
-                'delivery_status' => $newDeliveryStatus,
-                'delivery_method' => $deliveryMethod,
-                'delivery_type' => $deliveryType,
-                'shipping_address' => $request->input('shipping_address', $sale->shipping_address),
-                'consignment_id' => $consignmentId,
-            ]);
-
-            // Update Customer Due and Wallet (only for non-promotional sales)
-            if (! $isPromotional && $customer) {
-                $customer->wallet_balance = $customer->wallet_balance - $walletUsed + $newAdvance;
-                if ($dueAmount > 0) {
-                    $customer->total_due += $dueAmount;
-                }
-                $customer->save();
-            }
-
-            // Record Payment (only for non-promotional sales)
-            $cashAcc = $paymentMethod ? ChartOfAccount::find($paymentMethod) : ChartOfAccount::firstOrCreate(['name' => 'Cash', 'type' => 'asset']);
-            $methodName = $cashAcc ? $cashAcc->name : 'cash';
-
-            if (! $isPromotional && $paidAmount > 0) {
-                SalePayment::create([
-                    'sale_id' => $sale->id,
-                    'amount' => $paidAmount,
-                    'method' => $methodName,
-                    'date' => $sale->date,
-                    'reference' => 'POS Payment',
-                ]);
-
-                if ($customer) {
-                    Notification::send($customer, new CustomerAlertNotification(
-                        'Payment Received',
-                        'We have received a payment of BDT '.number_format($paidAmount, 2)." for your order #{$sale->invoice_no}.",
-                        'payment',
-                        ['sale_id' => $sale->id],
-                        $customer->id
-                    ));
-                }
-            }
-            if (! $isPromotional && $walletUsed > 0) {
-                SalePayment::create([
-                    'sale_id' => $sale->id,
-                    'amount' => $walletUsed,
-                    'method' => 'wallet',
-                    'date' => $sale->date,
-                    'reference' => 'Wallet Payment',
-                ]);
-            }
-
-            $totalCogs = 0;
-            $grandTotalWeight = 0;
-            $shouldConsumeStock = ($sale->source === 'admin') || ($dispatchedAt !== null && $dispatchedBy !== null);
-
-            foreach ($validated['items'] as $item) {
-                $variantId = $item['product_variant_id'];
-                $itemQty = $item['qty'];
-                $unitPrice = $item['unit_price'];
-
-                $variant = ProductVariant::find($variantId);
-                $unitQty = $variant ? $variant->getBaseQuantity() : 1;
-                $grandTotalWeight += ($itemQty * $unitQty);
-
-                SaleItem::create([
-                    'sale_id' => $sale->id,
-                    'product_variant_id' => $variantId,
-                    'batch_id' => null,
-                    'qty' => $itemQty,
-                    'unit_price' => $unitPrice,
-                    'total_price' => $itemQty * $unitPrice,
-                    'total_weight' => $itemQty * $unitQty,
-                ]);
-
-                if ($shouldConsumeStock) {
-                    $batches = Batch::where('product_variant_id', $variantId)
-                        ->where('warehouse_id', $warehouseId)
-                        ->where('remaining_qty', '>', 0)
-                        ->orderBy('id', 'asc')
-                        ->lockForUpdate()
-                        ->get();
-
-                    $remainingToConsume = $itemQty;
-
-                    foreach ($batches as $batch) {
-                        if ($remainingToConsume <= 0) {
-                            break;
-                        }
-                        $takeQty = min($batch->remaining_qty, $remainingToConsume);
-                        $cogsForThisTake = $takeQty * $batch->cost_per_unit;
-
-                        $batch->qty_out += $takeQty;
-                        $batch->remaining_qty -= $takeQty;
-                        $batch->save();
-
-                        $totalCogs += $cogsForThisTake;
-                        $remainingToConsume -= $takeQty;
-
-                        InventoryTransaction::create([
-                            'warehouse_id' => $warehouseId,
-                            'product_id' => $batch->product_id,
-                            'product_variant_id' => $variantId,
-                            'batch_id' => $batch->id,
-                            'type' => 'sale',
-                            'qty_in' => 0,
-                            'qty_out' => $takeQty,
-                            'cost' => $cogsForThisTake,
-                            'reference_type' => Sale::class,
-                            'reference_id' => $sale->id,
-                            'date' => $sale->date,
-                            'created_by' => $request->user()->id ?? 1,
-                        ]);
-                    }
-
-                    if (round($remainingToConsume, 4) > 0) {
-                        $autoBatch = StockReconciliationService::autoRepackageRawToVariant(
-                            $warehouseId,
-                            $variantId,
-                            $remainingToConsume,
-                            $sale->date,
-                            'Auto-repackaged for Mobile Sale #'.($sale->invoice_no ?? $sale->id)
-                        );
-
-                        if ($autoBatch && $autoBatch->remaining_qty > 0) {
-                            $takeQty = min((float) $autoBatch->remaining_qty, $remainingToConsume);
-                            $cogsForThisTake = $takeQty * $autoBatch->cost_per_unit;
-
-                            $autoBatch->qty_out += $takeQty;
-                            $autoBatch->remaining_qty -= $takeQty;
-                            $autoBatch->save();
-
-                            $totalCogs += $cogsForThisTake;
-                            $remainingToConsume -= $takeQty;
-
-                            InventoryTransaction::create([
-                                'warehouse_id' => $warehouseId,
-                                'product_id' => $autoBatch->product_id,
-                                'product_variant_id' => $variantId,
-                                'batch_id' => $autoBatch->id,
-                                'type' => 'sale',
-                                'qty_in' => 0,
-                                'qty_out' => $takeQty,
-                                'cost' => $cogsForThisTake,
-                                'reference_type' => Sale::class,
-                                'reference_id' => $sale->id,
-                                'date' => $sale->date,
-                                'created_by' => $request->user()->id ?? 1,
-                            ]);
-                        }
-                    }
-
-                    if (round($remainingToConsume, 4) > 0) {
-                        throw new \Exception("Insufficient stock for variant ID: {$variantId}. Shortfall: ".$remainingToConsume);
-                    }
-
-                    // Check Low Stock
-                    $currentStock = WarehouseStock::where('product_variant_id', $variantId)
-                        ->where('warehouse_id', $warehouseId)
-                        ->value('stock');
-
-                    if ($currentStock !== null && $currentStock < 10) {
-                        try {
-                            $admins = User::role(['Admin', 'Accountant', 'Manager'])->get();
-                            if ($admins->isEmpty()) {
-                                $admins = User::where('id', 1)->get();
-                            }
-                            $varName = $variant ? $variant->name : 'Item';
-                            Notification::send($admins, new AdminAlertNotification(
-                                'Low Stock Alert',
-                                "Product {$varName} is low on stock ({$currentStock} remaining).",
-                                'stock',
-                                ['product_variant_id' => $variantId]
-                            ));
-                        } catch (\Exception $e) {
-                        }
-                    }
-                }
-            }
-
-            $sale->total_weight = $grandTotalWeight;
-            $sale->save();
-
-            // Accounting Entries
-            $inventoryFinAcc = ChartOfAccount::firstOrCreate(['name' => 'Inventory (Finished)', 'type' => 'asset']);
-            $cogsAcc = ChartOfAccount::firstOrCreate(['name' => 'Cost of Goods Sold', 'type' => 'expense']);
-            $salesRevAcc = ChartOfAccount::firstOrCreate(['name' => 'Sales Revenue', 'type' => 'income']);
-            $promoAcc = ChartOfAccount::firstOrCreate(['name' => 'Promotional Expense', 'type' => 'expense']);
-            $cashAcc = $paymentMethod ? ChartOfAccount::find($paymentMethod) : ChartOfAccount::firstOrCreate(['name' => 'Cash', 'type' => 'asset']);
-            $arAcc = ChartOfAccount::firstOrCreate(['name' => 'Accounts Receivable', 'type' => 'asset']);
-            $advAcc = ChartOfAccount::firstOrCreate(['name' => 'Customer Advance', 'type' => 'liability']);
-
-            $journal = Journal::create([
-                'journal_no' => 'JNL-'.strtoupper(Str::random(6)),
-                'date' => $sale->date,
-                'reference_type' => Sale::class,
-                'reference_id' => $sale->id,
-                'notes' => 'POS Sale '.$sale->invoice_no.' (Mobile Updated'.($isPromotional ? ', Promotional' : '').')',
-                'created_by' => $request->user()->id ?? 1,
-            ]);
-
-            // 1. Revenue (Sale Journal)
-            if ($isPromotional) {
-                JournalEntry::create(['journal_id' => $journal->id, 'account_id' => $promoAcc->id, 'type' => 'debit', 'amount' => $total]);
-            } else {
-                JournalEntry::create(['journal_id' => $journal->id, 'account_id' => $arAcc->id, 'type' => 'debit', 'amount' => $total]);
-            }
-            JournalEntry::create(['journal_id' => $journal->id, 'account_id' => $salesRevAcc->id, 'type' => 'credit', 'amount' => $total]);
-
-            // Payment Journal (if paid amount or wallet used)
-            if (! $isPromotional && ($paidAmount > 0 || $walletUsed > 0)) {
-                $paymentJournal = Journal::create([
-                    'journal_no' => 'PAY-'.strtoupper(Str::random(6)),
-                    'date' => $sale->date,
-                    'reference_type' => Customer::class,
-                    'reference_id' => $customer->id ?? null,
-                    'notes' => 'Payment for POS Sale '.$sale->invoice_no,
-                    'created_by' => $request->user()->id ?? 1,
-                ]);
-
-                if ($paidAmount > 0) {
-                    JournalEntry::create(['journal_id' => $paymentJournal->id, 'account_id' => $cashAcc->id, 'type' => 'debit', 'amount' => $paidAmount]);
-                }
-                if ($walletUsed > 0) {
-                    JournalEntry::create(['journal_id' => $paymentJournal->id, 'account_id' => $advAcc->id, 'type' => 'debit', 'amount' => $walletUsed]);
-                }
-
-                // Credit AR for the total payment made
-                JournalEntry::create(['journal_id' => $paymentJournal->id, 'account_id' => $arAcc->id, 'type' => 'credit', 'amount' => $paidAmount + $walletUsed]);
-
-                SalePayment::where('sale_id', $sale->id)->update(['journal_id' => $paymentJournal->id]);
-            }
-
-            if (! $isPromotional && $newAdvance > 0) {
-                JournalEntry::create(['journal_id' => $journal->id, 'account_id' => $advAcc->id, 'type' => 'credit', 'amount' => $newAdvance]);
-            }
-            // COGS & Inventory Reduction entries are deferred until dispatch
-            if (in_array($newDeliveryStatus, ['dispatched', 'delivered'])) {
-                $this->consumeStockForSale($sale, $journal->id, $request->user()->id ?? 1);
-            }
-            if ($oldDeliveryStatus !== 'processing' && $newDeliveryStatus === 'processing') {
-                if ($customer) {
-                    Notification::send($customer, new CustomerAlertNotification(
-                        'Order Accepted',
-                        "Your order #{$sale->invoice_no} has been accepted and is now processing.",
-                        'order_processing',
-                        ['sale_id' => $sale->id],
-                        $customer->id
-                    ));
-                }
-            }
-
-            if ($oldDeliveryStatus !== 'shipped' && $newDeliveryStatus === 'shipped') {
-                try {
-                    $admins = User::role(['Admin', 'Accountant', 'Manager'])->get();
-                    if ($admins->isEmpty()) {
-                        $admins = User::where('id', 1)->get();
-                    }
-                    Notification::send($admins, new AdminAlertNotification(
-                        'Order Dispatched',
-                        "Order #{$sale->invoice_no} has been dispatched.",
-                        'dispatch',
-                        ['sale_id' => $sale->id]
-                    ));
-
-                    if ($customer) {
-                        Notification::send($customer, new CustomerAlertNotification(
-                            'Order Dispatched',
-                            "Your order #{$sale->invoice_no} has been dispatched and is on its way!",
-                            'order_shipped',
-                            ['sale_id' => $sale->id],
-                            $customer->id
-                        ));
-                    }
-                } catch (\Exception $e) {
-                }
-            }
-
-            if ($oldDeliveryStatus !== 'delivered' && $newDeliveryStatus === 'delivered') {
-                try {
-                    $admins = User::role(['Admin', 'Accountant', 'Manager'])->get();
-                    if ($admins->isEmpty()) {
-                        $admins = User::where('id', 1)->get();
-                    }
-                    Notification::send($admins, new AdminAlertNotification(
-                        'Order Delivered',
-                        "Order #{$sale->invoice_no} has been delivered.",
-                        'deliver',
-                        ['sale_id' => $sale->id]
-                    ));
-
-                    if ($customer) {
-                        Notification::send($customer, new CustomerAlertNotification(
-                            'Order Delivered',
-                            "Your order #{$sale->invoice_no} has been delivered successfully.",
-                            'order_delivered',
-                            ['sale_id' => $sale->id],
-                            $customer->id
-                        ));
-                    }
-                } catch (\Exception $e) {
-                }
-            }
-
-            DB::commit();
-
-            if ($customer && ! empty($customer->phone)) {
-                if ($oldDeliveryStatus !== 'processing' && $newDeliveryStatus === 'processing') {
-                    SmsService::sendSms($customer->phone, "Dear {$customer->name}, your order #{$sale->invoice_no} has been accepted and is now processing.");
-                }
-
-                if ($paidAmount > $oldPaid) {
-                    $paidDiff = $paidAmount - $oldPaid;
-                    SmsService::sendSms($customer->phone, "Dear {$customer->name}, we have received your payment of BDT {$paidDiff} for order #{$sale->invoice_no}. Thank you!");
-                }
-            }
-
-            return response()->json(['message' => 'Sale updated', 'sale' => $sale->load(['items', 'customer'])]);
-
         } catch (\Exception $e) {
-            DB::rollBack();
-
             return response()->json(['error' => $e->getMessage()], 400);
         }
+
+        $this->notifySaleStatusChange($sale, $oldDeliveryStatus, $sale->delivery_status, $customer);
+
+        if ($customer && ! empty($customer->phone)) {
+            if ($oldDeliveryStatus !== 'processing' && $sale->delivery_status === 'processing') {
+                SmsService::sendSms($customer->phone, "Dear {$customer->name}, your order #{$sale->invoice_no} has been accepted and is now processing.");
+            }
+            if ($additionalPayment > 0) {
+                SmsService::sendSms($customer->phone, "Dear {$customer->name}, we have received your payment of BDT {$additionalPayment} for order #{$sale->invoice_no}. Thank you!");
+            }
+        }
+
+        return response()->json(['message' => 'Sale updated', 'sale' => $sale->load(['items', 'customer'])]);
     }
 
-    private function reverseSale(Sale $sale)
+    /**
+     * Push / in-app notifications when an order moves to processing, shipped or delivered.
+     */
+    private function notifySaleStatusChange(Sale $sale, ?string $oldStatus, ?string $newStatus, ?Customer $customer): void
     {
-        $sale->load(['items.batch']);
+        if ($oldStatus === $newStatus) {
+            return;
+        }
 
-        // 1. Restore Inventory
-        foreach ($sale->items as $item) {
-            if ($item->batch) {
-                $item->batch->qty_out -= $item->qty;
-                $item->batch->remaining_qty += $item->qty;
-                $item->batch->save();
+        try {
+            if ($newStatus === 'processing' && $customer) {
+                Notification::send($customer, new CustomerAlertNotification(
+                    'Order Accepted',
+                    "Your order #{$sale->invoice_no} has been accepted and is now processing.",
+                    'order_processing',
+                    ['sale_id' => $sale->id],
+                    $customer->id
+                ));
             }
-        }
 
-        // 2. Delete Inventory Transactions
-        InventoryTransaction::where('reference_type', Sale::class)->where('reference_id', $sale->id)->delete();
+            $events = [
+                'shipped' => ['Order Dispatched', "Order #{$sale->invoice_no} has been dispatched.", 'dispatch',
+                    "Your order #{$sale->invoice_no} has been dispatched and is on its way!", 'order_shipped'],
+                'delivered' => ['Order Delivered', "Order #{$sale->invoice_no} has been delivered.", 'deliver',
+                    "Your order #{$sale->invoice_no} has been delivered successfully.", 'order_delivered'],
+            ];
+            if (isset($events[$newStatus])) {
+                [$title, $adminMessage, $adminType, $customerMessage, $customerType] = $events[$newStatus];
 
-        // 3. Find all related journals to delete
-        $journalIdsToDelete = collect();
+                $admins = User::role(['Admin', 'Accountant', 'Manager'])->get();
+                if ($admins->isEmpty()) {
+                    $admins = User::where('id', 1)->get();
+                }
+                Notification::send($admins, new AdminAlertNotification($title, $adminMessage, $adminType, ['sale_id' => $sale->id]));
 
-        // 3a. Sale Journal (by reference)
-        $saleJournals = Journal::where('reference_type', Sale::class)->where('reference_id', $sale->id)->get();
-        foreach ($saleJournals as $sj) {
-            $journalIdsToDelete->push($sj->id);
-        }
-
-        // 3b. Payments for this sale
-        $salePayments = SalePayment::where('sale_id', $sale->id)->get();
-        $salePaymentIds = $salePayments->pluck('id')->toArray();
-
-        // 3c. Journals referencing SalePayment
-        if (!empty($salePaymentIds)) {
-            $spJournals = Journal::where('reference_type', SalePayment::class)->whereIn('reference_id', $salePaymentIds)->get();
-            foreach ($spJournals as $spj) {
-                $journalIdsToDelete->push($spj->id);
-            }
-        }
-
-        // 3d. Direct journal_id on SalePayment records
-        foreach ($salePayments as $sp) {
-            if (!empty($sp->journal_id)) {
-                $isShared = SalePayment::where('journal_id', $sp->journal_id)->where('sale_id', '!=', $sale->id)->exists();
-                if (!$isShared) {
-                    $journalIdsToDelete->push($sp->journal_id);
-                } else {
-                    $sharedJournal = Journal::find($sp->journal_id);
-                    if ($sharedJournal) {
-                        foreach ($sharedJournal->entries as $entry) {
-                            $entry->amount = max(0, $entry->amount - (float) $sp->amount);
-                            $entry->save();
-                        }
-                    }
+                if ($customer) {
+                    Notification::send($customer, new CustomerAlertNotification(
+                        $title, $customerMessage, $customerType, ['sale_id' => $sale->id], $customer->id
+                    ));
                 }
             }
-        }
-
-        // 3e. Any journals whose notes mention this sale's invoice_no
-        if (!empty($sale->invoice_no)) {
-            $invJournals = Journal::where('notes', 'LIKE', '%' . $sale->invoice_no . '%')->get();
-            foreach ($invJournals as $ij) {
-                $journalIdsToDelete->push($ij->id);
-            }
-        }
-
-        // Delete all collected journals and entries
-        $uniqueJournalIds = $journalIdsToDelete->unique()->filter()->values();
-        foreach ($uniqueJournalIds as $jId) {
-            JournalEntry::where('journal_id', $jId)->delete();
-            Journal::where('id', $jId)->delete();
-        }
-
-        // 4. Delete Payments
-        SalePayment::where('sale_id', $sale->id)->delete();
-
-        // 5. Delete Sale Items
-        SaleItem::where('sale_id', $sale->id)->delete();
-
-        // 6. Recalculate and sync Customer balances
-        $customer = Customer::find($sale->customer_id);
-        if ($customer) {
-            $customer->recalculateBalances($sale->id);
+        } catch (\Exception $e) {
+            // Notifications must never break the sale update.
+            Log::warning('Sale status notification failed: '.$e->getMessage());
         }
     }
 
-    public function destroySale($id)
+    public function destroySale($id, SaleService $sales)
     {
         try {
-            DB::beginTransaction();
-            $sale = Sale::findOrFail($id);
-            $customer = Customer::find($sale->customer_id);
-            $this->reverseSale($sale);
-            $sale->delete();
-            if ($customer) {
-                $customer->recalculateBalances();
-            }
-            DB::commit();
+            $sales->delete(Sale::findOrFail($id));
 
             return response()->json(['message' => 'Sale deleted and reversed successfully']);
         } catch (\Exception $e) {
-            DB::rollBack();
-
             return response()->json(['error' => 'Failed to delete sale: '.$e->getMessage()], 400);
         }
     }
 
-    /**
-     * Get all customers.
-     */
-    public function updateDeliveryStatus(Request $request, $id)
+    public function updateDeliveryStatus(Request $request, $id, SaleService $sales)
     {
         $request->validate([
-            'delivery_status' => 'required|in:pending,accepted,processing,dispatched,delivered,cancelled',
+            'delivery_status' => 'required|in:'.implode(',', SaleService::DELIVERY_STATUSES),
         ]);
 
         try {
-            DB::beginTransaction();
-
-            $sale = Sale::with(['items.batch'])->findOrFail($id);
-            $oldStatus = $sale->delivery_status;
-            $newStatus = $request->delivery_status;
-
-            $wasDispatched = in_array($oldStatus, ['dispatched', 'delivered']);
-            $isDispatched = in_array($newStatus, ['dispatched', 'delivered']);
-
-            $journal = Journal::where('reference_type', Sale::class)
-                ->where('reference_id', $sale->id)
-                ->first();
-
-            if (! $wasDispatched && $isDispatched) {
-                if ($journal) {
-                    $this->consumeStockForSale($sale, $journal->id, $request->user()->id ?? 1);
-                }
-            } elseif ($wasDispatched && ! $isDispatched) {
-                foreach ($sale->items as $item) {
-                    if ($item->batch) {
-                        $item->batch->qty_out -= $item->qty;
-                        $item->batch->remaining_qty += $item->qty;
-                        $item->batch->save();
-                    }
-                }
-                InventoryTransaction::where('reference_type', Sale::class)
-                    ->where('reference_id', $sale->id)
-                    ->delete();
-                if ($journal) {
-                    $cogsAcc = ChartOfAccount::where('name', 'Cost of Goods Sold')->first();
-                    $invAcc = ChartOfAccount::where('name', 'Inventory (Finished)')->first();
-                    if ($cogsAcc) {
-                        JournalEntry::where('journal_id', $journal->id)->where('account_id', $cogsAcc->id)->delete();
-                    }
-                    if ($invAcc) {
-                        JournalEntry::where('journal_id', $journal->id)->where('account_id', $invAcc->id)->delete();
-                    }
-                }
-            }
-
-            $sale->delivery_status = $newStatus;
-
-            if ($newStatus === 'accepted' && $oldStatus !== 'accepted' && $sale->delivery_method === 'steadfast') {
-                SteadfastService::dispatchSale($sale);
-            }
-
-            $sale->save();
-
-            DB::commit();
+            $sale = $sales->changeDeliveryStatus(
+                Sale::findOrFail($id),
+                $request->delivery_status,
+                ['user_id' => $request->user()->id ?? null]
+            );
 
             return response()->json([
-                'message' => 'Delivery status updated to '.$newStatus,
-                'sale' => $sale->fresh(),
+                'message' => 'Delivery status updated to '.$request->delivery_status,
+                'sale' => $sale,
             ]);
-
         } catch (\Exception $e) {
-            DB::rollBack();
-
             return response()->json(['error' => 'Failed to update status: '.$e->getMessage()], 400);
         }
     }
@@ -4561,117 +3901,6 @@ class AdminApiController extends Controller
             'closing_balance' => $closingBalance,
             'entries' => $entries,
         ]);
-    }
-
-    private function consumeStockForSale(Sale $sale, $journalId = null, $userId = 1)
-    {
-        $hasTransactions = InventoryTransaction::where('reference_type', Sale::class)->where('reference_id', $sale->id)->exists();
-        if ($hasTransactions) {
-            return;
-        }
-
-        $totalCogs = 0;
-        $items = SaleItem::where('sale_id', $sale->id)->get();
-
-        $groupedItems = [];
-        foreach ($items as $item) {
-            if (! isset($groupedItems[$item->product_variant_id])) {
-                $groupedItems[$item->product_variant_id] = [
-                    'qty' => 0,
-                    'unit_price' => $item->unit_price,
-                    'total_weight' => 0,
-                ];
-            }
-            $groupedItems[$item->product_variant_id]['qty'] += $item->qty;
-            $groupedItems[$item->product_variant_id]['total_weight'] += $item->total_weight;
-        }
-
-        SaleItem::where('sale_id', $sale->id)->delete();
-
-        foreach ($groupedItems as $variantId => $data) {
-            $itemQty = $data['qty'];
-            $unitPrice = $data['unit_price'];
-            $variant = ProductVariant::find($variantId);
-            $unitQty = $variant ? $variant->getBaseQuantity() : 1;
-
-            $batches = Batch::where('product_variant_id', $variantId)
-                ->where('warehouse_id', $sale->warehouse_id)
-                ->where('remaining_qty', '>', 0)
-                ->orderBy('id', 'asc')
-                ->lockForUpdate()
-                ->get();
-
-            $remainingToConsume = $itemQty;
-
-            foreach ($batches as $batch) {
-                if ($remainingToConsume <= 0) {
-                    break;
-                }
-
-                $takeQty = min($batch->remaining_qty, $remainingToConsume);
-                $cogsForThisTake = $takeQty * $batch->cost_per_unit;
-
-                $batch->qty_out += $takeQty;
-                $batch->remaining_qty -= $takeQty;
-                $batch->save();
-
-                $totalCogs += $cogsForThisTake;
-                $remainingToConsume -= $takeQty;
-
-                SaleItem::create([
-                    'sale_id' => $sale->id,
-                    'product_variant_id' => $variantId,
-                    'batch_id' => $batch->id,
-                    'qty' => $takeQty,
-                    'unit_price' => $unitPrice,
-                    'total_price' => $takeQty * $unitPrice,
-                    'total_weight' => $takeQty * $unitQty,
-                ]);
-
-                InventoryTransaction::create([
-                    'warehouse_id' => $sale->warehouse_id,
-                    'product_id' => $batch->product_id,
-                    'product_variant_id' => $variantId,
-                    'batch_id' => $batch->id,
-                    'type' => 'sale',
-                    'qty_in' => 0,
-                    'qty_out' => $takeQty,
-                    'cost' => $cogsForThisTake,
-                    'reference_type' => Sale::class,
-                    'reference_id' => $sale->id,
-                    'date' => $sale->dispatched_at ?? $sale->date,
-                    'created_by' => $userId,
-                ]);
-            }
-
-            if (round($remainingToConsume, 4) > 0) {
-                throw new \Exception("Insufficient finished stock for variant ID: {$variantId}. Shortfall: ".$remainingToConsume);
-            }
-        }
-
-        if ($totalCogs > 0) {
-            $journal = Journal::find($journalId);
-            if (! $journal) {
-                $journal = Journal::where('reference_type', Sale::class)->where('reference_id', $sale->id)->first();
-            }
-            if ($journal) {
-                $inventoryFinAcc = ChartOfAccount::firstOrCreate(['name' => 'Inventory (Finished)', 'type' => 'asset']);
-                $cogsAcc = ChartOfAccount::firstOrCreate(['name' => 'Cost of Goods Sold', 'type' => 'expense']);
-
-                JournalEntry::create([
-                    'journal_id' => $journal->id,
-                    'account_id' => $cogsAcc->id,
-                    'type' => 'debit',
-                    'amount' => $totalCogs,
-                ]);
-                JournalEntry::create([
-                    'journal_id' => $journal->id,
-                    'account_id' => $inventoryFinAcc->id,
-                    'type' => 'credit',
-                    'amount' => $totalCogs,
-                ]);
-            }
-        }
     }
 
     // ── Customer Monthly Targets & Bonuses ─────────────────────────────────────

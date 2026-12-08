@@ -17,9 +17,9 @@ Found while reading the code (2026-12-08). Nothing here has been fixed yet. Seve
 
 | # | Sev | Issue |
 |---|---|---|
-| B1 | 🔴 | **Sale logic is duplicated** in `SaleController` (web), `Api/AdminApiController` (store/update/delivery status) and `CustomerApiController@storeOrder`, and part of it again in `GeminiService::create_sale`. Fixes made in one place drift from the others; this is the most likely cause of customer-balance mismatches. Move it into a single `SaleService` (create/update/delete/deliver) that all of them call. |
+| B1 | ✅ fixed 2026-12-08 | All sale logic now lives in `App\Services\SaleService` (web, admin API, customer API, AI, Steadfast webhook and sync). Bugs fixed on the way: **web edit posted revenue and advance twice** (79 unbalanced journals and ৳40.8 lakh of extra revenue in the local data; repair with `sales:repair-journals`); edit/delete didn't return quantities to batches; admin app edit/delete/un-dispatch skipped the stock-cache update (stock taken twice on edit); edit turned wallet and later bank payments into one cash payment; overpayment journals didn't balance; **the customer app trusted prices sent by the phone**; AI sales used a different accounting layout; promotional sales counted as customer due in the recalculation; `customers:recalculate-balances` used its own outdated formula. |
 | B2 | 🔴 | `Customer::recalculateBalances()` **parses `journals.notes`** (`INV-…`, `Payment for POS Sale …`, `'Opening Balance'`) to decide what to count. Editing a note or changing the wording breaks balances. Link journals with proper columns (`sale_id` / `customer_id` / `kind`) instead. |
-| B3 | 🟠 | `total_due` / `wallet_balance` are stored caches updated by hand in each flow, which is why `CustomerDueAuditService` was needed. Long-term: compute from the ledger (AR + Customer Advance per customer), or update them only through one service. |
+| B3 | 🟠 partly fixed | Sales now refresh balances from the ledger after every change; payments and settlements still adjust them by hand. Original issue: `total_due` / `wallet_balance` are stored caches updated by hand in each flow, which is why `CustomerDueAuditService` was needed. Long-term: compute from the ledger (AR + Customer Advance per customer), or update them only through one service. |
 | B4 | 🟠 | **System accounts are looked up by name** with `firstOrCreate(['name'=>…])`. Renaming an account in the UI silently creates a duplicate. The seeder creates `Inventory`, but the code uses `Inventory (Raw)` / `Inventory (Finished)`. Add a `code`/`system_key` column to `chart_of_accounts`. |
 | B5 | 🟠 | **Negative stock / zero-cost COGS**: when batches run out, `consumeStockForSale` lets the latest batch go negative with `cost_per_unit 0` (or creates one), which understates COGS. Decide on a policy (block the sale, or use last known cost). |
 | B6 | 🟠 | Steadfast `dispatchSale()` (an external HTTP call) runs **inside the DB transaction** in `SaleController@store`. A slow courier API holds row locks; a rollback after a successful courier call leaves an orphan consignment. Dispatch after commit, through a queued job. |
@@ -35,7 +35,7 @@ Found while reading the code (2026-12-08). Nothing here has been fixed yet. Seve
 | C3 | 🟢 | **Duplicate routes**: the expense-categories and expenses block appears twice in `routes/api.php` (lines ~176–196 and ~286–305). |
 | C4 | 🟢 | Leftovers: theme demo views (`ui/`, `forms/`, `tables/`, `maps/`, `layouts-eg/`, `test.blade.php`, `widgets.blade.php`) served by the catch-all `{any}` routes; `.kilo/worktrees/`; `radhikas-erp.zip` in the repo root; `README.md` is still the Laravel default. |
 | C5 | 🟢 | Steadfast `createOrder` default URL has a leading space (`' https://portal.packzy.com/api/v1'`). It only matters if `STEADFAST_BASE_URL` is unset, but it is still a bug. |
-| C6 | 🟠 | **Almost no tests** (only one feature test). Add feature tests for sale create/edit/delete, payment, and recalculation first: they protect the money. |
+| C6 | 🟠 started | 19 feature tests now cover sales (the service, web, and both APIs) on a separate `radhikas_test` MySQL database. Still missing: payments, settlements, purchases, repackaging. Original issue: **almost no tests** (only one feature test). Add feature tests for sale create/edit/delete, payment, and recalculation first: they protect the money. |
 | C7 | 🟢 | Most models use `$guarded = []`-style mass assignment; review for API endpoints that pass `$request->all()`. |
 | C8 | 🟢 | CLI PHP is 8.3 but the lock file needs ≥ 8.4.1, so `artisan` fails locally until PATH is fixed. |
 
@@ -66,6 +66,6 @@ Found while reading the code (2026-12-08). Nothing here has been fixed yet. Seve
 ## Suggested order
 
 1. A1, A2, A3 (security quick wins)
-2. B1 + C6: extract `SaleService` with tests
+2. ~~B1 + C6: extract `SaleService` with tests~~ done. Next: run `sales:repair-journals` on production (backup first), then move payments/settlements onto the same pattern
 3. B2 / B4: proper journal links and system-account keys
 4. D1, D2, then app refactors and new features

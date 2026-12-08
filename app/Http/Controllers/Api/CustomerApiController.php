@@ -11,6 +11,8 @@ use App\Models\SaleItem;
 use App\Models\SalePayment;
 use App\Models\CustomerTargetScheme;
 use App\Services\CustomerTargetService;
+use App\Services\SaleService;
+use App\Exceptions\CreditLimitExceededException;
 use Illuminate\Support\Facades\DB;
 
 class CustomerApiController extends Controller
@@ -42,14 +44,14 @@ class CustomerApiController extends Controller
     /**
      * Create a pending order.
      */
-    public function storeOrder(Request $request)
+    public function storeOrder(Request $request, SaleService $sales)
     {
-        \Illuminate\Support\Facades\Log::info('storeOrder payload:', $request->all());
         $request->validate([
             'items' => 'required|array|min:1',
             'items.*.product_variant_id' => 'required|exists:product_variants,id',
             'items.*.qty' => 'required|numeric|min:0.001',
-            'items.*.unit_price' => 'required|numeric|min:0',
+            // Sent by the app for display only; the server always charges catalogue prices.
+            'items.*.unit_price' => 'nullable|numeric|min:0',
             'delivery_method' => 'nullable|string|in:manual,pickup,own_delivery,by_bus,by_train,steadfast',
             'delivery_type' => 'nullable|integer|in:0,1',
             'shipping_address' => 'required|string',
@@ -58,143 +60,50 @@ class CustomerApiController extends Controller
         $customer = $request->user();
 
         try {
-            DB::beginTransaction();
-
-            $subtotal = 0;
-            $grandTotalWeight = 0;
-            $itemsData = [];
-
-            foreach ($request->items as $item) {
-                $total_price = $item['qty'] * $item['unit_price'];
-                $subtotal += $total_price;
-
-                $variant = \App\Models\ProductVariant::find($item['product_variant_id']);
-                $unitQty = $variant ? $variant->getBaseQuantity() : 1;
-                $itemWeight = $item['qty'] * $unitQty;
-                $grandTotalWeight += $itemWeight;
-
-                $itemsData[] = [
-                    'product_variant_id' => $item['product_variant_id'],
-                    'qty' => $item['qty'],
-                    'unit_price' => $item['unit_price'],
-                    'total_price' => $total_price,
-                    'total_weight' => $itemWeight,
-                ];
-            }
-
-            $deliveryMethod = $request->input('delivery_method', 'manual');
-            $deliveryType = $request->input('delivery_type', 1); // Default to point delivery
-            $deliveryCharge = 0;
-
-            if ($deliveryMethod === 'steadfast') {
-                if ($deliveryType == 0) {
-                    $deliveryCharge = max(1, ceil($grandTotalWeight)) * 20;
-                } else {
-                    $deliveryCharge = 0;
-                }
-            }
-
-            $total = $subtotal + $deliveryCharge;
-
-            // Check Customer Credit Limit for online orders placed with full due
-            $creditCheck = $customer->checkCreditLimit($total);
-            if (!$creditCheck['allowed']) {
-                DB::rollBack();
-                return response()->json([
-                    'success' => false,
-                    'message' => $creditCheck['reason'],
-                    'credit_check' => $creditCheck,
-                ], 422);
-            }
-
-            // Create pending sale (order)
-            $sale = Sale::create([
-                'invoice_no' => 'ORD-' . strtoupper(uniqid()),
+            $sale = $sales->create([
                 'customer_id' => $customer->id,
-                'warehouse_id' => 1, // Default warehouse or null if nullable
+                'warehouse_id' => \App\Models\Warehouse::query()->orderBy('id')->value('id') ?? 1,
                 'date' => now()->toDateString(),
-                'subtotal' => $subtotal,
-                'discount' => 0,
-                'delivery_charge' => $deliveryCharge,
-                'total' => $total,
+                'items' => $request->input('items'),
                 'paid_amount' => 0,
-                'due_amount' => $total,
-                'payment_status' => 'due',
-                'created_by' => \App\Models\User::first()->id ?? 1, // Fallback to 1 if no admin exists
-                'source' => 'customer',
-                'estimate_delivery_date' => $request->input('estimate_delivery_date'),
-                'delivery_status' => $deliveryMethod === 'steadfast' ? 'accepted' : 'pending',
-                'delivery_method' => $deliveryMethod,
-                'delivery_type' => $deliveryType,
-                'total_weight' => $grandTotalWeight,
+                'delivery_method' => $request->input('delivery_method', 'manual'),
+                'delivery_type' => $request->input('delivery_type', 1),
                 'shipping_address' => $request->input('shipping_address'),
+                'estimate_delivery_date' => $request->input('estimate_delivery_date'),
+                'delivery_status' => 'pending',
+                'source' => 'customer',
+            ], [
+                'user_id' => \App\Models\User::query()->orderBy('id')->value('id') ?? 1,
+                'price_mode' => 'catalog',
+                'use_wallet' => false,
+                'send_to_courier' => false,   // staff review app orders before booking the courier
+                'label' => 'Customer App',
             ]);
-
-            // Create sale items
-            foreach ($itemsData as $itemData) {
-                $itemData['sale_id'] = $sale->id;
-                SaleItem::create($itemData);
-            }
-
-            // Create Journal for Sale
-            $journal = \App\Models\Journal::create([
-                'journal_no' => 'JNL-' . strtoupper(\Illuminate\Support\Str::random(6)),
-                'date' => $sale->date,
-                'reference_type' => Sale::class,
-                'reference_id' => $sale->id,
-                'notes' => 'Customer App Order ' . $sale->invoice_no,
-                'created_by' => \App\Models\User::first()->id ?? 1,
-            ]);
-            
-            $arAcc = \App\Models\ChartOfAccount::where('name', 'Accounts Receivable')->first();
-            $salesAcc = \App\Models\ChartOfAccount::where('name', 'Sales Revenue')->first();
-
-            if ($arAcc && $salesAcc) {
-                // AR Debit
-                \App\Models\JournalEntry::create([
-                    'journal_id' => $journal->id,
-                    'account_id' => $arAcc->id,
-                    'description' => 'Customer App Order ' . $sale->invoice_no,
-                    'type' => 'debit',
-                    'amount' => $total,
-                ]);
-
-                // Sales Revenue Credit
-                \App\Models\JournalEntry::create([
-                    'journal_id' => $journal->id,
-                    'account_id' => $salesAcc->id,
-                    'description' => 'Customer App Order ' . $sale->invoice_no,
-                    'type' => 'credit',
-                    'amount' => $total,
-                ]);
-            }
-
-            // Update customer total due
-            $customer->total_due += $total;
-            $customer->save();
-
-            DB::commit();
-
-            try {
-                $admins = \App\Models\User::all();
-                \Illuminate\Support\Facades\Notification::send($admins, new \App\Notifications\NewOrderNotification($sale));
-            } catch (\Exception $e) {
-                // Ignore notification errors to not break order placement
-            }
-
+        } catch (CreditLimitExceededException $e) {
             return response()->json([
-                'message' => 'Order created successfully.',
-                'order' => $sale->load('items.productVariant.product')
-            ], 201);
-
+                'success' => false,
+                'message' => $e->getMessage(),
+                'credit_check' => $e->check,
+            ], 422);
         } catch (\Exception $e) {
-            DB::rollBack();
             \Illuminate\Support\Facades\Log::error('API storeOrder failed: ' . $e->getMessage() . "\n" . $e->getTraceAsString());
             return response()->json([
                 'message' => 'Failed to create order.',
                 'error' => $e->getMessage()
             ], 500);
         }
+
+        try {
+            $admins = \App\Models\User::all();
+            \Illuminate\Support\Facades\Notification::send($admins, new \App\Notifications\NewOrderNotification($sale));
+        } catch (\Exception $e) {
+            // Ignore notification errors to not break order placement
+        }
+
+        return response()->json([
+            'message' => 'Order created successfully.',
+            'order' => $sale->load('items.productVariant.product')
+        ], 201);
     }
 
     /**

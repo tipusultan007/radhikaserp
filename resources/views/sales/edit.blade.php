@@ -170,10 +170,17 @@
                                  <label class="form-check-label text-primary fw-bold" for="fullPaymentToggle">Pay Full Amount</label>
                              </div>
 
+                             @php $alreadyPaid = (float) $sale->payments->sum('amount'); @endphp
+                             <div class="mb-2 small">
+                                 <span class="text-muted">Already paid on this invoice:</span>
+                                 <strong id="alreadyPaidDisplay" data-amount="{{ $alreadyPaid }}">{{ number_format($alreadyPaid, 0) }}</strong>
+                                 <div class="text-muted">Existing payments are kept. To remove one, delete it from the sale's payment list.</div>
+                             </div>
+
                              <div class="mb-3">
-                                 <label class="form-label text-success"><strong>Amount Paid Now</strong></label>
-                                 <input type="number" step="1" name="paid_amount" id="paidAmount" class="form-control" value="{{ $sale->paid_amount }}">
-                                 <small class="text-muted">Remaining will be added to Customer's Due.</small>
+                                 <label class="form-label text-success"><strong>Receive Additional Payment Now</strong></label>
+                                 <input type="number" step="1" min="0" name="additional_payment" id="paidAmount" class="form-control" value="0">
+                                 <small class="text-muted">Anything still unpaid stays on the customer's due. If payments exceed the new total, the extra goes to the customer's advance.</small>
                              </div>
 
                              <div class="mt-4 d-grid">
@@ -343,7 +350,8 @@
                 return;
             }
             if (fullPaymentToggle && fullPaymentToggle.checked) {
-                paidAmountInput.value = calculateTotal().toFixed(0);
+                const alreadyPaid = parseFloat(document.getElementById('alreadyPaidDisplay')?.dataset.amount || 0);
+                paidAmountInput.value = Math.max(0, calculateTotal() - alreadyPaid).toFixed(0);
             }
         }
 
