@@ -14,4 +14,15 @@ class ExampleTest extends TestCase
     {
         $this->get('/')->assertRedirect(route('login'));
     }
+
+    public function test_public_registration_is_disabled(): void
+    {
+        $this->get('/register')->assertNotFound();
+        $this->post('/register', [
+            'name' => 'Stranger',
+            'email' => 'stranger@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ])->assertNotFound();
+    }
 }
